@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Any
+
+from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from rdflib import Graph
+
+from wcd_api.jobs import JobRegistry
+from wcd_api.kg import build_graph, load_dex
+
+app = FastAPI(title="WC Draft League API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+jobs = JobRegistry()
+
+
+@lru_cache(maxsize=1)
+def graph() -> Graph:
+    return build_graph(load_dex())
+
+
+@jobs.handler("kg.rebuild")
+def rebuild_graph(_: dict[str, Any]) -> dict[str, int]:
+    graph.cache_clear()
+    return {"triples": len(graph())}
+
+
+class JobRequest(BaseModel):
+    kind: str
+    params: dict[str, Any] = {}
+
+
+class SparqlRequest(BaseModel):
+    query: str
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/jobs/kinds")
+def job_kinds() -> list[str]:
+    return jobs.kinds
+
+
+@app.post("/jobs", status_code=202)
+def create_job(req: JobRequest, background: BackgroundTasks) -> dict[str, str]:
+    try:
+        job = jobs.create(req.kind, req.params)
+    except KeyError:
+        raise HTTPException(400, f"Unknown job kind {req.kind!r}") from None
+    background.add_task(jobs.run, job.id)
+    return {"id": job.id, "status": job.status}
+
+
+@app.get("/jobs/{job_id}")
+def get_job(job_id: str) -> dict[str, Any]:
+    job = jobs.get(job_id)
+    if job is None:
+        raise HTTPException(404, "Job not found")
+    return {"id": job.id, "kind": job.kind, "status": job.status,
+            "result": job.result, "error": job.error}
+
+
+@app.post("/kg/sparql")
+def sparql(req: SparqlRequest) -> list[dict[str, str]]:
+    """Read-only SPARQL SELECT over the Pokémon graph."""
+    try:
+        result = graph().query(req.query)
+    except Exception as exc:  # noqa: BLE001 - surface parse errors to the caller
+        raise HTTPException(400, str(exc)) from None
+    if result.type != "SELECT":
+        raise HTTPException(400, "Only SELECT queries are supported")
+    return [{str(k): str(v) for k, v in row.asdict().items()} for row in result]

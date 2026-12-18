@@ -1,0 +1,30 @@
+import Link from "next/link";
+
+export const NAV_ITEMS = [
+  { href: "/planner", label: "Draft Planner", blurb: "Build a draft board and check type coverage." },
+  { href: "/prep", label: "Prep Sheet", blurb: "Scout this week's opponent and plan the matchup." },
+  { href: "/replays", label: "Replays", blurb: "Watch and annotate league replays with stats." },
+  { href: "/graph", label: "Knowledge Graph", blurb: "Explore Pokémon data as entities and relationships." },
+  { href: "/battle", label: "Battle", blurb: "Play league matches on the Showdown client." },
+] as const;
+
+export function SiteNav() {
+  return (
+    <header className="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
+      <nav className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3 text-sm">
+        <Link href="/" className="font-semibold tracking-tight text-accent">
+          WC Draft League
+        </Link>
+        <ul className="flex flex-wrap gap-4 text-muted">
+          {NAV_ITEMS.map((item) => (
+            <li key={item.href}>
+              <Link href={item.href} className="hover:text-foreground">
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </header>
+  );
+}
