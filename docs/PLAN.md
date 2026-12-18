@@ -1,0 +1,127 @@
+# WC Draft League: plan
+
+_Last updated 2026-12-18._
+
+## Goal
+
+One website that runs a Pokémon draft league end to end and makes it easy for new players
+to learn competitive Pokémon:
+
+- **Draft planner** and **prep sheet** in the spirit of Pokémon Draft Lab (dark, dense,
+  keyboard-friendly prep workspace: scout rosters, build a team, run calcs).
+- **Battles and replays** on top of Pokémon Showdown, with per-season analytics.
+- **A Pokémon knowledge graph** that powers explanations ("why is Garchomp good into this
+  team?") and recommendations, and gives hands-on practice with knowledge graph concepts.
+
+## Architecture
+
+```
+            ┌──────────────────────────────┐
+ browser ──▶│ apps/web  (Next.js, TS)       │── reads Showdown data in-process (@pkmn/dex)
+            │ planner · prep · replays ·    │
+            │ graph explorer · battle       │
+            └──────────────┬───────────────┘
+                           │ HTTP: POST /jobs, GET /jobs/{id}, POST /kg/sparql
+            ┌──────────────▼───────────────┐
+            │ services/api (Python, FastAPI)│── analysis jobs (pandas etc.)
+            │ jobs · knowledge graph (RDF)  │── rdflib graph built from Showdown export
+            └──────────────┬───────────────┘
+                           │
+                   Postgres (league data) · object storage (replay logs)
+```
+
+- **TypeScript front end** for everything interactive. Light computations (type coverage,
+  speed tiers, damage calcs via `@smogon/calc`) run in the browser or in Next.js server
+  components, with no round trip to Python.
+- **Python back end** for heavier or data-science work: replay parsing, season stats,
+  recommendations, and the knowledge graph. The front end starts a **job** and polls it.
+  Today the job runner is in-memory; it becomes a real queue once hosting is chosen.
+- **Single source of truth for game data is Pokémon Showdown.** The web app imports it through
+  the `@pkmn/*` packages; the Python side gets it from `npm run export-dex`, which writes JSON
+  that the knowledge graph is built from. Updating the npm packages updates both sides.
+
+## Pokémon Showdown as a dependency
+
+_Placeholder: being researched in a separate thread. Fill in once that lands._
+
+What the scaffold assumes for now:
+
+- Data and mechanics come from npm packages (`@pkmn/dex`, `@pkmn/data`, later `@pkmn/sim`,
+  `@smogon/calc`, or the official `pokemon-showdown` package), pinned in `package.json` and
+  bumped with Dependabot/Renovate so new Showdown releases flow in.
+- The `/battle` page is a placeholder for however the Showdown client is embedded or linked.
+- Our own pages (planner, prep sheet, replays, graph) live alongside, not inside, Showdown's
+  code, so we never fork its source.
+
+## Knowledge graph
+
+### Why and what
+
+The graph stores Pokémon facts as triples (subject, predicate, object):
+
+```
+inst:type/fire         wcd:superEffectiveAgainst  inst:type/grass
+inst:type/normal       wcd:noEffectOn             inst:type/ghost
+inst:species/charmander poke:evolvesTo            inst:species/charmeleon
+inst:species/garchomp  poke:hasType               inst:type/dragon
+inst:species/garchomp  poke:mayHaveAbility        inst:ability/roughskin
+```
+
+It is small and mostly static (it grows when Showdown adds Pokémon, not from user data), which
+makes it a good sandbox for learning: modelling, ontologies, SPARQL, inference, and later
+graph-backed recommendations.
+
+### Ontology choice
+
+| Option | Notes |
+| --- | --- |
+| **pokemonkg.org ontology** (chosen as base) | OWL ontology with `Species`, `Type`, `Ability`, `Move`, `evolvesTo`/`evolvesFrom`, `hasType`, `mayHaveAbility`, `learnsMove`. No type-matchup terms. Docs: [pokemonkg.org/ontology](https://akswnc7.informatik.uni-leipzig.de/dstreitmatter/archivo/pokemonkg.org/ontology/2024.01.02-101905/ontology_type=generatedDocu.html). |
+| [LinkML Pokémon model](https://vladistan.github.io/linkml-pokemon) | Schema-first (generates Python/TS classes and OWL). Good reference if we want codegen later. |
+| Property graph (Neo4j etc.) | Popular for Pokémon demos, but not triples/ontologies; less useful for learning RDF. |
+
+Decision: reuse `poke:` terms where they exist and define our own `wcd:` terms for what's
+missing (type matchups, base stats, Smogon tier, and later draft-league concepts such as
+`wcd:draftedBy`, `wcd:pointCost`, `wcd:checks`, `wcd:counters`). Namespaces live in
+`services/api/src/wcd_api/kg/namespaces.py`.
+
+### Storage and query
+
+- **Now:** rdflib in memory, built at startup from `data/dex.json` (~13.5k triples), queried with
+  SPARQL via `POST /kg/sparql`. Serialized to Turtle with `python -m wcd_api.kg.build`.
+- **Later, if needed:** a persistent triple store (Oxigraph is light and embeddable) and OWL/RDFS
+  reasoning (e.g. infer `wcd:weakTo` on species from their types).
+
+## League data
+
+Relational data (lives in Postgres, not the graph): `League`, `Season`, `Coach`, `Team`,
+`DraftPick` (species, cost, round), `Week`, `Match`, `Replay`, `ReplayStat`. The graph links to
+these by IRI when a feature needs both (e.g. "teams in this season weak to Ground").
+
+## Milestones
+
+- [x] **M0 Scaffold.** Repo reset, Next.js app with nav and pages, FastAPI service with job
+  runner, knowledge graph builder and tests, CI.
+- [ ] **M1 Draft planner.** Point-budget draft board, tier list import, type coverage (started),
+  speed tiers, saved boards.
+- [ ] **M2 Knowledge graph explorer.** Graph page that browses entities and runs canned SPARQL
+  ("what resists Fire and Ice?"); species-level inferred weaknesses; add moves and learnsets.
+- [ ] **M3 Prep sheet.** Pick an opponent, see roster, likely sets, threats, speed comparison,
+  calc shortcuts via `@smogon/calc`.
+- [ ] **M4 Replays.** Ingest Showdown replay links, parse logs in Python (KOs, damage, switches),
+  replay viewer with annotations, season leaderboards.
+- [ ] **M5 League ops.** Auth, leagues/seasons/coaches, draft room, schedule and standings.
+- [ ] **M6 Recommendations and onboarding.** Graph-backed suggestions ("pick X to cover your
+  Fairy weakness"), beginner explainers generated from graph paths.
+
+## Deployment
+
+_Placeholder: hosting (Vercel vs alternatives) is being researched in a separate thread._
+Working assumption: the Next.js app deploys to a Next-friendly host, and the Python service
+runs as a separate container or serverless function with Postgres alongside.
+
+## Open questions
+
+- Which Showdown integration (embed client, run our own server, or link out)?
+- Hosting and where the Python jobs run.
+- Auth provider for coaches (Discord login is common for draft leagues).
+- League rules to encode first: point budget, tier list format, team size.
