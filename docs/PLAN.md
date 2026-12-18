@@ -99,6 +99,39 @@ missing (type matchups, base stats, Smogon tier, and later draft-league concepts
   SPARQL, kept as a file on a Railway volume or rebuilt at startup. No separate graph server.
 - **Later:** OWL/RDFS reasoning (e.g. infer `wcd:weakTo` on species from their types).
 
+## Battle recording and analytics
+
+We record every league battle on our own servers in **two views**, because the interesting
+metrics come from the gap between them:
+
+| View | What it contains | How we get it |
+| --- | --- | --- |
+| **Omniscient log** | Everything: full sets (moves, items, EVs, Tera type), exact HP, every choice each player made, and the RNG seed (Showdown's *input log*). | Only from a server we run: a battle hook / chat plugin writes the full log and input log when a battle ends. |
+| **Spectator view** | What an opponent or spectator could see at each turn: revealed moves, HP %, items only once revealed. | Showdown already splits each battle message into private and public lines; we keep the public stream. On main Showdown, a spectator bot that joins league battle rooms records it live. |
+
+Both are stored per battle (raw logs in object storage, parsed turns in Postgres) and parsed by
+the Python service.
+
+**What this enables**
+
+- **Bluffs:** at each turn, compare what the spectator view implies the player could have
+  (possible sets from usage data and team sheets) against what they actually had. A bluff is
+  an action that made the opponent believe something false. We score how it turned out by the
+  opponent's next choices and the turns that followed.
+- **Counterfactuals ("how else could it have gone"):** the input log plus the seed replays a
+  battle exactly in `@pkmn/sim`. Change one choice at turn N and simulate forward many times to
+  estimate how much that decision mattered.
+- **Team vs team strength:** simulate the two drafted rosters against each other (with
+  heuristic or search-based players) to estimate matchup win rates before a week, then compare
+  with what happened.
+- **Season stats:** KOs, damage dealt and taken, switches, reveal timing, prediction rate.
+
+**Season 1 caveat.** Season 1 plays on main Showdown, which never exposes hidden info, so we
+only get the spectator view live (via the bot or the saved replay). To approximate the
+omniscient side, coaches submit their team sheet (Showdown export) for each match and we merge
+it with the spectator log. Exact HP, RNG and counterfactual replays need our own server, which
+is the main reason to run one in a later season.
+
 ## League data
 
 Relational data (lives in Postgres, not the graph): `League`, `Season`, `Coach`, `Team`,
@@ -115,9 +148,13 @@ these by IRI when a feature needs both (e.g. "teams in this season weak to Groun
   ("what resists Fire and Ice?"); species-level inferred weaknesses; add moves and learnsets.
 - [ ] **M3 Prep sheet.** Pick an opponent, see roster, likely sets, threats, speed comparison,
   calc shortcuts via `@smogon/calc`.
-- [ ] **M4 Replays.** Season 1's main data source. Ingest Showdown replay links, parse logs in Python (KOs, damage, switches),
-  replay viewer with annotations, season leaderboards.
+- [ ] **M4 Replays and battle recording.** Season 1's main data source. Spectator bot that records
+  live league battles, team sheet submission per match, replay link import, log parsing in
+  Python (KOs, damage, switches, reveals), replay viewer with annotations, season leaderboards,
+  first bluff and team-strength metrics.
 - [ ] **M5 League ops.** Auth, leagues/seasons/coaches, draft room, schedule and standings.
+- [ ] **M5b Own Showdown server.** Unmodified server plus our plugin that records the omniscient
+  log and input log; enables counterfactual sims and bluff scoring with full information.
 - [ ] **M6 Recommendations and onboarding.** Graph-backed suggestions ("pick X to cover your
   Fairy weakness"), beginner explainers generated from graph paths.
 
