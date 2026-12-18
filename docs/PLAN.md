@@ -47,12 +47,17 @@ Decided 2026-12-18 (full write-up: https://claude.ai/artifact/GM5MCgFjrxSoMYvAMm
 - **Data and logic come from npm packages:** `@pkmn/dex` / `@pkmn/data` for game data,
   `@pkmn/sim` for simulation, `@smogon/calc` for damage calcs. They are pinned in
   `package.json` and bumped with Dependabot/Renovate, so new Showdown releases flow in.
-- **Battles:** run the official Showdown client against **our own server** built from the
-  MIT-licensed `pokemon-showdown` server. League rules go in its custom formats and chat
-  plugins folders, not in a fork of its source.
-- **Don't fork the client.** It's AGPL; we link to or embed it unmodified.
-- **Open question:** whether season 1 needs our own server at all, or plays on the main
-  Showdown server and we just ingest replays. The `/battle` page is a placeholder until then.
+- **Season 1: no battle server of our own.** Players battle on the main Showdown server and we
+  import their replays (replay.pokemonshowdown.com serves each replay's log) for analytics.
+  The `/battle` page links out to Showdown.
+- **Later, if we want our own battles, still without forking:**
+  - Run the MIT-licensed `pokemon-showdown` npm package as-is (`npx pokemon-showdown start`).
+    League rules go in its config: custom formats (draft legality, clauses) and chat plugins
+    (draft commands, result reporting). Upgrading Showdown is then an `npm update`.
+  - Players use the official client at play.pokemonshowdown.com pointed at our server, so we
+    never touch the client. It's AGPL; if we ever modify it, we'd have to publish our changes.
+  - For in-site features (what-if sims, replay playback) use the `@pkmn/sim`, `@pkmn/client`
+    and `@pkmn/view` libraries rather than copying Showdown code.
 - Our own pages (planner, prep sheet, replays, graph) live alongside Showdown, not inside it.
 
 ## Knowledge graph
@@ -110,7 +115,7 @@ these by IRI when a feature needs both (e.g. "teams in this season weak to Groun
   ("what resists Fire and Ice?"); species-level inferred weaknesses; add moves and learnsets.
 - [ ] **M3 Prep sheet.** Pick an opponent, see roster, likely sets, threats, speed comparison,
   calc shortcuts via `@smogon/calc`.
-- [ ] **M4 Replays.** Ingest Showdown replay links, parse logs in Python (KOs, damage, switches),
+- [ ] **M4 Replays.** Season 1's main data source. Ingest Showdown replay links, parse logs in Python (KOs, damage, switches),
   replay viewer with annotations, season leaderboards.
 - [ ] **M5 League ops.** Auth, leagues/seasons/coaches, draft room, schedule and standings.
 - [ ] **M6 Recommendations and onboarding.** Graph-backed suggestions ("pick X to cover your
@@ -127,7 +132,7 @@ project files).
 | `services/api` + job worker | **Railway** (no function time limit for long jobs) |
 | Postgres | **Railway Postgres** |
 | Knowledge graph | Embedded in the API with pyoxigraph |
-| Showdown server (if we run one) | **Railway** (long-lived Node process) |
+| Showdown server (not for season 1) | **Railway** (long-lived Node process) |
 
 Vercel alone doesn't fit the back end: functions stop after 5 minutes on Hobby, and
 Showdown needs a long-lived stateful process. Expected cost: about $5 to $20 a month on
@@ -135,6 +140,5 @@ Railway, $0 on Vercel.
 
 ## Open questions
 
-- Does season 1 need our own Showdown server, or play on the main server and ingest replays?
 - Auth provider for coaches (Discord login is common for draft leagues).
 - League rules to encode first: point budget, tier list format, team size.
