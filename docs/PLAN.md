@@ -24,7 +24,7 @@ to learn competitive Pokémon:
                            │ HTTP: POST /jobs, GET /jobs/{id}, POST /kg/sparql
             ┌──────────────▼───────────────┐
             │ services/api (Python, FastAPI)│── analysis jobs (pandas etc.)
-            │ jobs · knowledge graph (RDF)  │── rdflib graph built from Showdown export
+            │ jobs · knowledge graph (RDF)  │── RDF graph built from Showdown export
             └──────────────┬───────────────┘
                            │
                    Postgres (league data) · object storage (replay logs)
@@ -42,16 +42,18 @@ to learn competitive Pokémon:
 
 ## Pokémon Showdown as a dependency
 
-_Placeholder: being researched in a separate thread. Fill in once that lands._
+Decided 2026-12-18 (full write-up: https://claude.ai/artifact/GM5MCgFjrxSoMYvAMmZ47M).
 
-What the scaffold assumes for now:
-
-- Data and mechanics come from npm packages (`@pkmn/dex`, `@pkmn/data`, later `@pkmn/sim`,
-  `@smogon/calc`, or the official `pokemon-showdown` package), pinned in `package.json` and
-  bumped with Dependabot/Renovate so new Showdown releases flow in.
-- The `/battle` page is a placeholder for however the Showdown client is embedded or linked.
-- Our own pages (planner, prep sheet, replays, graph) live alongside, not inside, Showdown's
-  code, so we never fork its source.
+- **Data and logic come from npm packages:** `@pkmn/dex` / `@pkmn/data` for game data,
+  `@pkmn/sim` for simulation, `@smogon/calc` for damage calcs. They are pinned in
+  `package.json` and bumped with Dependabot/Renovate, so new Showdown releases flow in.
+- **Battles:** run the official Showdown client against **our own server** built from the
+  MIT-licensed `pokemon-showdown` server. League rules go in its custom formats and chat
+  plugins folders, not in a fork of its source.
+- **Don't fork the client.** It's AGPL; we link to or embed it unmodified.
+- **Open question:** whether season 1 needs our own server at all, or plays on the main
+  Showdown server and we just ingest replays. The `/battle` page is a placeholder until then.
+- Our own pages (planner, prep sheet, replays, graph) live alongside Showdown, not inside it.
 
 ## Knowledge graph
 
@@ -88,8 +90,9 @@ missing (type matchups, base stats, Smogon tier, and later draft-league concepts
 
 - **Now:** rdflib in memory, built at startup from `data/dex.json` (~13.5k triples), queried with
   SPARQL via `POST /kg/sparql`. Serialized to Turtle with `python -m wcd_api.kg.build`.
-- **Later, if needed:** a persistent triple store (Oxigraph is light and embeddable) and OWL/RDFS
-  reasoning (e.g. infer `wcd:weakTo` on species from their types).
+- **Next (chosen with hosting):** move storage to **pyoxigraph**, an embedded RDF store with
+  SPARQL, kept as a file on a Railway volume or rebuilt at startup. No separate graph server.
+- **Later:** OWL/RDFS reasoning (e.g. infer `wcd:weakTo` on species from their types).
 
 ## League data
 
@@ -115,13 +118,23 @@ these by IRI when a feature needs both (e.g. "teams in this season weak to Groun
 
 ## Deployment
 
-_Placeholder: hosting (Vercel vs alternatives) is being researched in a separate thread._
-Working assumption: the Next.js app deploys to a Next-friendly host, and the Python service
-runs as a separate container or serverless function with Postgres alongside.
+Decided 2026-12-18 (details: `/mnt/project-files/research/hosting-recommendation.md` in the
+project files).
+
+| Piece | Host |
+| --- | --- |
+| `apps/web` (Next.js) | **Vercel Hobby** (free; preview deploy per PR) |
+| `services/api` + job worker | **Railway** (no function time limit for long jobs) |
+| Postgres | **Railway Postgres** |
+| Knowledge graph | Embedded in the API with pyoxigraph |
+| Showdown server (if we run one) | **Railway** (long-lived Node process) |
+
+Vercel alone doesn't fit the back end: functions stop after 5 minutes on Hobby, and
+Showdown needs a long-lived stateful process. Expected cost: about $5 to $20 a month on
+Railway, $0 on Vercel.
 
 ## Open questions
 
-- Which Showdown integration (embed client, run our own server, or link out)?
-- Hosting and where the Python jobs run.
+- Does season 1 need our own Showdown server, or play on the main server and ingest replays?
 - Auth provider for coaches (Discord login is common for draft leagues).
 - League rules to encode first: point budget, tier list format, team size.
