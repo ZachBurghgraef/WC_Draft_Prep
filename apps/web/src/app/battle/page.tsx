@@ -6,11 +6,11 @@ export const metadata: Metadata = { title: "Battle" };
 export default function BattlePage() {
   return (
     <ComingSoon title="Battle">
-      Season 1 matches are played on the main{" "}
+      League matches will run on our own Pokémon Showdown server, played from the official{" "}
       <a href="https://play.pokemonshowdown.com" className="text-accent underline">
-        Pokémon Showdown
-      </a>{" "}
-      server. Share your replay link afterwards and it shows up on the Replays page.
+        Showdown client
+      </a>
+      . Spectators will get a live calc panel here. See <code>docs/PLAN.md</code>, milestone 4.
     </ComingSoon>
   );
 }

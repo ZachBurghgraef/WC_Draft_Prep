@@ -19,15 +19,18 @@ to learn competitive Pokémon:
             ┌──────────────────────────────┐
  browser ──▶│ apps/web  (Next.js, TS)       │── reads Showdown data in-process (@pkmn/dex)
             │ planner · prep · replays ·    │
-            │ graph explorer · battle       │
+            │ graph · battle · live calc    │
             └──────────────┬───────────────┘
                            │ HTTP: POST /jobs, GET /jobs/{id}, POST /kg/sparql
-            ┌──────────────▼───────────────┐
-            │ services/api (Python, FastAPI)│── analysis jobs (pandas etc.)
-            │ jobs · knowledge graph (RDF)  │── RDF graph built from Showdown export
-            └──────────────┬───────────────┘
-                           │
-                   Postgres (league data) · object storage (replay logs)
+            ┌──────────────▼───────────────┐  battle  ┌────────────────────────────┐
+            │ services/api (Python, FastAPI)│◀─ logs ──│ services/showdown (Node)    │
+            │ analysis jobs · knowledge     │          │ pinned pokemon-showdown +   │
+            │ graph (RDF, from Showdown     │          │ our formats & plugins       │
+            │ data export)                  │          └─────────────▲──────────────┘
+            └──────────────┬───────────────┘                        │ SockJS
+                           │                         players on the official
+                   Postgres (league data) ·          Showdown client
+                   object storage (battle logs)
 ```
 
 - **TypeScript front end** for everything interactive. Light computations (type coverage,
@@ -47,17 +50,20 @@ Decided 2026-12-18 (full write-up: https://claude.ai/artifact/GM5MCgFjrxSoMYvAMm
 - **Data and logic come from npm packages:** `@pkmn/dex` / `@pkmn/data` for game data,
   `@pkmn/sim` for simulation, `@smogon/calc` for damage calcs. They are pinned in
   `package.json` and bumped with Dependabot/Renovate, so new Showdown releases flow in.
-- **Season 1: no battle server of our own.** Players battle on the main Showdown server and we
-  import their replays (replay.pokemonshowdown.com serves each replay's log) for analytics.
-  The `/battle` page links out to Showdown.
-- **Later, if we want our own battles, still without forking:**
-  - Run the MIT-licensed `pokemon-showdown` npm package as-is (`npx pokemon-showdown start`).
-    League rules go in its config: custom formats (draft legality, clauses) and chat plugins
-    (draft commands, result reporting). Upgrading Showdown is then an `npm update`.
+- **Our own battle server is part of the first build** (decided 2026-12-19; no season is
+  scheduled yet, so there's time to build the platform). League matches run on it.
+- **How, without forking Showdown's source:**
+  - `services/showdown` pins the MIT-licensed `pokemon-showdown` package and adds only our own
+    files as an overlay: config, custom formats (draft legality, clauses, per-league rules) and
+    chat plugins (match reporting, battle recording). A build step copies them into the
+    installed server. Upgrading Showdown is a version bump, and our code never mixes with
+    theirs. (First task of M4: confirm the overlay loads cleanly on the current release.)
   - Players use the official client at play.pokemonshowdown.com pointed at our server, so we
     never touch the client. It's AGPL; if we ever modify it, we'd have to publish our changes.
-  - For in-site features (what-if sims, replay playback) use the `@pkmn/sim`, `@pkmn/client`
-    and `@pkmn/view` libraries rather than copying Showdown code.
+  - For in-site features (what-if sims, replay playback, live calc) use `@pkmn/sim`,
+    `@pkmn/client`, `@pkmn/view` and `@smogon/calc` rather than copying Showdown code.
+- **Replays from main Showdown** can still be imported (replay.pokemonshowdown.com serves each
+  replay's log) for friendlies or players' outside games.
 - Our own pages (planner, prep sheet, replays, graph) live alongside Showdown, not inside it.
 
 ## Knowledge graph
@@ -106,8 +112,8 @@ metrics come from the gap between them:
 
 | View | What it contains | How we get it |
 | --- | --- | --- |
-| **Omniscient log** | Everything: full sets (moves, items, EVs, Tera type), exact HP, every choice each player made, and the RNG seed (Showdown's *input log*). | Only from a server we run: a battle hook / chat plugin writes the full log and input log when a battle ends. |
-| **Spectator view** | What an opponent or spectator could see at each turn: revealed moves, HP %, items only once revealed. | Showdown already splits each battle message into private and public lines; we keep the public stream. On main Showdown, a spectator bot that joins league battle rooms records it live. |
+| **Omniscient log** | Everything: full sets (moves, items, EVs, Tera type), exact HP, every choice each player made, and the RNG seed (Showdown's *input log*). | Our server's recording plugin writes the full log and input log when a battle ends. |
+| **Spectator view** | What an opponent or spectator could see at each turn: revealed moves, HP %, items only once revealed. | Showdown already splits each battle message into private and public lines; the plugin keeps the public stream alongside. |
 
 Both are stored per battle (raw logs in object storage, parsed turns in Postgres) and parsed by
 the Python service.
@@ -126,11 +132,14 @@ the Python service.
   with what happened.
 - **Season stats:** KOs, damage dealt and taken, switches, reveal timing, prediction rate.
 
-**Season 1 caveat.** Season 1 plays on main Showdown, which never exposes hidden info, so we
-only get the spectator view live (via the bot or the saved replay). To approximate the
-omniscient side, coaches submit their team sheet (Showdown export) for each match and we merge
-it with the spectator log. Exact HP, RNG and counterfactual replays need our own server, which
-is the main reason to run one in a later season.
+**Live calc panel (spectators only).** While a league battle runs, spectators and casters on
+our site see a live panel: current HP and boosts from the public stream, damage ranges from
+`@smogon/calc` prefilled with sets from the draft rosters. It is never shown to the two players
+in that battle: the site checks the viewer isn't a participant, and the panel can run on a
+short delay. Players get the same calc for prep before the match.
+
+**Replays from main Showdown** only carry the spectator view. For those we merge in the team
+sheet if the coach submits one; exact HP, RNG and counterfactuals need a battle on our server.
 
 ## League data
 
@@ -148,14 +157,15 @@ these by IRI when a feature needs both (e.g. "teams in this season weak to Groun
   ("what resists Fire and Ice?"); species-level inferred weaknesses; add moves and learnsets.
 - [ ] **M3 Prep sheet.** Pick an opponent, see roster, likely sets, threats, speed comparison,
   calc shortcuts via `@smogon/calc`.
-- [ ] **M4 Replays and battle recording.** Season 1's main data source. Spectator bot that records
-  live league battles, team sheet submission per match, replay link import, log parsing in
-  Python (KOs, damage, switches, reveals), replay viewer with annotations, season leaderboards,
-  first bluff and team-strength metrics.
-- [ ] **M5 League ops.** Auth, leagues/seasons/coaches, draft room, schedule and standings.
-- [ ] **M5b Own Showdown server.** Unmodified server plus our plugin that records the omniscient
-  log and input log; enables counterfactual sims and bluff scoring with full information.
-- [ ] **M6 Recommendations and onboarding.** Graph-backed suggestions ("pick X to cover your
+- [ ] **M4 Battle server.** `services/showdown` overlay on the pinned `pokemon-showdown`
+  package: league formats from draft rosters, recording plugin that saves the omniscient log,
+  input log and spectator stream, deploy on Railway, `/battle` page with join instructions.
+- [ ] **M5 Replays and analytics.** Log parsing in Python (KOs, damage, switches, reveals),
+  replay viewer with annotations, live spectator calc panel, bluff scoring, counterfactual
+  sims from the input log, team vs team matchup sims, season leaderboards. Import of main
+  Showdown replay links as a secondary source.
+- [ ] **M6 League ops.** Auth, leagues/seasons/coaches, draft room, schedule and standings.
+- [ ] **M7 Recommendations and onboarding.** Graph-backed suggestions ("pick X to cover your
   Fairy weakness"), beginner explainers generated from graph paths.
 
 ## Deployment
@@ -169,7 +179,7 @@ project files).
 | `services/api` + job worker | **Railway** (no function time limit for long jobs) |
 | Postgres | **Railway Postgres** |
 | Knowledge graph | Embedded in the API with pyoxigraph |
-| Showdown server (not for season 1) | **Railway** (long-lived Node process) |
+| `services/showdown` battle server | **Railway** (long-lived Node process) |
 
 Vercel alone doesn't fit the back end: functions stop after 5 minutes on Hobby, and
 Showdown needs a long-lived stateful process. Expected cost: about $5 to $20 a month on
