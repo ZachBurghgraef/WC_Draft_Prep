@@ -32,6 +32,10 @@ here.
     used a status move, or otherwise did no damage, the turn is left out of the total (Zach,
     2026-12-20).
   - Reported per switch and summed or averaged per **Coach**.
+  - **Store every option** (Zach, 2026-12-20): on each counted switch turn, compute and store
+    the damage for each of the opponent's damaging moves (about 4 calcs per switch per view),
+    so the baseline (move actually used, strongest move, or an expectation) can be chosen
+    later without recomputing. Runs as a background job after the **Match**.
   - **Computed twice** (Zach, 2026-12-20): once from the real **Sets** in the **Full Log**
     (perfect information), and once from what the **Coach** could see at the time (the
     **Spectator View** plus usage stats). Unrevealed moves, such as coverage an opponent is
@@ -45,7 +49,8 @@ Also tracked in `docs/research-questions.md`.
 
 1. **"Threatened" threshold.** What counts as heavy damage: a KO in range, or a % HP cutoff?
    Which roll of the calc range (min, max, mean)?
-2. **Which threat.** Given that the opponent did use a damaging move: is "the threatening move"
-   the move they actually used, their strongest move, or an expectation over their likely moves?
+2. **Which threat is the baseline.** All options are stored (see above); which one the headline
+   number uses (move actually used, strongest move, or an expectation) is chosen once there is
+   data to compare.
 3. **Full metric list.** Which other per-**Coach** metrics come first (KOs, damage dealt and taken,
    reads, Tera timing, and so on).
