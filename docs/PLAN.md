@@ -13,6 +13,20 @@ to learn competitive Pokémon:
 - **A Pokémon knowledge graph** that powers explanations ("why is Garchomp good into this
   team?") and recommendations, and gives hands-on practice with knowledge graph concepts.
 
+## Constraints
+
+- **Unfunded passion project.** Stay on free tiers wherever possible; the only expected bill
+  is Railway at about $5 a month. Prefer simple, boring choices over scalable ones.
+- **12 to 30 users.** No queues, caches or scaling work. A Postgres table is enough as a job
+  queue, and one small instance per service is plenty.
+- **Public repository.** Never commit secrets: use `.env` files (gitignored) locally and the
+  hosts' environment settings in production. Because our code is already public, Showdown's
+  AGPL client is less of a constraint: if we ever change it, publishing our changes is no
+  extra effort.
+- **Invite-only.** The landing page can be public, but every feature (planner, prep, replays,
+  battles, graph) sits behind sign-in, and an account can only be created with an invite link
+  from a league admin.
+
 ## Architecture
 
 ```
@@ -59,7 +73,8 @@ Decided 2026-12-18 (full write-up: https://claude.ai/artifact/GM5MCgFjrxSoMYvAMm
     installed server. Upgrading Showdown is a version bump, and our code never mixes with
     theirs. (First task of M4: confirm the overlay loads cleanly on the current release.)
   - Players use the official client at play.pokemonshowdown.com pointed at our server, so we
-    never touch the client. It's AGPL; if we ever modify it, we'd have to publish our changes.
+    never touch the client. It's AGPL, so modified copies must be published; our repo is public
+    anyway, so hosting a modified copy stays an option if embedding falls short.
   - For in-site features (what-if sims, replay playback, live calc) use `@pkmn/sim`,
     `@pkmn/client`, `@pkmn/view` and `@smogon/calc` rather than copying Showdown code.
 - **Replays from main Showdown** can still be imported (replay.pokemonshowdown.com serves each
@@ -164,7 +179,9 @@ these by IRI when a feature needs both (e.g. "teams in this season weak to Groun
   replay viewer with annotations, live spectator calc panel, bluff scoring, counterfactual
   sims from the input log, team vs team matchup sims, season leaderboards. Import of main
   Showdown replay links as a secondary source.
-- [ ] **M6 League ops.** Auth, leagues/seasons/coaches, draft room, schedule and standings.
+- [ ] **M6 League ops.** Invite-link sign-up and sign-in (features gated behind it),
+  leagues/seasons/coaches, draft room, schedule and standings. Pull the invite gate earlier,
+  before the first deploy that exposes features publicly.
 - [ ] **M7 Recommendations and onboarding.** Graph-backed suggestions ("pick X to cover your
   Fairy weakness"), beginner explainers generated from graph paths.
 
@@ -182,10 +199,12 @@ project files).
 | `services/showdown` battle server | **Railway** (long-lived Node process) |
 
 Vercel alone doesn't fit the back end: functions stop after 5 minutes on Hobby, and
-Showdown needs a long-lived stateful process. Expected cost: about $5 to $20 a month on
-Railway, $0 on Vercel.
+Showdown needs a long-lived stateful process. Expected cost at 12 to 30 users: about $5 a
+month on Railway (the Hobby plan's included usage should cover it), $0 on Vercel. Vercel
+Hobby is for non-commercial use, which fits.
 
 ## Open questions
 
-- Auth provider for coaches (Discord login is common for draft leagues).
+- Sign-in method behind the invite link (Discord login is common for draft leagues; email
+  magic links are the fallback).
 - League rules to encode first: point budget, tier list format, team size.
