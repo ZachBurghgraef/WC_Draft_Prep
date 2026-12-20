@@ -71,9 +71,16 @@ Decided 2026-12-18 (full write-up: https://claude.ai/artifact/GM5MCgFjrxSoMYvAMm
     chat plugins (match reporting, battle recording). A build step copies them into the
     installed server. Upgrading Showdown is a version bump, and our code never mixes with
     theirs. (First task of M4: confirm the overlay loads cleanly on the current release.)
-  - Players use the official client at play.pokemonshowdown.com pointed at our server, so we
-    never touch the client. It's AGPL, so modified copies must be published; our repo is public
-    anyway, so hosting a modified copy stays an option if embedding falls short.
+  - **Battle display (decided 2026-12-20):** the `/battle` page embeds the official
+    Showdown client, pointed at our server, in an iframe, with the roster, prep sheet or
+    spectator calc beside it. A "Open in new tab" button is the fallback, since logging in
+    inside the iframe needs third-party cookies that Safari and strict privacy settings block.
+    If that bites, the next step is hosting our own copy of the client on our domain. It's
+    AGPL, which only requires publishing our changes, and our repo is public anyway. A fully
+    custom battle screen with `@pkmn/client` / `@pkmn/view` stays a "someday".
+  - **Invite-only on the server too:** a small private login-hook plugin turns away any
+    Showdown username that isn't on the league roster, which the website fills when someone
+    accepts an invite. We don't register the server, so it isn't publicly listed.
   - For in-site features (what-if sims, replay playback, live calc) use `@pkmn/sim`,
     `@pkmn/client`, `@pkmn/view` and `@smogon/calc` rather than copying Showdown code.
 - **Replays from main Showdown** can still be imported (replay.pokemonshowdown.com serves each
@@ -173,7 +180,8 @@ these by IRI when a feature needs both (e.g. "teams in this season weak to Groun
   calc shortcuts via `@smogon/calc`.
 - [ ] **M4 Battle server.** `services/showdown` overlay on the pinned `pokemon-showdown`
   package: league formats from draft rosters, recording plugin that saves the omniscient log,
-  input log and spectator stream, deploy with Docker Compose on the free VM, `/battle` page with join instructions.
+  input log and spectator stream, deploy with Docker Compose on the free VM, roster-only login plugin, `/battle` page
+  embedding the official client with an open-in-new-tab fallback.
 - [ ] **M5 Replays and analytics.** Log parsing in Python (KOs, damage, switches, reveals),
   replay viewer with annotations, live spectator calc panel, bluff scoring, counterfactual
   sims from the input log, team vs team matchup sims, season leaderboards. Import of main
