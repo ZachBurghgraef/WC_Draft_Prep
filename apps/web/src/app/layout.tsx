@@ -8,7 +8,8 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: { default: "WC Draft League", template: "%s · WC Draft League" },
-  description: "Draft planning, matchup prep, replays and analytics for the WC Pokémon draft league.",
+  description:
+    "Draft planning, matchup prep, replays and analytics for the WC Pokémon draft league.",
 };
 
 export const viewport: Viewport = { themeColor: "#090b10" };

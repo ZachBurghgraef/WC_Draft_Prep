@@ -1,0 +1,17 @@
+{
+  "name": "wcd-showdown",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Our overlay on the pinned pokemon-showdown package: league formats and chat plugins (M3).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

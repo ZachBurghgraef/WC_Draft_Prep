@@ -23,8 +23,14 @@ MATCHUP_PREDICATES = {
     0: WCD.noEffectOn,
 }
 
-STATS = {"hp": "baseHP", "atk": "baseAttack", "def": "baseDefense",
-         "spa": "baseSpecialAttack", "spd": "baseSpecialDefense", "spe": "baseSpeed"}
+STATS = {
+    "hp": "baseHP",
+    "atk": "baseAttack",
+    "def": "baseDefense",
+    "spa": "baseSpecialAttack",
+    "spd": "baseSpecialDefense",
+    "spe": "baseSpeed",
+}
 
 
 def _slug(name: str) -> str:
@@ -48,7 +54,8 @@ def load_dex(path: Path = DEFAULT_DEX_PATH) -> dict[str, Any]:
         raise FileNotFoundError(
             f"{path} not found. Run `npm run export-dex` in apps/web to generate it."
         )
-    return json.loads(path.read_text())
+    dex: dict[str, Any] = json.loads(path.read_text())
+    return dex
 
 
 def build_graph(dex: dict[str, Any]) -> Graph:

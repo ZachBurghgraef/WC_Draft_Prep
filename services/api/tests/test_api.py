@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 from fixtures_dex import DEX
 
@@ -5,23 +6,23 @@ from wcd_api import main
 from wcd_api.kg import build_graph
 
 
-def client(monkeypatch) -> TestClient:
+def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     main.graph.cache_clear()
     monkeypatch.setattr(main, "load_dex", lambda: DEX)
     monkeypatch.setattr(main, "graph", lambda: build_graph(DEX))
     return TestClient(main.app)
 
 
-def test_health(monkeypatch):
+def test_health(monkeypatch: pytest.MonkeyPatch) -> None:
     assert client(monkeypatch).get("/health").json() == {"status": "ok"}
 
 
-def test_unknown_job_kind_is_rejected(monkeypatch):
+def test_unknown_job_kind_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     r = client(monkeypatch).post("/jobs", json={"kind": "nope"})
     assert r.status_code == 400
 
 
-def test_sparql_select(monkeypatch):
+def test_sparql_select(monkeypatch: pytest.MonkeyPatch) -> None:
     q = "SELECT ?s WHERE { ?s <https://pokemonkg.org/ontology#evolvesTo> ?o }"
     rows = client(monkeypatch).post("/kg/sparql", json={"query": q}).json()
     assert rows == [{"s": "https://wc-draft-league.example/id/species/charmander"}]

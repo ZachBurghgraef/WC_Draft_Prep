@@ -219,6 +219,9 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 
 - [x] **M0 Scaffold.** Repo reset, Next.js app with nav and pages, FastAPI service with job
   runner, knowledge graph builder and tests, CI.
+- [x] **M0.5 Testing structure.** Linters (ESLint, Prettier, tsc; Ruff, mypy), Vitest and
+  Playwright for the site, planned tests for every milestone, all in CI (`docs/testing.md`).
+  The game format is injected as a `GameFormat` (Gen 9 6v6 singles is the only one).
 - [ ] **M1 Access and league setup.** Discord sign-in, invite links, every feature page behind
   sign-in, admin panel: create league and season, format, tier list import (Smogon Gen 9 draft
   pool) and editing, budget, roster size, pick timer, weekly deadline.

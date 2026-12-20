@@ -1,0 +1,58 @@
+# Testing and linting
+
+Every package has one command that must pass before a PR merges, and CI runs the same steps
+(`.github/workflows/ci.yml`).
+
+| Package | Lint and types | Tests |
+| --- | --- | --- |
+| `apps/web` | `npm run lint` (ESLint), `npm run typecheck` (tsc), `npm run format:check` (Prettier) | `npm test` (Vitest), `npm run test:e2e` (Playwright, after `npm run build`) |
+| `services/api` | `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy` (strict) | `uv run pytest` |
+| `services/showdown` | (no source yet) | `npm test` (Vitest) |
+
+`npm run check` in `apps/web` runs lint, types, format and unit tests in one go. CI also runs
+`npm run export-dex` and builds the knowledge graph from it, so the Node export and the Python
+builder can't drift apart.
+
+## Conventions
+
+- **Test behaviour at a module's public seam**, never internals (core spec, Testing Decisions).
+  Fixture data in, behaviour out.
+- **Game data comes in through a `GameFormat`.** Code never picks a generation itself; it takes
+  a format (`apps/web/src/lib/format`). Tests pass `fakeFormat()` from
+  `apps/web/src/test/fake-format.ts`, a handful of species and types, so they don't depend on
+  Showdown's full data. Gen 9 6v6 singles (`getFormat()`) is the only real format.
+- **Unit tests** sit next to the code as `*.test.ts`. **End-to-end tests** live in
+  `apps/web/e2e/` and run against a production build. Set `PLAYWRIGHT_CHROMIUM_PATH` to reuse a
+  Chromium that's already installed.
+- Python tests live in `services/api/tests/<feature>/`. Shared fixtures are in `tests/`
+  (`fixtures_dex.py`).
+
+## Planned tests
+
+Each planned feature already has a test file listing its contract, so a milestone starts by
+filling them in (red), then building until they pass.
+
+- TypeScript: `it.todo("…")` (Vitest) and `test.fixme(…)` (Playwright). They show as todo or
+  skipped and never fail the run.
+- Python: mark the module with `pytestmark = pytest.mark.todo("M2")`. `tests/conftest.py` skips
+  marked tests with the milestone as the reason.
+
+When a milestone starts, remove its markers and write the bodies. `grep -rn 'todo("M3")\|(M3)'`
+finds everything for a milestone.
+
+| Milestone | Where the planned tests are |
+| --- | --- |
+| M1 Access and setup | `apps/web/src/lib/access/`, `e2e/milestones.spec.ts`, `services/api/tests/auth/`, `tests/league/test_league_setup.py` |
+| M2 Planner and live draft | `apps/web/src/lib/planner/`, `e2e/milestones.spec.ts`, `services/api/tests/league/test_draft_engine.py` |
+| M3 Battle server | `services/showdown/tests/`, `e2e/milestones.spec.ts` (iframe), `services/api/tests/battles/`, `tests/jobs/` |
+| M4 Scheduling and results | `services/api/tests/league/` (schedule, match scheduler, standings, free agency), `e2e/milestones.spec.ts` |
+| M5 Prep sheet | `apps/web/src/lib/prep/` |
+| M6 Spectating and replays | `apps/web/src/lib/live-calc/`, `e2e/milestones.spec.ts`, `services/api/tests/replays/` |
+| M7 Recommender | `services/api/tests/recommender/` |
+| M8 CPU sparring | `services/api/tests/sparring/` |
+| M9 Win bar | `services/api/tests/win_bar/` |
+| M10 Graph explorer | `services/api/tests/kg/test_explorer_queries.py` |
+
+League logic (draft engine, schedule, standings, free agency) is planned in the Python API,
+since the Battle Server already asks the API for Rosters (decision of 2026-12-20). Move the
+files if that changes.

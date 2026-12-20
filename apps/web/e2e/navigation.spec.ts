@@ -1,0 +1,33 @@
+import { expect, test } from "@playwright/test";
+
+// Smoke test: every page in the nav renders. Grows into per-feature flows as milestones land.
+const pages = [
+  { path: "/planner", heading: "Draft Planner" },
+  { path: "/prep" },
+  { path: "/replays" },
+  { path: "/graph" },
+  { path: "/battle" },
+];
+
+test("home page loads", async ({ page }) => {
+  const response = await page.goto("/");
+  expect(response?.ok()).toBe(true);
+});
+
+for (const { path, heading } of pages) {
+  test(`${path} renders`, async ({ page }) => {
+    const response = await page.goto(path);
+    expect(response?.ok()).toBe(true);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+  });
+}
+
+test("planner search adds a Pokémon to the board", async ({ page }) => {
+  await page.goto("/planner");
+  await page.getByRole("textbox").fill("garchomp");
+  await page
+    .getByRole("button", { name: /Garchomp/ })
+    .first()
+    .click();
+  await expect(page.getByText("Garchomp").first()).toBeVisible();
+});
