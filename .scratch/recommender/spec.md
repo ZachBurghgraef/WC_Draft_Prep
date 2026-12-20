@@ -105,6 +105,9 @@ against past Smogon draft leagues.
 
 ## Out of Scope
 
+- Showing any recommender or **Synergy** output in the replay viewer. Decided by Zach
+  (2026-12-20): replays show only battle decisions and battle outcomes, never drafting
+  strategy or team synergy.
 - Player skill (see the standing open question at the top).
 - Non-linear weight schedules or user-selectable schedules.
 - Team building from 8 or 9 picks into a 6-Pokémon **Team**.
