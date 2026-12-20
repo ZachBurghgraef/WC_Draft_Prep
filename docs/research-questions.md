@@ -1,0 +1,49 @@
+# Open experiments and research questions
+
+A project-wide log of experiments that are running or planned and research questions that are
+still open. Add an entry when something is marked experimental or left open in a spec; move it
+to **Closed** with a one-line answer and a link when it's settled.
+
+Each entry: the question, where it came from, and its status (`open`, `running`, `closed`).
+
+## Open
+
+### Player skill in the recommender (standing: raise every time)
+
+- **Question:** Should the recommender, and its back-test, account for how good each **Coach** is? If so, how?
+- **Source:** `.scratch/recommender/spec.md` (Zach, 2026-12-20). Ignored for now by choice, but Zach asked that it be raised every time the recommender is revisited.
+- **Status:** open
+
+### Loop scoring
+
+- **Question:** Do directed loops (offensive along `covers`, defensive along `resists`) predict **Roster** strength? How should loop length map to a score, and how do loops combine with pairwise metrics? Shorter loops score higher for now.
+- **Source:** `.scratch/recommender/spec.md`
+- **Status:** open (experimental; out of the default score until back-testing supports it)
+
+### Offence/defence weight schedule
+
+- **Question:** Are the assumed linear endpoints right (pick 1 all offence, last pick all defence)? The shape stays linear by decision; only the endpoints and slope are open.
+- **Source:** `.scratch/recommender/spec.md`
+- **Status:** open
+
+### Type distribution weighting for offensive coverage
+
+- **Question:** Does weighting types by a distribution (for example the remaining **Free Agent** pool, or usage) beat weighting every type equally?
+- **Source:** `.scratch/recommender/spec.md`
+- **Status:** open (equal weights to start)
+
+### Co-occurrence data source comparison
+
+- **Question:** Which source gives better "drafted together" / "used together" signal: Smogon standard metagame usage (OU, Ubers, all metagames) or past Smogon draft leagues?
+- **Source:** `.scratch/recommender/spec.md`
+- **Status:** open
+
+### Back-test method
+
+- **Question:** Which past Smogon draft leagues to use, how to get their **Rosters** and final standings, which seasons to hold out, and which rank-correlation measure to report.
+- **Source:** `.scratch/recommender/spec.md`
+- **Status:** open
+
+## Closed
+
+None yet.

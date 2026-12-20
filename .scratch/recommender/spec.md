@@ -100,6 +100,8 @@ against past Smogon draft leagues.
 
 ## Open Questions
 
+The experimental ones are also tracked project-wide in `docs/research-questions.md`.
+
 1. **Player skill.** Standing; raise every time (see top).
 2. **Graph storage.** Postgres tables versus a graph database. Not decided. ADR 0006 puts the
    rule-based knowledge graph in an embedded RDF store (pyoxigraph) inside the API; the observed
