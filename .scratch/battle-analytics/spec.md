@@ -32,6 +32,12 @@ here.
     used a status move, or otherwise did no damage, the turn is left out of the total (Zach,
     2026-12-20).
   - Reported per switch and summed or averaged per **Coach**.
+  - **Computed twice** (Zach, 2026-12-20): once from the real **Sets** in the **Full Log**
+    (perfect information), and once from what the **Coach** could see at the time (the
+    **Spectator View** plus usage stats). Unrevealed moves, such as coverage an opponent is
+    holding back or scouting with, make these differ.
+  - **The gap between the two is its own battle-decision metric:** how far a **Coach's**
+    decisions under their visible information differ from what perfect information would say.
 
 ## Open Questions
 
@@ -41,8 +47,5 @@ Also tracked in `docs/research-questions.md`.
    Which roll of the calc range (min, max, mean)?
 2. **Which threat.** Given that the opponent did use a damaging move: is "the threatening move"
    the move they actually used, their strongest move, or an expectation over their likely moves?
-3. **Known versus actual Sets.** Compute threats from the real **Sets** in the **Full Log**, or from
-   what the **Coach** could know at the time (the **Spectator View** plus usage stats)? The second
-   judges the decision fairly; the first is simpler.
-4. **Full metric list.** Which other per-**Coach** metrics come first (KOs, damage dealt and taken,
+3. **Full metric list.** Which other per-**Coach** metrics come first (KOs, damage dealt and taken,
    reads, Tera timing, and so on).
