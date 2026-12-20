@@ -46,4 +46,8 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ## Closed
 
-None yet.
+### Recommender graph storage
+
+- **Question:** Store the recommender's edges in Postgres or a graph database?
+- **Answer (Zach, 2026-12-20):** Postgres tables, loaded into NetworkX in the Python API for loop and path computation. See `docs/adr/0009-recommender-edges-in-postgres-with-networkx.md`.
+- **Status:** closed

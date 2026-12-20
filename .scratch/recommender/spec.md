@@ -62,8 +62,19 @@ against past Smogon draft leagues.
 - **Observed edges**: `draftedTogether` and `usedTogether`, each tagged with source and snapshot
   date.
 - Each recommender metric reads only the edge types it needs.
-- New predicates go under the `wcd:` namespace in `services/api/src/wcd_api/kg/namespaces.py`,
-  reusing `poke:` terms where they exist (CLAUDE.md, ADR 0006).
+- Edge type names match `wcd:` terms in `services/api/src/wcd_api/kg/namespaces.py`, reusing
+  `poke:` terms where they exist (CLAUDE.md, ADR 0006), so the same edges can be exported to
+  the RDF graph if wanted.
+
+### Graph storage (decided 2026-12-20, ADR 0009)
+
+- The recommender's edges are stored in **Postgres** tables, one row per edge with its type,
+  source and snapshot date.
+- The Python API loads the edges it needs into **NetworkX** for loop and path computation. No
+  graph database.
+- Rule-based `covers` and `resists` edges are derived from the type-chart facts that the RDF
+  knowledge graph (ADR 0006) already holds, so the two never disagree; observed edges live only
+  in Postgres.
 
 ### Loops (experimental)
 
@@ -103,13 +114,10 @@ against past Smogon draft leagues.
 The experimental ones are also tracked project-wide in `docs/research-questions.md`.
 
 1. **Player skill.** Standing; raise every time (see top).
-2. **Graph storage.** Postgres tables versus a graph database. Not decided. ADR 0006 puts the
-   rule-based knowledge graph in an embedded RDF store (pyoxigraph) inside the API; the observed
-   edges are larger, dated and per-source, which may or may not fit there.
-3. **Weight schedule endpoints.** Confirm the assumed formula above.
-4. **Relation to v1.** Whether M7 ships v1's phase rule first and this score after, or goes
+2. **Weight schedule endpoints.** Confirm the assumed formula above.
+3. **Relation to v1.** Whether M7 ships v1's phase rule first and this score after, or goes
    straight to this score (keeping v1's "highest affordable **Star** at pick 1" as a special case
    or dropping it).
-5. **Back-test data.** Which past Smogon draft leagues, how to obtain their **Rosters** and final
+4. **Back-test data.** Which past Smogon draft leagues, how to obtain their **Rosters** and final
    standings, and which seasons are held out.
-6. **Loop scoring.** How loop length maps to a score, and how loops combine with pairwise metrics.
+5. **Loop scoring.** How loop length maps to a score, and how loops combine with pairwise metrics.
