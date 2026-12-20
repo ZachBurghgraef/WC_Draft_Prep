@@ -1,0 +1,188 @@
+# WC Draft League
+
+A site for running a Pokémon draft league for a small invite-only group: drafting rosters,
+scheduling and playing league battles, and learning from them.
+
+## League structure
+
+**League**:
+An invite-only group of **Coaches** who play **Seasons** together under one set of rules.
+_Avoid_: Group, server, community
+
+**Season**:
+One run of a **League**: a **Draft**, then a **Schedule** of **Matches**, then standings.
+_Avoid_: Split, split season
+
+**Coach**:
+A person in a **League** who drafts a **Roster** and plays its **Matches**.
+_Avoid_: Player (reserve for the two sides of a single **Battle**), user, manager
+
+**Admin**:
+A **Coach** who can change **League** settings, the **Tier List**, the **Schedule** and invites.
+_Avoid_: Commissioner, mod, host
+
+**Invite Link**:
+A link from an **Admin** that is the only way to create an account and join a **League**.
+_Avoid_: Referral, signup code
+
+**Format**:
+The battle ruleset a **Season** is played in; the default is Gen 9 6v6 singles.
+_Avoid_: Tier, ruleset, metagame (when meaning the ruleset)
+
+## Drafting
+
+**Draft**:
+The event where **Coaches** take turns making **Picks** to build their **Rosters**.
+_Avoid_: Auction, selection
+
+**Snake Draft**:
+A **Draft** whose pick order reverses every round (1→N, then N→1).
+_Avoid_: Serpentine draft
+
+**Pick**:
+One **Coach** taking one Pokémon onto their **Roster** during a **Draft**.
+_Avoid_: Selection, claim
+
+**Pick Timer**:
+The time limit a **Coach** has to make a **Pick** in a live **Draft**.
+_Avoid_: Clock, shot clock
+
+**Skipped Pick**:
+A **Pick** a **Coach** didn't make before their **Pick Timer** ran out; the **Draft** moves on without them.
+_Avoid_: Missed turn, timeout, auto-pick
+
+**Catch-up Pick**:
+A **Skipped Pick** made later, on the **Coach's** next turn alongside their current **Pick**.
+_Avoid_: Make-up pick, deferred pick
+
+**Tier List**:
+The per-**League** list giving every draftable Pokémon its **Point Value**; starts from Smogon's official tiers and **Admins** can edit it.
+_Avoid_: Point list, price list
+
+**Point Value**:
+The cost of drafting a Pokémon, taken from the **Tier List**.
+_Avoid_: Price, cost, tier
+
+**Point Budget**:
+The total **Point Value** a **Coach** may spend on their **Roster**.
+_Avoid_: Salary cap, points
+
+**Roster**:
+All the Pokémon a **Coach** drafted for a **Season**, typically 8 or 9.
+_Avoid_: Team (a **Team** is the 6 brought to one **Battle**), draft board, box
+
+**Tera Captain**:
+One of the two **Roster** Pokémon a **Coach** names after the **Draft** as the only ones allowed to Terastallize.
+_Avoid_: Tera user, captain
+
+**Free Agent**:
+A draftable Pokémon on no **Roster** in the current **Season**.
+_Avoid_: Undrafted, waiver
+
+**Free Agent Trade**:
+A **Coach** swapping a Pokémon on their **Roster** for a **Free Agent**; allowed up to five times in the first half of a **Season**.
+_Avoid_: Pickup, transaction, waiver claim
+
+**Star**:
+A high-**Point Value** Pokémon a **Roster** is built around, usually the first **Pick**.
+_Avoid_: All-star, ace, carry
+
+**Synergy**:
+How much two or more Pokémon on a **Roster** make each other stronger. Not yet defined precisely; offensive synergy is the kind used first.
+_Avoid_: Chemistry, fit
+
+**Recommended Pick**:
+The single **Pick** the site suggests to a **Coach** on their turn.
+_Avoid_: Suggestion, auto-pick
+
+## Playing
+
+**Schedule**:
+Which **Coaches** play each other in which week of a **Season**; round robin unless an **Admin** enters one.
+_Avoid_: Fixtures, calendar
+
+**Catch-up Week**:
+One extra week after the last scheduled week of a **Season** for finishing postponed **Matches**.
+_Avoid_: Bye week, makeup week, overtime
+
+**Match**:
+A scheduled meeting of two **Coaches** in a **Season**, played as one **Battle** (best of one), whose result counts toward standings.
+_Avoid_: Game, set, series
+
+**Match Window**:
+The ±5 hours around a **Match's** agreed time in which both **Coaches** must show up; if the **Battle** doesn't happen inside it, the **Match** is **Postponed**.
+_Avoid_: Grace period, check-in window
+
+**No-show**:
+A **Coach** who misses the **Match Window** without warning their opponent or flagging a delay; **Admins** are notified.
+_Avoid_: No-call no-show, absence, ghosting
+
+**Weekly Deadline**:
+The fixed day and time each week by which **Coaches** must enter **Availability** or agree a **Postponement**; set by **Admins**. Not a deadline for playing the **Match**.
+_Avoid_: Cutoff, due date
+
+**Availability**:
+The times in a week a **Coach** says they can play their **Match**.
+_Avoid_: Schedule (means the season's pairings), free times
+
+**Postponement**:
+Moving a **Match** to the next week, agreed before the **Weekly Deadline**, or automatic when **Availabilities** don't overlap or the **Match Window** passes without a **Battle**; there's no limit on how many times, but after more than two an **Admin** may force a **Forfeit**.
+_Avoid_: Extension, reschedule, delay
+
+**Forfeit**:
+Losing a **Match** without playing, by missing the **Weekly Deadline** for **Availability** or by an **Admin** forcing it after more than two **Postponements**; it counts as a loss and −3 **Differential** for them, and a win and +3 for the opponent.
+_Avoid_: DQ, default
+
+**Double Forfeit**:
+A **Match** both **Coaches** **Forfeit**; each takes a loss and a −3 **Differential**.
+_Avoid_: Double loss, void
+
+**Differential**:
+A **Coach's** Pokémon KO'd on the opponent's **Team** minus their own Pokémon KO'd, summed over **Matches**; a 6v6 win with 2 Pokémon left is +2 for the winner and −2 for the loser.
+_Avoid_: KO margin, diff, point differential
+
+**Battle**:
+One Pokémon Showdown battle between two **Teams**.
+_Avoid_: Game, fight
+
+**Team**:
+The 6 Pokémon from a **Roster** brought to one **Battle**, each with a **Set**.
+_Avoid_: Roster, lineup, squad
+
+**Set**:
+One Pokémon's moves, item, ability, EVs, nature and Tera type.
+_Avoid_: Build, spread (a spread is only the EVs)
+
+**Closed Team Sheet**:
+The rule that a **Coach** sees an opponent's **Roster** before a **Match** but not their **Sets**; the default for 6v6 singles.
+_Avoid_: Hidden team, closed sheets (as a verb phrase)
+
+**Battle Server**:
+The league's own Pokémon Showdown server where **Battles** are played.
+_Avoid_: Showdown (means the main public server), sim server
+
+## Watching and learning
+
+**Full Log**:
+The record of a **Battle** with every hidden detail: full **Sets**, exact HP, every choice and the random seed.
+_Avoid_: Omniscient log, server log, input log (only part of it)
+
+**Spectator View**:
+The record of a **Battle** as an onlooker saw it each turn: revealed information only.
+_Avoid_: Public log, replay (a replay is a way of watching it)
+
+**Live Calc**:
+Damage ranges shown to spectators during a **Battle**, and to everyone in its replay; never to its two players while it's live.
+_Avoid_: Calc panel, helper
+
+**Win Bar**:
+A display of each side's estimated chance to win the **Battle**, like a chess evaluation bar; spectators see it live, everyone sees it in the replay.
+_Avoid_: Eval bar, win meter, prediction
+
+**CPU Sparring**:
+Practice **Battles** against a computer player using a real opponent's **Roster**.
+_Avoid_: Bot battle, AI match, NPC battle
+
+**Bluff**:
+A play that leads the opponent to believe something false about a **Team** or **Set**.
+_Avoid_: Mind game, fake-out (a move name)

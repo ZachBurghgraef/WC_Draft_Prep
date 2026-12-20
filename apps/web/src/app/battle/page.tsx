@@ -10,7 +10,7 @@ export default function BattlePage() {
       <a href="https://play.pokemonshowdown.com" className="text-accent underline">
         Showdown client
       </a>
-      . Spectators will get a live calc panel here. See <code>docs/PLAN.md</code>, milestone 4.
+      . Spectators will get a live calc panel here. See <code>docs/PLAN.md</code>, milestone 3.
     </ComingSoon>
   );
 }
