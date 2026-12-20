@@ -15,8 +15,9 @@ to learn competitive Pokémon:
 
 ## Constraints
 
-- **Unfunded passion project.** Stay on free tiers wherever possible; the only expected bill
-  is Railway at about $5 a month. Prefer simple, boring choices over scalable ones.
+- **Unfunded passion project.** Stay on free tiers wherever possible. The only expected bill
+  is Fly.io for the battle server and API, about $12 to $20 a month (a free option is being
+  rechecked). Prefer simple, boring choices over scalable ones.
 - **12 to 30 users.** No queues, caches or scaling work. A Postgres table is enough as a job
   queue, and one small instance per service is plenty.
 - **Public repository.** Never commit secrets: use `.env` files (gitignored) locally and the
@@ -117,7 +118,7 @@ missing (type matchups, base stats, Smogon tier, and later draft-league concepts
 - **Now:** rdflib in memory, built at startup from `data/dex.json` (~13.5k triples), queried with
   SPARQL via `POST /kg/sparql`. Serialized to Turtle with `python -m wcd_api.kg.build`.
 - **Next (chosen with hosting):** move storage to **pyoxigraph**, an embedded RDF store with
-  SPARQL, kept as a file on a Railway volume or rebuilt at startup. No separate graph server.
+  SPARQL, kept as a file on a Fly volume or rebuilt at startup. No separate graph server.
 - **Later:** OWL/RDFS reasoning (e.g. infer `wcd:weakTo` on species from their types).
 
 ## Battle recording and analytics
@@ -174,7 +175,7 @@ these by IRI when a feature needs both (e.g. "teams in this season weak to Groun
   calc shortcuts via `@smogon/calc`.
 - [ ] **M4 Battle server.** `services/showdown` overlay on the pinned `pokemon-showdown`
   package: league formats from draft rosters, recording plugin that saves the omniscient log,
-  input log and spectator stream, deploy on Railway, `/battle` page with join instructions.
+  input log and spectator stream, deploy on Fly.io as a single always-on machine, `/battle` page with join instructions.
 - [ ] **M5 Replays and analytics.** Log parsing in Python (KOs, damage, switches, reveals),
   replay viewer with annotations, live spectator calc panel, bluff scoring, counterfactual
   sims from the input log, team vs team matchup sims, season leaderboards. Import of main
@@ -193,15 +194,22 @@ project files).
 | Piece | Host |
 | --- | --- |
 | `apps/web` (Next.js) | **Vercel Hobby** (free; preview deploy per PR) |
-| `services/api` + job worker | **Railway** (no function time limit for long jobs) |
-| Postgres | **Railway Postgres** |
+| `services/showdown` battle server | **Fly.io**, exactly one always-on machine (Showdown can't run as replicas) |
+| `services/api` + job worker | **Fly.io** (same private network as the battle server, so it reads logs directly) |
+| Postgres | Free tier of **Neon or Supabase** |
 | Knowledge graph | Embedded in the API with pyoxigraph |
-| `services/showdown` battle server | **Railway** (long-lived Node process) |
 
-Vercel alone doesn't fit the back end: functions stop after 5 minutes on Hobby, and
-Showdown needs a long-lived stateful process. Expected cost at 12 to 30 users: about $5 a
-month on Railway (the Hobby plan's included usage should cover it), $0 on Vercel. Vercel
-Hobby is for non-commercial use, which fits.
+Why not Railway: its proxy has many 2026 reports of dropping long-lived WebSockets, which would
+end battles mid-game. Vercel alone doesn't fit the back end either: functions stop after 5
+minutes on Hobby, and Showdown needs a long-lived stateful process. Render is the simpler
+fallback at about $27 a month.
+
+Expected cost: about $12 to $20 a month on Fly.io (Fly has no free tier for new accounts), $0
+on Vercel and Postgres. A free option is being rechecked because there's no budget; this table
+follows `/mnt/project-files/research/hosting-recommendation.md`.
+
+**Deploys end in-progress battles** on every host. Deploy the battle server only when no league
+games are scheduled, and drain battles first with Showdown's lockdown command.
 
 ## Open questions
 
