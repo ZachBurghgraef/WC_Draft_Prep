@@ -12,6 +12,7 @@ This is the overview. The detail lives in the files the repo's Matt Pocock skill
 | `.scratch/auxiliary-v1/spec.md` | Later spec: draft recommender, CPU sparring, win bar. |
 | `.scratch/recommender/spec.md` | Recommender scoring design: synergy metrics, the graph they read, back-testing. Draft with open questions. |
 | `.scratch/league-platform-v1/map.md` + `issues/` | Every product question asked so far and its answer. |
+| `.scratch/battle-analytics/spec.md` | Per-coach battle metrics, starting with good switches. Draft. |
 | `docs/research-questions.md` | Project-wide log of open experiments and research questions. |
 | `docs/agents/` | Config for the skills (local-markdown issues, default triage labels, one domain). |
 

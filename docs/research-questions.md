@@ -44,6 +44,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/recommender/spec.md`
 - **Status:** open
 
+### Battle metric design: good switches and per-Coach metrics
+
+- **Question:** How should "good switches" (% HP saved by switching out of a threatened KO or heavy damage, via the Smogon damage calc) be defined: the threat threshold, which opposing move counts, and whether to use real **Sets** or only what the **Coach** could know? Which other per-**Coach** metrics come first?
+- **Source:** `.scratch/battle-analytics/spec.md` (Zach, 2026-12-20). Per-**Coach** metrics are the focus; league-wide is low priority.
+- **Status:** open
+
 ## Closed
 
 ### Recommender graph storage
