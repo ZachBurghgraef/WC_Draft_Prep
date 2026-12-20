@@ -1,11 +1,13 @@
 # Testing and linting
 
-Every package has one command that must pass before a PR merges, and CI runs the same steps
-(`.github/workflows/ci.yml`).
+`scripts/verify.sh` is the one entry point: CI calls it, and so should you before a PR.
+`scripts/verify.sh` runs everything except the browser tests; `scripts/verify.sh web`, `api`,
+`showdown`, `dex-export` or `web-e2e` runs one part. Install dependencies first (`npm ci`,
+`uv sync`).
 
 | Package | Lint and types | Tests |
 | --- | --- | --- |
-| `apps/web` | `npm run lint` (ESLint), `npm run typecheck` (tsc), `npm run format:check` (Prettier) | `npm test` (Vitest), `npm run test:e2e` (Playwright, after `npm run build`) |
+| `apps/web` | `npm run lint` (ESLint with type-aware rules: no floating promises, no `any`, no `@ts-ignore`), `npm run typecheck` (tsc, with `noUncheckedIndexedAccess`), `npm run format:check` (Prettier) | `npm test` (Vitest), `npm run test:e2e` (Playwright, after `npm run build`) |
 | `services/api` | `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy` (strict) | `uv run pytest` |
 | `services/showdown` | (no source yet) | `npm test` (Vitest) |
 

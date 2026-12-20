@@ -30,8 +30,7 @@ export function typeChart(format: GameFormat): { types: string[]; chart: TypeCha
   const types = formatTypes.map((t) => t.name);
   const chart: TypeChart = {};
   for (const atk of formatTypes) {
-    chart[atk.name] = {};
-    for (const def of types) chart[atk.name][def] = atk.effectiveness[def] ?? 1;
+    chart[atk.name] = Object.fromEntries(types.map((def) => [def, atk.effectiveness[def] ?? 1]));
   }
   return { types, chart };
 }

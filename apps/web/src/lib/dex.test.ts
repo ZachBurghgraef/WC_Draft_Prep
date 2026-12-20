@@ -17,7 +17,7 @@ describe("listDraftableSpecies", () => {
         }),
       ],
     });
-    expect(listDraftableSpecies(format)[0].bst).toBe(21);
+    expect(listDraftableSpecies(format)[0]?.bst).toBe(21);
   });
 });
 
@@ -25,8 +25,8 @@ describe("typeChart", () => {
   it("fills every pair, defaulting to neutral", () => {
     const { types, chart } = typeChart(fakeFormat());
     expect(types).toEqual(["Fire", "Grass", "Water", "Normal", "Ghost"]);
-    expect(chart.Fire.Grass).toBe(2);
-    expect(chart.Fire.Normal).toBe(1);
-    expect(chart.Normal.Ghost).toBe(0);
+    expect(chart.Fire?.Grass).toBe(2);
+    expect(chart.Fire?.Normal).toBe(1);
+    expect(chart.Normal?.Ghost).toBe(0);
   });
 });

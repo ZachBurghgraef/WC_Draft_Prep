@@ -39,6 +39,8 @@ select = [
     "C4",      # comprehensions
     "PT",      # pytest style
     "BLE",     # blind except
+    "ASYNC",   # async pitfalls
+    "FAST",    # FastAPI
     "RUF",     # ruff's own rules
 ]
 
