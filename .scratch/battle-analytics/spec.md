@@ -28,6 +28,9 @@ here.
     Pokémon, as computed with the damage calc, and the **Coach** switches out:
   - **Damage saved** = the damage the threatening move would have done to the Pokémon that left,
     minus the damage the incoming Pokémon actually took, both in % of max HP.
+  - Only counted if the opponent actually used a damaging move that turn. If they switched,
+    used a status move, or otherwise did no damage, the turn is left out of the total (Zach,
+    2026-12-20).
   - Reported per switch and summed or averaged per **Coach**.
 
 ## Open Questions
@@ -36,8 +39,8 @@ Also tracked in `docs/research-questions.md`.
 
 1. **"Threatened" threshold.** What counts as heavy damage: a KO in range, or a % HP cutoff?
    Which roll of the calc range (min, max, mean)?
-2. **Which threat.** The opponent's strongest move, the move they actually chose, or an
-   expectation over their likely moves?
+2. **Which threat.** Given that the opponent did use a damaging move: is "the threatening move"
+   the move they actually used, their strongest move, or an expectation over their likely moves?
 3. **Known versus actual Sets.** Compute threats from the real **Sets** in the **Full Log**, or from
    what the **Coach** could know at the time (the **Spectator View** plus usage stats)? The second
    judges the decision fairly; the first is simpler.
