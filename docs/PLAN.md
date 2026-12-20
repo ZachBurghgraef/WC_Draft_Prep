@@ -10,6 +10,7 @@ This is the overview. The detail lives in the files the repo's Matt Pocock skill
 | `docs/adr/` | Decisions that are hard to reverse, each with its why. |
 | `.scratch/league-platform-v1/spec.md` | Core launch spec: user stories, implementation and testing decisions. |
 | `.scratch/auxiliary-v1/spec.md` | Later spec: draft recommender, CPU sparring, win bar. |
+| `.scratch/recommender/spec.md` | Recommender scoring design: synergy metrics, the graph they read, back-testing. Draft with open questions. |
 | `.scratch/league-platform-v1/map.md` + `issues/` | Every product question asked so far and its answer. |
 | `docs/agents/` | Config for the skills (local-markdown issues, default triage labels, one domain). |
 
@@ -247,7 +248,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 - [ ] **M9 Win bar v1** for spectators and replays, from HP and Pokémon remaining.
 - [ ] **M10 Knowledge graph explorer.** Browse entities, canned SPARQL ("what resists Fire and
   Ice?"), inferred species weaknesses, moves and learnsets; feeds beginner explainers.
-- [ ] **Later:** a defined synergy metric and glossary pass, several recommendation styles,
+- [ ] **Later:** a defined synergy metric (design in `.scratch/recommender/spec.md`) and glossary pass, several recommendation styles,
   team building from 8 or 9 picks, a model-driven battler, a trained win model, bluff scoring,
   counterfactual sims, team-vs-team strength, async drafting.
 
@@ -283,6 +284,8 @@ needs a long-lived stateful process.
 
 ## Open questions
 
-None right now: every product question asked so far is answered in
+The recommender design has its own open questions in `.scratch/recommender/spec.md`, including
+a standing one on player skill that should be raised every time the recommender is revisited.
+Every other product question asked so far is answered in
 `.scratch/league-platform-v1/issues/`. A few answers rest on stated assumptions (marked
 "Assumed" in each ticket) that are worth a quick confirmation.

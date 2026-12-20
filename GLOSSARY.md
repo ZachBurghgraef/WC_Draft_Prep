@@ -88,7 +88,7 @@ A high-**Point Value** Pokémon a **Roster** is built around, usually the first 
 _Avoid_: All-star, ace, carry
 
 **Synergy**:
-How much two or more Pokémon on a **Roster** make each other stronger. Not yet defined precisely; offensive synergy is the kind used first.
+How much two or more Pokémon on a **Roster** make each other stronger: offensively (hitting what the others can't) and defensively (resisting what the others are weak to). Scored as in `.scratch/recommender/spec.md`.
 _Avoid_: Chemistry, fit
 
 **Recommended Pick**:
