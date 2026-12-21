@@ -39,9 +39,10 @@ async function AccountDetails() {
         <h2 className="font-medium">Showdown username</h2>
         <p className="text-sm text-muted">
           The league&apos;s battle server only lets in the Showdown username linked here. It must be
-          registered on Pokémon Showdown (have a password), so nobody else can use it.
+          registered on Pokémon Showdown (have a password). To link it, you get a code to type on
+          the battle server while logged in as that name.
         </p>
-        <ShowdownNameForm current={coach.showdown_userid} />
+        <ShowdownNameForm current={coach.showdown_userid} pending={coach.pending_showdown_link} />
       </div>
       <form action="/auth/sign-out" method="post">
         <button className="text-sm text-muted underline hover:text-foreground">Sign out</button>

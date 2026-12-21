@@ -21,7 +21,7 @@ function freePort(): Promise<number> {
   });
 }
 
-/** A stand-in for the API's admission endpoint: only "misty" holds a slot. */
+/** A stand-in for the API: "misty" is linked; "ash" has a link request with code ABC234. */
 function fakeApi(): Promise<{ server: Server; url: string; calls: string[] }> {
   const calls: string[] = [];
   const server = createServer((req, res) => {
@@ -30,9 +30,20 @@ function fakeApi(): Promise<{ server: Server; url: string; calls: string[] }> {
       res.writeHead(401).end();
       return;
     }
+    if (req.method === "POST") {
+      let raw = "";
+      req.on("data", (d: Buffer) => (raw += d.toString()));
+      req.on("end", () => {
+        const { name, code } = JSON.parse(raw) as { name: string; code: string };
+        const ok = name === "ash" && code === "ABC234";
+        res.writeHead(ok ? 200 : 422, { "content-type": "application/json" });
+        res.end(JSON.stringify(ok ? { linked: true, coach: "Ash K" } : {}));
+      });
+      return;
+    }
     const name = decodeURIComponent((req.url ?? "").split("/").pop() ?? "");
     res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ admitted: name === "misty" }));
+    res.end(JSON.stringify({ admitted: name === "misty", pending: name === "ash" }));
   });
   return new Promise((resolve) =>
     server.listen(0, "127.0.0.1", () => {
@@ -130,9 +141,20 @@ describe("overlay end to end (M3)", () => {
     c.close();
   });
 
+  it("links a name when its logged-in owner types the code from the site", async () => {
+    const c = new Client(server.port);
+    await c.login("Ash", "2");
+    await c.waitFor(/\|popup\|To finish linking/);
+    c.send("|/leaguelink WRONG1");
+    await c.waitFor(/\|popup\|That code didn't work/);
+    c.send("|/leaguelink ABC234");
+    await c.waitFor(/\|popup\|Linked to Ash K's league account/);
+    c.close();
+  }, 30_000);
+
   it("turns away an unregistered name", async () => {
     const c = new Client(server.port);
-    await c.login("Ash", "1");
+    await c.login("Gary", "1");
     await c.waitFor(/\|popup\|This is the WC Draft League's private battle server/);
     c.close();
   });

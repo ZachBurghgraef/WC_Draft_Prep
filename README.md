@@ -64,8 +64,9 @@ cd services/api && uv run python -m wcd_api.access.cli create-league "WC Draft L
 ```
 
 Sign in as any name; you're the Admin. `/admin` makes more **Coach Slots** and their invite
-links (open them in a private window to be another coach), and `/account` links a Showdown
-username for the battle server. For real Discord, unset the two `*_URL` variables and use the
+links (open them in a private window to be another coach), and `/account` gives a code that
+links a Showdown username once you type `/leaguelink CODE` on the battle server. For real
+Discord, unset the two `*_URL` variables and use the
 Discord app's client ID and secret.
 
 Testing and linting for every package: [`docs/testing.md`](docs/testing.md).

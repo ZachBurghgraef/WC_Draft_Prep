@@ -17,7 +17,14 @@ export interface Coach {
   display_name: string;
   discord_username: string;
   showdown_userid: string | null;
+  pending_showdown_link: { showdown_userid: string; expires_at: string } | null;
   slots: Slot[];
+}
+
+export interface LinkRequest {
+  showdown_userid: string;
+  code: string;
+  expires_at: string;
 }
 
 export interface InvitePreview {

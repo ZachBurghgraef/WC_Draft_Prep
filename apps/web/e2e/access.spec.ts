@@ -52,11 +52,21 @@ test("an invite link creates an account and lands on the league home", async ({
   await expect(coachPage).toHaveURL(/\/$/);
   await expect(coachPage.getByRole("link", { name: "Misty" })).toBeVisible();
 
-  // The coach links a Showdown username for the battle server.
+  // The coach asks to link a Showdown username and gets the code to type on the battle server.
   await coachPage.getByRole("link", { name: "Misty" }).click();
   await coachPage.getByLabel("Showdown username").fill("Misty Waterflower");
   await coachPage.getByRole("button", { name: "Link" }).click();
-  await expect(coachPage.getByText("Linked.")).toBeVisible();
+  await expect(coachPage.getByText("/leaguelink ")).toBeVisible();
+  const code = (await coachPage.locator("code").first().innerText()).trim();
+  expect(code).toMatch(/^[A-Z2-9]{6}$/);
+  // The battle server confirms it once the name's owner types the code there.
+  const confirm = await coachPage.request.post(`${E2E.apiUrl}/battle-server/showdown-link`, {
+    headers: { "X-WCD-Battle-Server-Key": E2E.apiEnv.WCD_BATTLE_SERVER_KEY },
+    data: { name: "mistywaterflower", code },
+  });
+  expect(confirm.ok()).toBe(true);
+  await coachPage.reload();
+  await expect(coachPage.getByText("Linked: mistywaterflower")).toBeVisible();
 
   // The link worked once: opening it again shows it's used.
   const other = await browser.newContext({ storageState: { cookies: [], origins: [] } });

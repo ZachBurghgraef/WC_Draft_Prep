@@ -3,7 +3,7 @@
 One deep module behind a small interface. An **Admin** creates a **Coach Slot** and an
 **Invite Link** for it; whoever opens the link and signs in with Discord claims the slot and
 gets an account; every later request carries a session. The **Battle Server** asks
-`admits_showdown_user` at login.
+`admission` at login, and `confirm_showdown_link` when a Coach proves they own a Showdown name.
 
 Secrets (invite and session tokens) are only ever stored as SHA-256 hashes, so a copy of the
 database can't be used to sign in or claim a slot.
@@ -37,11 +37,13 @@ from sqlalchemy import (
     select,
     update,
 )
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.types import TypeDecorator
 
 INVITE_LIFETIME = timedelta(days=7)
 SESSION_LIFETIME = timedelta(days=30)
+LINK_CODE_LIFETIME = timedelta(minutes=30)
+LINK_CODE_LENGTH = 6
+LINK_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I to misread
 
 
 class UtcDateTime(TypeDecorator[datetime]):
@@ -105,6 +107,19 @@ invites = Table(
     Column("expires_at", UtcDateTime, nullable=False),
     Column("used_at", UtcDateTime),
     Column("revoked_at", UtcDateTime),
+)
+
+# A Coach asking to link a Showdown username, waiting for the name's owner to type the code on
+# the Battle Server. Many Coaches may ask for the same name; only the owner can confirm one.
+link_requests = Table(
+    "showdown_link_request",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("coach_id", ForeignKey("coach.id"), nullable=False),
+    Column("showdown_userid", String(18), nullable=False),
+    Column("code_hash", String(64), nullable=False),
+    Column("created_at", UtcDateTime, nullable=False),
+    Column("expires_at", UtcDateTime, nullable=False),
 )
 
 sessions = Table(
@@ -187,6 +202,13 @@ class Coach:
 
     def is_admin_of(self, league_id: int) -> bool:
         return any(s.league_id == league_id and s.is_admin for s in self.slots)
+
+
+@dataclass(frozen=True)
+class ShowdownLinkRequest:
+    showdown_userid: str
+    code: str
+    expires_at: datetime
 
 
 @dataclass(frozen=True)
@@ -424,36 +446,93 @@ class AccessStore:
 
     # --- Showdown username and the Battle Server -----------------------------------------------
 
-    def link_showdown_username(self, coach_id: int, name: str) -> Coach:
+    def request_showdown_link(self, coach_id: int, name: str) -> ShowdownLinkRequest:
+        """Start linking a Showdown username: returns a one-time code that only the name's owner
+        can use, by logging in to the Battle Server as that name and typing `/leaguelink CODE`.
+        Nothing changes until then, so claiming someone else's name gets nowhere and blocks
+        nobody. A new request replaces the Coach's older ones."""
         userid = showdown_id(name)
         if not 1 <= len(userid) <= 18:
             raise AccessError(
                 "bad-showdown-name", "A Showdown username has 1 to 18 letters or digits."
             )
-        try:
-            with self._engine.begin() as db:
-                db.execute(
-                    update(coaches).where(coaches.c.id == coach_id).values(showdown_userid=userid)
+        code = "".join(secrets.choice(LINK_CODE_ALPHABET) for _ in range(LINK_CODE_LENGTH))
+        now = self._now()
+        expires = now + LINK_CODE_LIFETIME
+        with self._engine.begin() as db:
+            db.execute(link_requests.delete().where(link_requests.c.coach_id == coach_id))
+            db.execute(
+                insert(link_requests).values(
+                    coach_id=coach_id,
+                    showdown_userid=userid,
+                    code_hash=_hash(code),
+                    created_at=now,
+                    expires_at=expires,
                 )
-        except IntegrityError:
-            raise AccessError(
-                "showdown-name-taken", "Another coach already linked that Showdown username."
-            ) from None
-        return self._coach(coach_id)
+            )
+        return ShowdownLinkRequest(showdown_userid=userid, code=code, expires_at=expires)
 
-    def admits_showdown_user(self, name: str) -> bool:
-        """Whether the Battle Server should let this Showdown user log in: their username is
-        linked to a Coach who holds a Coach Slot (roster login filter, ADR 0007)."""
+    def confirm_showdown_link(self, name: str, code: str) -> Coach:
+        """Called by the Battle Server when a logged-in, registered Showdown user types the code.
+        Showdown has already proven they own the name, so the link is made, and moved away from
+        any other Coach who had it."""
         userid = showdown_id(name)
-        if not userid:
-            return False
+        now = self._now()
+        with self._engine.begin() as db:
+            row = db.execute(
+                select(link_requests.c.id, link_requests.c.coach_id)
+                .where(link_requests.c.showdown_userid == userid)
+                .where(link_requests.c.code_hash == _hash(code.strip().upper()))
+                .where(link_requests.c.expires_at > now)
+            ).first()
+            if row is None:
+                raise AccessError(
+                    "bad-link-code",
+                    "That code doesn't match a link request for this name, or it expired.",
+                )
+            db.execute(
+                update(coaches)
+                .where(coaches.c.showdown_userid == userid)
+                .values(showdown_userid=None)
+            )
+            db.execute(
+                update(coaches).where(coaches.c.id == row.coach_id).values(showdown_userid=userid)
+            )
+            db.execute(link_requests.delete().where(link_requests.c.coach_id == row.coach_id))
+        return self._coach(row.coach_id)
+
+    def pending_showdown_link(self, coach_id: int) -> tuple[str, datetime] | None:
+        """The Showdown user id a Coach is still waiting to confirm, and when its code expires."""
         with self._engine.connect() as db:
             row = db.execute(
+                select(link_requests.c.showdown_userid, link_requests.c.expires_at)
+                .where(link_requests.c.coach_id == coach_id)
+                .where(link_requests.c.expires_at > self._now())
+            ).first()
+        return (row.showdown_userid, row.expires_at) if row else None
+
+    def admission(self, name: str) -> str:
+        """What the Battle Server should do with a registered Showdown login (ADR 0010):
+        "admitted" if the name is linked to a Coach who holds a Coach Slot, "pending" if such a
+        Coach has asked to link it and may be about to type the code, else "refused"."""
+        userid = showdown_id(name)
+        if not userid:
+            return "refused"
+        with self._engine.connect() as db:
+            linked = db.execute(
                 select(slots.c.id)
                 .join(coaches, coaches.c.id == slots.c.coach_id)
                 .where(coaches.c.showdown_userid == userid)
             ).first()
-        return row is not None
+            if linked is not None:
+                return "admitted"
+            pending = db.execute(
+                select(link_requests.c.id)
+                .join(slots, slots.c.coach_id == link_requests.c.coach_id)
+                .where(link_requests.c.showdown_userid == userid)
+                .where(link_requests.c.expires_at > self._now())
+            ).first()
+        return "pending" if pending is not None else "refused"
 
     # --- Helpers -----------------------------------------------------------------------------
 

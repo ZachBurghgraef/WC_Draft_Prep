@@ -230,7 +230,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 - [ ] **M1 Access and league setup.**
   - [x] Discord sign-in (tested against a local stand-in until the Discord app exists), one-time
     **Invite Links** per **Coach Slot**, every feature page behind sign-in, `/admin` for slots
-    and invites, `/account` to link a Showdown username (ADR 0010).
+    and invites, `/account` to link a Showdown username, proved with a one-time code typed on the
+    battle server (ADR 0010).
   - [ ] Admin panel: create season, format, tier list import (Smogon Gen 9 draft pool) and
     editing, budget, roster size, pick timer, weekly deadline.
 - [ ] **M2 Draft planner and live draft.** Planner with point budget and type coverage

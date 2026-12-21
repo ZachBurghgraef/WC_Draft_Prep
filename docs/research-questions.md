@@ -81,12 +81,6 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** Docker and Caddy setup (2026-12-21)
 - **Status:** open
 
-### Proving a Coach owns the Showdown name they link
-
-- **Question:** Today a **Coach** types their Showdown username on `/account` and the Battle Server trusts it if Showdown says it's registered (ADR 0010). Should the site prove ownership, for example with a one-time code the Coach types in a battle server PM or chat command, or by running our own login server? Watch for one Coach linking another's name.
-- **Source:** ADR 0010 (2026-12-21)
-- **Status:** open
-
 ### Guests on the Battle Server
 
 - **Question:** Guests (connected but not logged in) can't chat, challenge or enter battle rooms, but they can still open the server and see the lobby's user list. Is that enough for ADR 0007, or should the server drop any connection that doesn't log in with a roster name within a minute?
@@ -100,6 +94,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Status:** open
 
 ## Closed
+
+### Proving a Coach owns the Showdown name they link
+
+- **Question:** Should the site prove a **Coach** owns the Showdown username they link, so nobody can claim another Coach's name and lock them out?
+- **Answer (Zach, 2026-12-21):** Yes, with a quick check at linking rather than Admin approval: a one-time code from `/account`, typed as `/leaguelink CODE` on the Battle Server while logged in as that name. See ADR 0010.
+- **Status:** closed
 
 ### Recommender graph storage
 

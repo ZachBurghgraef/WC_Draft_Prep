@@ -6,25 +6,28 @@ import { describe, expect, it, vi } from "vitest";
 const require = createRequire(import.meta.url);
 const plugin = require("../chat-plugins/wcd-roster-login.js") as {
   createRosterGate: (opts: {
-    checkAdmission: (userid: string) => Promise<boolean>;
+    checkAdmission: (userid: string) => Promise<string>;
+    confirmLink?: (userid: string, code: string) => Promise<string | null>;
     defer?: (fn: () => void) => void;
     log?: (msg: string) => void;
   }) => {
     admitted: Set<string>;
     loginfilter: (user: FakeUser, oldUser: null, usertype: string) => Promise<void> | undefined;
     handlers: { onBeforeRoomJoin: (room: { battle: object | null }, user: FakeUser) => void };
+    commands: { leaguelink: (target: string, room: null, user: FakeUser) => Promise<void> };
   };
-  apiAdmission: (opts: {
-    apiUrl: string;
-    key?: string;
-    fetchImpl: typeof fetch;
-  }) => (userid: string) => Promise<boolean>;
+  apiClient: (opts: { apiUrl: string; key?: string; fetchImpl: typeof fetch }) => {
+    checkAdmission: (userid: string) => Promise<string>;
+    confirmLink: (userid: string, code: string) => Promise<string | null>;
+  };
   messages: Record<string, unknown>;
 };
 
 class FakeUser {
   popups: string[] = [];
   left: object[] = [];
+  named = true;
+  registered = true;
   constructor(
     public id: string,
     public name = id,
@@ -43,12 +46,18 @@ class FakeUser {
 
 const REGISTERED = "2";
 
-function gate(roster: string[] | Error) {
+// `roster`: linked names. `codes`: link requests waiting for their owner, name -> code.
+function gate(roster: string[] | Error, codes: Record<string, string> = {}) {
   const checkAdmission = vi.fn((userid: string) =>
-    roster instanceof Error ? Promise.reject(roster) : Promise.resolve(roster.includes(userid)),
+    roster instanceof Error
+      ? Promise.reject(roster)
+      : Promise.resolve(roster.includes(userid) ? "admitted" : codes[userid] ? "pending" : "refused"),
   );
-  const g = plugin.createRosterGate({ checkAdmission, defer: (fn) => fn(), log: () => {} });
-  return { ...g, checkAdmission };
+  const confirmLink = vi.fn((userid: string, code: string) =>
+    Promise.resolve(codes[userid] === code ? "Misty" : null),
+  );
+  const g = plugin.createRosterGate({ checkAdmission, confirmLink, defer: (fn) => fn(), log: () => {} });
+  return { ...g, checkAdmission, confirmLink };
 }
 
 describe("login filter plugin (M3)", () => {
@@ -121,13 +130,47 @@ describe("login filter plugin (M3)", () => {
   });
 });
 
-describe("API admission check", () => {
+describe("linking a Showdown name with a code (ADR 0010)", () => {
+  it("lets a name with a link request stay logged in, outside battles, and asks for the code", async () => {
+    const g = gate([], { misty: "ABC234" });
+    const user = new FakeUser("misty");
+    await g.loginfilter(user, null, REGISTERED);
+    expect(user.id).toBe("misty");
+    expect(user.popups[0]).toContain("/leaguelink");
+    g.handlers.onBeforeRoomJoin({ battle: {} }, user);
+    expect(user.left).toHaveLength(1);
+  });
+
+  it("admits the name once its owner types the right code", async () => {
+    const g = gate([], { misty: "ABC234" });
+    const user = new FakeUser("misty");
+    await g.loginfilter(user, null, REGISTERED);
+    await g.commands.leaguelink(" ABC234 ", null, user);
+    expect(g.confirmLink).toHaveBeenCalledWith("misty", "ABC234");
+    expect(user.popups.at(-1)).toContain("Linked to Misty");
+    expect(g.admitted.has("misty")).toBe(true);
+  });
+
+  it("refuses a wrong code, and a guest or unregistered user", async () => {
+    const g = gate([], { misty: "ABC234" });
+    const user = new FakeUser("misty");
+    await g.commands.leaguelink("WRONG1", null, user);
+    expect(user.popups.at(-1)).toContain("didn't work");
+    const guest = new FakeUser("guest3");
+    guest.named = false;
+    await g.commands.leaguelink("ABC234", null, guest);
+    expect(guest.popups.at(-1)).toContain("Log in");
+    expect(g.admitted.size).toBe(0);
+  });
+});
+
+describe("API client", () => {
   it("sends the shared key and reads the answer", async () => {
     const fetchImpl = vi.fn(() =>
-      Promise.resolve(new Response(JSON.stringify({ admitted: true }))),
+      Promise.resolve(new Response(JSON.stringify({ admitted: true, pending: false }))),
     ) as unknown as typeof fetch;
-    const check = plugin.apiAdmission({ apiUrl: "http://api:8000/", key: "k", fetchImpl });
-    await expect(check("misty")).resolves.toBe(true);
+    const check = plugin.apiClient({ apiUrl: "http://api:8000/", key: "k", fetchImpl }).checkAdmission;
+    await expect(check("misty")).resolves.toBe("admitted");
     const [url, init] = (fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [
       string,
       RequestInit,
@@ -136,13 +179,26 @@ describe("API admission check", () => {
     expect(init.headers).toEqual({ "X-WCD-Battle-Server-Key": "k" });
   });
 
+  it("reads a pending link and a confirmation", async () => {
+    const answers = [
+      new Response(JSON.stringify({ admitted: false, pending: true })),
+      new Response(JSON.stringify({ linked: true, coach: "Misty" })),
+      new Response("{}", { status: 422 }),
+    ];
+    const fetchImpl = (() => Promise.resolve(answers.shift()!)) as unknown as typeof fetch;
+    const api = plugin.apiClient({ apiUrl: "http://api:8000", key: "k", fetchImpl });
+    await expect(api.checkAdmission("misty")).resolves.toBe("pending");
+    await expect(api.confirmLink("misty", "ABC234")).resolves.toBe("Misty");
+    await expect(api.confirmLink("misty", "WRONG1")).resolves.toBeNull();
+  });
+
   it("refuses to check without a key, and treats errors as failures", async () => {
     const ok = (() => Promise.resolve(new Response("{}"))) as unknown as typeof fetch;
-    await expect(plugin.apiAdmission({ apiUrl: "x", fetchImpl: ok })("misty")).rejects.toThrow();
+    await expect(plugin.apiClient({ apiUrl: "x", fetchImpl: ok }).checkAdmission("misty")).rejects.toThrow();
     const err = (() =>
       Promise.resolve(new Response("no", { status: 401 }))) as unknown as typeof fetch;
     await expect(
-      plugin.apiAdmission({ apiUrl: "x", key: "k", fetchImpl: err })("misty"),
+      plugin.apiClient({ apiUrl: "x", key: "k", fetchImpl: err }).checkAdmission("misty"),
     ).rejects.toThrow("401");
   });
 });

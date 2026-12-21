@@ -63,8 +63,9 @@ every rebuild hits Let's Encrypt's rate limits.
 
 The Battle Server runs the roster login filter (`services/showdown/chat-plugins/`): a login is
 admitted only if its registered Showdown name is linked to a Coach who holds a Coach Slot. The
-filter asks the API at `http://api:8000/battle-server/admission/<name>` with
-`WCD_BATTLE_SERVER_KEY`; Caddy answers 404 for that path from outside. Every API route except
+filter asks the API at `http://api:8000/battle-server/admission/<name>` (and passes on
+`/leaguelink` codes to `/battle-server/showdown-link`) with `WCD_BATTLE_SERVER_KEY`; Caddy answers
+404 for `/battle-server/*` from outside. Every API route except
 `/health`, sign-in and invite previews needs a session.
 
 Set `WCD_BATTLE_SERVER_KEY` in `deploy/.env` (`openssl rand -hex 32`); Compose refuses to start

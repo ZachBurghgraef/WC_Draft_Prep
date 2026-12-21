@@ -3,11 +3,13 @@
 - `POST /auth/discord`        Discord code (+ optional invite) -> session token
 - `POST /auth/sign-out`       end the session
 - `GET  /me`                  the signed-in Coach
-- `PUT  /me/showdown-username`
+- `POST /me/showdown-link`     start linking a Showdown name: returns a one-time code
 - `GET  /invites/{token}`     what an Invite Link page may show before sign-in
 - `GET/POST /admin/leagues/{id}/slots`, `POST /admin/slots/{id}/invite`,
   `DELETE /admin/slots/{id}/invite`                                         Admins only
 - `GET  /battle-server/admission/{name}`  the Battle Server's login filter (shared key)
+- `POST /battle-server/showdown-link`     the Battle Server confirms a code typed by the name's
+  owner (shared key)
 """
 
 from __future__ import annotations
@@ -104,20 +106,32 @@ class SlotOut(BaseModel):
         )
 
 
+class PendingLinkOut(BaseModel):
+    showdown_userid: str
+    expires_at: datetime
+
+
 class CoachOut(BaseModel):
     id: int
     display_name: str
     discord_username: str
     showdown_userid: str | None
+    pending_showdown_link: PendingLinkOut | None = None
     slots: list[SlotOut]
 
     @classmethod
-    def of(cls, c: Coach) -> CoachOut:
+    def of(cls, c: Coach, store: AccessStore | None = None) -> CoachOut:
+        pending = store.pending_showdown_link(c.id) if store else None
         return cls(
             id=c.id,
             display_name=c.display_name,
             discord_username=c.discord_username,
             showdown_userid=c.showdown_userid,
+            pending_showdown_link=(
+                PendingLinkOut(showdown_userid=pending[0], expires_at=pending[1])
+                if pending
+                else None
+            ),
             slots=[SlotOut.of(s) for s in c.slots],
         )
 
@@ -136,6 +150,17 @@ class SessionOut(BaseModel):
 
 class ShowdownName(BaseModel):
     name: str = Field(max_length=64)
+
+
+class LinkRequestOut(BaseModel):
+    showdown_userid: str
+    code: str
+    expires_at: datetime
+
+
+class LinkConfirm(BaseModel):
+    name: str = Field(max_length=64)
+    code: str = Field(max_length=32)
 
 
 class NewSlot(BaseModel):
@@ -184,16 +209,20 @@ def sign_out(store: Store, authorization: Annotated[str | None, Header()] = None
 
 
 @router.get("/me")
-def me(coach: CurrentCoach) -> CoachOut:
-    return CoachOut.of(coach)
+def me(coach: CurrentCoach, store: Store) -> CoachOut:
+    return CoachOut.of(coach, store)
 
 
-@router.put("/me/showdown-username")
-def link_showdown_username(body: ShowdownName, coach: CurrentCoach, store: Store) -> CoachOut:
+@router.post("/me/showdown-link", status_code=201)
+def request_showdown_link(body: ShowdownName, coach: CurrentCoach, store: Store) -> LinkRequestOut:
+    """Nothing is linked yet: the code proves ownership once typed on the Battle Server."""
     try:
-        return CoachOut.of(store.link_showdown_username(coach.id, body.name))
+        req = store.request_showdown_link(coach.id, body.name)
     except AccessError as err:
-        raise refuse(err, 409 if err.code == "showdown-name-taken" else 422) from None
+        raise refuse(err, 422) from None
+    return LinkRequestOut(
+        showdown_userid=req.showdown_userid, code=req.code, expires_at=req.expires_at
+    )
 
 
 # --- Invite Links ---------------------------------------------------------------------------
@@ -256,17 +285,30 @@ def revoke_invite(slot_id: int, coach: CurrentCoach, store: Store) -> dict[str, 
 # --- Battle Server --------------------------------------------------------------------------
 
 
-@router.get("/battle-server/admission/{name}")
-def battle_server_admission(
-    name: str,
-    store: Store,
+def require_battle_server(
     key: Annotated[str | None, Depends(battle_server_key)],
     x_wcd_battle_server_key: Annotated[str | None, Header()] = None,
-) -> dict[str, Any]:
-    """Roster login filter (ADR 0007). Refuses to answer without the shared key, and the key
-    must be configured: with no key set, nothing is admitted."""
+) -> None:
+    """Only the Battle Server, with the shared key, may call these. The key must be configured:
+    with no key set, nothing is admitted."""
     if key is None or x_wcd_battle_server_key is None:
         raise HTTPException(401, "Battle Server key required.")
     if not hmac.compare_digest(key, x_wcd_battle_server_key):
         raise HTTPException(401, "Battle Server key required.")
-    return {"admitted": store.admits_showdown_user(name)}
+
+
+@router.get("/battle-server/admission/{name}", dependencies=[Depends(require_battle_server)])
+def battle_server_admission(name: str, store: Store) -> dict[str, Any]:
+    """Roster login filter (ADR 0007, ADR 0010)."""
+    status = store.admission(name)
+    return {"admitted": status == "admitted", "pending": status == "pending"}
+
+
+@router.post("/battle-server/showdown-link", dependencies=[Depends(require_battle_server)])
+def battle_server_confirm_link(body: LinkConfirm, store: Store) -> dict[str, Any]:
+    """The owner of a registered Showdown name typed `/leaguelink CODE` while logged in as it."""
+    try:
+        coach = store.confirm_showdown_link(body.name, body.code)
+    except AccessError as err:
+        raise refuse(err, 422) from None
+    return {"linked": True, "coach": coach.display_name}

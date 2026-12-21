@@ -2,6 +2,8 @@
 
 ADR 0007 says only **Coaches** get onto the **Battle Server**. The official Showdown client logs in with a Showdown name, not a Discord account, and that name is proven by the main Showdown login server's signed assertion only if the name is **registered** (has a password). So the roster login filter admits a login only when (1) Showdown says the name is registered and (2) the API says that name is linked, on the site, to a Discord account that holds a **Coach Slot**. Unregistered names are always refused, because anyone can pick one.
 
+A name is linked only once its owner proves it (Zach, 2026-12-21). On `/account` a Coach asks to link a name and gets a one-time code (6 characters, 30 minutes). They log in to the Battle Server as that name, which Showdown checks with its password, and type `/leaguelink CODE`; the server passes the code to the API, which makes the link. Until then the name may stay logged in but is kept out of battle rooms. Asking for someone else's name changes nothing and blocks nobody, and proving ownership moves a name away from any Coach who had it.
+
 The filter asks the API on every login (`GET /battle-server/admission/{name}` with a shared key, kept off the internet by Caddy), fails closed when the API doesn't answer, and turns a refused user back into a guest with a popup. Guests are also kept out of battle rooms; Showdown already stops them chatting or challenging.
 
 ## Considered Options
@@ -11,5 +13,5 @@ The filter asks the API on every login (`GET /battle-server/admission/{name}` wi
 
 ## Consequences
 
-- A Coach could link someone else's registered name. In a small invite-only group that's a social problem, and the Admin can see every link; proving ownership is logged in `docs/research-questions.md`.
+- Linking takes one extra step on the Battle Server. An Admin approving each link was the other option considered; the code needs no Admin and proves more.
 - The Battle Server can't be used without the API running.
