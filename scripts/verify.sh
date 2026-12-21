@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# One entry point for "is this change good?", shared by CI, CLAUDE.md and local hooks.
+# Usage: scripts/verify.sh [web|web-e2e|api|dex-export|showdown|all]   (default: all but web-e2e)
+# Assumes dependencies are installed (npm ci / uv sync).
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+web() {
+  cd "$root/apps/web"
+  npm run lint
+  npm run typecheck
+  npm run format:check
+  npm test
+  npm run build
+}
+
+web_e2e() {
+  cd "$root/apps/web"
+  npm run build
+  npm run test:e2e
+}
+
+api() {
+  cd "$root/services/api"
+  uv run ruff check .
+  uv run ruff format --check .
+  uv run mypy
+  uv run pytest
+}
+
+# The Node export and the Python graph builder must agree on dex.json's shape.
+dex_export() {
+  cd "$root/apps/web" && npm run export-dex
+  cd "$root/services/api" && uv run python -m wcd_api.kg.build
+}
+
+showdown() {
+  cd "$root/services/showdown"
+  npm test
+}
+
+case "${1:-all}" in
+  web) web ;;
+  web-e2e) web_e2e ;;
+  api) api ;;
+  dex-export) dex_export ;;
+  showdown) showdown ;;
+  all) (web) && (api) && (dex_export) && (showdown) ;;
+  *) echo "Unknown target: $1" >&2; exit 2 ;;
+esac

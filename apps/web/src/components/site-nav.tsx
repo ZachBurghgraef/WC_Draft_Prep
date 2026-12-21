@@ -1,10 +1,18 @@
 import Link from "next/link";
 
 export const NAV_ITEMS = [
-  { href: "/planner", label: "Draft Planner", blurb: "Build a draft board and check type coverage." },
+  {
+    href: "/planner",
+    label: "Draft Planner",
+    blurb: "Build a draft board and check type coverage.",
+  },
   { href: "/prep", label: "Prep Sheet", blurb: "Scout this week's opponent and plan the matchup." },
   { href: "/replays", label: "Replays", blurb: "Watch and annotate league replays with stats." },
-  { href: "/graph", label: "Knowledge Graph", blurb: "Explore Pokémon data as entities and relationships." },
+  {
+    href: "/graph",
+    label: "Knowledge Graph",
+    blurb: "Explore Pokémon data as entities and relationships.",
+  },
   { href: "/battle", label: "Battle", blurb: "Play league matches on the Showdown client." },
 ] as const;
 

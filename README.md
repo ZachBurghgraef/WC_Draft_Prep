@@ -16,12 +16,13 @@ See [docs/PLAN.md](docs/PLAN.md) for the full plan and milestones.
 
 ## Running locally
 
-Front end (Node 20+):
+Front end (Node 22.12+):
 
 ```sh
 cd apps/web
 npm install
 npm run dev            # http://localhost:3000
+npm run check          # lint, types, format, unit tests
 ```
 
 Back end (Python 3.12+, [uv](https://docs.astral.sh/uv/)):
@@ -33,3 +34,5 @@ uv sync
 uv run uvicorn wcd_api.main:app --reload --port 8000
 uv run pytest
 ```
+
+Testing and linting for every package: [`docs/testing.md`](docs/testing.md).

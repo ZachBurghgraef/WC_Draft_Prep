@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { listDraftableSpecies, typeChart } from "@/lib/dex";
+import { getFormat } from "@/lib/format";
 import { DraftPlanner } from "./draft-planner";
 
 export const metadata: Metadata = { title: "Draft Planner" };
 
 export default function PlannerPage() {
-  const species = listDraftableSpecies();
-  const { types, chart } = typeChart();
+  // Until Seasons exist (M1), the planner uses the default format.
+  const format = getFormat();
+  const species = listDraftableSpecies(format);
+  const { types, chart } = typeChart(format);
   return (
     <section className="space-y-6">
       <header className="space-y-1">

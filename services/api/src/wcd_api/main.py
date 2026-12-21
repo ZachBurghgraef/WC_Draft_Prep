@@ -7,6 +7,7 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from rdflib import Graph
+from rdflib.query import ResultRow
 
 from wcd_api.jobs import JobRegistry
 from wcd_api.kg import build_graph, load_dex
@@ -67,8 +68,13 @@ def get_job(job_id: str) -> dict[str, Any]:
     job = jobs.get(job_id)
     if job is None:
         raise HTTPException(404, "Job not found")
-    return {"id": job.id, "kind": job.kind, "status": job.status,
-            "result": job.result, "error": job.error}
+    return {
+        "id": job.id,
+        "kind": job.kind,
+        "status": job.status,
+        "result": job.result,
+        "error": job.error,
+    }
 
 
 @app.post("/kg/sparql")
@@ -80,4 +86,5 @@ def sparql(req: SparqlRequest) -> list[dict[str, str]]:
         raise HTTPException(400, str(exc)) from None
     if result.type != "SELECT":
         raise HTTPException(400, "Only SELECT queries are supported")
-    return [{str(k): str(v) for k, v in row.asdict().items()} for row in result]
+    rows = [row for row in result if isinstance(row, ResultRow)]
+    return [{str(k): str(v) for k, v in row.asdict().items()} for row in rows]

@@ -5,8 +5,13 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   web:
+    name: web (lint, types, format, unit tests, build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -19,10 +24,27 @@ jobs:
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
       - run: npm ci
-      - run: npm run lint
-      - run: npm run build
+      - run: ../../scripts/verify.sh web
+
+  web-e2e:
+    name: web (end-to-end)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: ../../scripts/verify.sh web-e2e
 
   api:
+    name: api (ruff, mypy, pytest)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -30,6 +52,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv sync
-      - run: uv run ruff check .
-      - run: uv run pytest
+      - run: uv sync --locked
+      - run: ../../scripts/verify.sh api
+
+  # The Node export and the Python graph builder must agree on dex.json's shape.
+  dex-export:
+    name: dex export feeds the knowledge graph
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+      - run: npm ci
+        working-directory: apps/web
+      - run: uv sync --locked
+        working-directory: services/api
+      - run: scripts/verify.sh dex-export
+
+  showdown:
+    name: showdown (tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/showdown
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: services/showdown/package-lock.json
+      - run: npm ci
+      - run: ../../scripts/verify.sh showdown

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { damageMultiplier, type TypeChart } from "@/lib/coverage";
 import type { PlannerSpecies } from "@/lib/dex";
 
 const MAX_PICKS = 12;
@@ -8,7 +9,7 @@ const MAX_PICKS = 12;
 type Props = {
   species: PlannerSpecies[];
   types: string[];
-  chart: Record<string, Record<string, number>>;
+  chart: TypeChart;
 };
 
 export function DraftPlanner({ species, types, chart }: Props) {
@@ -23,8 +24,7 @@ export function DraftPlanner({ species, types, chart }: Props) {
       .slice(0, 8);
   }, [query, species, picks]);
 
-  const multiplier = (atk: string, defTypes: string[]) =>
-    defTypes.reduce((m, def) => m * (chart[atk]?.[def] ?? 1), 1);
+  const multiplier = (atk: string, defTypes: string[]) => damageMultiplier(chart, atk, defTypes);
 
   const add = (s: PlannerSpecies) => {
     if (picks.length >= MAX_PICKS) return;

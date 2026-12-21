@@ -1,11 +1,15 @@
 # Notes for Claude Code sessions
 
 - Read `docs/PLAN.md` first. Work milestone by milestone and keep the plan's checklist current.
+- Before you finish, run `scripts/verify.sh` (the same checks CI runs; `scripts/verify.sh web|api|showdown` for one part).
 - Front end: `apps/web` (Next.js 16, App Router, Tailwind 4). Read `apps/web/AGENTS.md`;
   this Next.js version differs from older docs, so check `node_modules/next/dist/docs/`.
-  Verify with `npm run lint && npm run build`.
+  Verify with `npm run check && npm run build` (lint, types, Prettier, Vitest).
 - Back end: `services/api` (FastAPI, rdflib, managed with uv). Verify with
-  `uv run ruff check . && uv run pytest`.
+  `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest`.
+- Battle server overlay: `services/showdown` (planned tests only until M3). Verify with `npm test`.
+- Testing conventions, the `GameFormat` seam and where each milestone's planned tests live:
+  `docs/testing.md`. Never hard-code a generation; take a `GameFormat`.
 - Pokémon data comes from Showdown via `@pkmn/dex` / `@pkmn/data`. Don't hand-copy data
   into the repo; export it (`npm run export-dex`) and build from that.
 - Knowledge graph terms: reuse `https://pokemonkg.org/ontology#` (prefix `poke:`) where it has
