@@ -255,6 +255,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 
 Decided 2026-12-18 (details: `/mnt/project-files/research/hosting-recommendation.md` in the
 project files).
+Step-by-step setup for the first deploy: `docs/deployment-checklist.md`.
 
 | Piece | Host | Cost |
 | --- | --- | --- |
