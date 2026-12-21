@@ -10,6 +10,8 @@ Vercel, not here. The full setup steps are in `docs/deployment-checklist.md`.
 | `Caddyfile` | HTTPS for `SITE_ADDRESS`; `/showdown/*` goes to Showdown (WebSockets included), everything else to the API. |
 | `.env.example` | Every setting, with no secrets. Copy to `deploy/.env` (gitignored). |
 | `smoke-test.sh` | Builds and starts the stack locally, checks it through Caddy, stops it. |
+| `player-data-test.sh` | Seeds a Coach, Coach Slot, invite, session and linked Showdown name, then checks they survive restart, down/up, a rebuild and (with `RESTART_DOCKER=1`) a Docker daemon restart. |
+| `compose.test.yaml` | Test-only: adds the Discord stand-in. Never use it on the VM. |
 
 ```
 browser / Showdown client ──HTTPS──▶ caddy :443 ──┬── /showdown/* ──▶ showdown:8000

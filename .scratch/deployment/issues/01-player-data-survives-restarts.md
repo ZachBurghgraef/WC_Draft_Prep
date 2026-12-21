@@ -1,6 +1,5 @@
 Type: task
-Status: needs-triage
-Blocked by: PR 13 (Discord sign-in, invite links and the roster login filter) merging
+Status: in progress (player data part in PR 13: `deploy/player-data-test.sh`)
 
 # Regression test: player data survives restarts and rebuilds
 
@@ -54,3 +53,10 @@ so CI runs it on the Arm runner like the rest.
 - [ ] `deploy/README.md` says what the test covers.
 
 ## Comments
+
+- 2026-12-21 (PR 13): `deploy/player-data-test.sh` covers the API database part: it seeds a
+  Coach Slot, a used Invite Link, a Coach account and session (signed in through the Discord
+  stand-in in `deploy/compose.test.yaml`) and a Showdown name linked with its one-time code, then
+  checks all of it after `restart`, `down`/`up`, `up --build --force-recreate` and (in CI, with
+  `RESTART_DOCKER=1`) a Docker daemon restart. `scripts/verify.sh deploy` runs it after the smoke
+  test. Battle logs and certificates are covered by PR 11's restart test.
