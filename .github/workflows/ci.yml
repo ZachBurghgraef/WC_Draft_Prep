@@ -88,3 +88,11 @@ jobs:
           cache-dependency-path: services/showdown/package-lock.json
       - run: npm ci
       - run: ../../scripts/verify.sh showdown
+
+  # Builds the images on Arm, like the Oracle VM, and checks the stack through Caddy.
+  deploy:
+    name: deploy (Docker images and Caddy smoke test, arm64)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/verify.sh deploy

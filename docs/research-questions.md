@@ -69,6 +69,18 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
 - **Status:** open
 
+### Real player IPs behind Caddy
+
+- **Question:** Does Showdown see each player's real IP behind Caddy (needed for its bans and rate limits)? `services/showdown/config/config.js` trusts `X-Forwarded-For` from private Docker addresses (`proxyip`), and Caddy sets that header, but it's only been checked with one local client. Confirm on the VM with two players on different networks (`/ip` as an admin).
+- **Source:** Docker and Caddy setup (2026-12-21)
+- **Status:** open
+
+### Arm image size and build time on the VM
+
+- **Question:** How long does `docker compose up --build` take on the 2-core Arm VM, and is the disk enough? The API image's first stage installs the whole web app to run `export-dex`. If builds are slow, build the images in GitHub Actions (free Arm runners) and pull them from GHCR instead of building on the VM.
+- **Source:** Docker and Caddy setup (2026-12-21)
+- **Status:** open
+
 ## Closed
 
 ### Recommender graph storage

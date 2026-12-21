@@ -2,7 +2,8 @@
 
 `scripts/verify.sh` is the one entry point: CI calls it, and so should you before a PR.
 `scripts/verify.sh` runs everything except the browser tests; `scripts/verify.sh web`, `api`,
-`showdown`, `dex-export` or `web-e2e` runs one part. Install dependencies first (`npm ci`,
+`showdown`, `dex-export`, `web-e2e` or `deploy` runs one part. `deploy` needs Docker: it builds
+the images and checks the API and Battle Server through Caddy (`deploy/smoke-test.sh`). Install dependencies first (`npm ci`,
 `uv sync`).
 
 | Package | Lint and types | Tests |

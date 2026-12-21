@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # One entry point for "is this change good?", shared by CI, CLAUDE.md and local hooks.
-# Usage: scripts/verify.sh [web|web-e2e|api|dex-export|showdown|all]   (default: all but web-e2e)
+# Usage: scripts/verify.sh [web|web-e2e|api|dex-export|showdown|deploy|all]
+#   (default: all but web-e2e and deploy)
 # Assumes dependencies are installed (npm ci / uv sync).
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -39,12 +40,18 @@ showdown() {
   npm test
 }
 
+# Builds the Docker images and checks the whole back end through Caddy. Needs Docker.
+deploy() {
+  "$root/deploy/smoke-test.sh"
+}
+
 case "${1:-all}" in
   web) web ;;
   web-e2e) web_e2e ;;
   api) api ;;
   dex-export) dex_export ;;
   showdown) showdown ;;
+  deploy) deploy ;;
   all) (web) && (api) && (dex_export) && (showdown) ;;
   *) echo "Unknown target: $1" >&2; exit 2 ;;
 esac

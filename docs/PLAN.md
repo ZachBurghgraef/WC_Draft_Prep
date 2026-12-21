@@ -1,6 +1,6 @@
 # WC Draft League: plan
 
-_Last updated 2026-12-20._
+_Last updated 2026-12-21._
 
 This is the overview. The detail lives in the files the repo's Matt Pocock skills use:
 
@@ -261,7 +261,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 
 Decided 2026-12-18 (details: `/mnt/project-files/research/hosting-recommendation.md` in the
 project files).
-Step-by-step setup for the first deploy: `docs/deployment-checklist.md`.
+Step-by-step setup for the first deploy: `docs/deployment-checklist.md`. The Docker Compose
+stack (Caddy, API, Battle Server) is in `deploy/`, with a local smoke test: `deploy/README.md`.
 
 | Piece | Host | Cost |
 | --- | --- | --- |

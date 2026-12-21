@@ -26,3 +26,12 @@ def test_sparql_select(monkeypatch: pytest.MonkeyPatch) -> None:
     q = "SELECT ?s WHERE { ?s <https://pokemonkg.org/ontology#evolvesTo> ?o }"
     rows = client(monkeypatch).post("/kg/sparql", json={"query": q}).json()
     assert rows == [{"s": "https://wc-draft-league.example/id/species/charmander"}]
+
+
+def test_cors_origins_default_to_local_dev_server() -> None:
+    assert main.cors_origins(main.DEFAULT_CORS_ORIGINS) == ["http://localhost:3000"]
+
+
+def test_cors_origins_are_comma_separated() -> None:
+    origins = main.cors_origins(" https://wcd.vercel.app, http://localhost:3000 ,")
+    assert origins == ["https://wcd.vercel.app", "http://localhost:3000"]

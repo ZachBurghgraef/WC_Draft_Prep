@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from typing import Any
 
@@ -12,10 +13,22 @@ from rdflib.query import ResultRow
 from wcd_api.jobs import JobRegistry
 from wcd_api.kg import build_graph, load_dex
 
+DEFAULT_CORS_ORIGINS = "http://localhost:3000"
+
+
+def cors_origins(env: str | None = None) -> list[str]:
+    """Origins allowed to call the API from a browser: `WCD_CORS_ORIGINS`, comma-separated.
+
+    Defaults to the local Next.js dev server. In production it's the site's URL on Vercel.
+    """
+    raw = os.environ.get("WCD_CORS_ORIGINS", DEFAULT_CORS_ORIGINS) if env is None else env
+    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+
+
 app = FastAPI(title="WC Draft League API")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=cors_origins(),
     allow_methods=["*"],
     allow_headers=["*"],
 )

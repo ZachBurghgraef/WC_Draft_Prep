@@ -100,14 +100,21 @@ These are what's missing from the repo today. Most belong to milestones M1 and M
   server's login filter reads.
 - [ ] 🛠️ **Postgres** in the API: replace the in-memory job runner with a Postgres table as the
   job queue, with migrations.
-- [ ] 🛠️ **Dockerfiles** for `services/api` and `services/showdown`, built for `linux/arm64`.
-- [ ] 🛠️ **`deploy/compose.yaml`** with three services: `showdown`, `api` (plus the worker from
-  the same image) and `caddy`. Volumes for Showdown's `logs/`, the knowledge graph file and
-  Caddy's certificates. Restart policy `unless-stopped`.
-- [ ] 🛠️ **`deploy/Caddyfile`**: HTTPS for the hostname, reverse proxy to the API, and the battle
-  server's WebSocket path to Showdown.
-- [ ] 🛠️ **`deploy/.env.example`** listing every variable (no values), and `.env` in
+- [x] 🛠️ **Dockerfiles** for `services/api` and `services/showdown`, built for `linux/arm64`.
+  Multi-arch base images, so building on the VM gives Arm images; CI builds them on an Arm
+  runner. Until M3 the battle server image runs plain pinned Showdown with our config only.
+- [x] 🛠️ **`deploy/compose.yaml`** with three services: `showdown`, `api` and `caddy`. Volumes
+  for Showdown's `logs/` and Caddy's certificates. Restart policy `unless-stopped`.
+  - [ ] 🛠️ Add the worker (same image as `api`) once the Postgres job queue exists.
+  - [ ] 🛠️ Add a volume for the knowledge graph file once it moves to pyoxigraph. Today the
+    graph is built in memory from `dex.json` baked into the image, so there's nothing to keep.
+- [x] 🛠️ **`deploy/Caddyfile`**: HTTPS for the hostname, reverse proxy to the API, and the battle
+  server's WebSocket path (`/showdown/`) to Showdown. `SITE_ADDRESS` switches between local
+  mode (`localhost`, self-signed) and the real hostname (Let's Encrypt).
+- [x] 🛠️ **`deploy/.env.example`** listing every variable (no values), and `.env` in
   `.gitignore`. The public repo must never hold a secret.
+- [x] 🛠️ **`deploy/smoke-test.sh`**: builds and starts the stack locally and checks the API,
+  the knowledge graph and a Showdown WebSocket through Caddy. Runs in CI.
 - [ ] 🛠️ **`deploy/setup-vm.sh`**: one-time VM setup. Docker Engine and the Compose plugin,
   the iptables rules for 80 and 443, unattended security upgrades, and a `deploy` user.
 - [ ] 🛠️ **Deploy workflow** (`.github/workflows/deploy.yml`), see section 8.
@@ -117,7 +124,7 @@ These are what's missing from the repo today. Most belong to milestones M1 and M
 - [ ] 👤 SSH in and run `deploy/setup-vm.sh`.
 - [ ] 👤 Clone the repo on the VM and create `deploy/.env` from `.env.example` with the real
   values (Neon string, hostname, secrets).
-- [ ] 👤 Run `docker compose -f deploy/compose.yaml up -d --build`.
+- [ ] 👤 Run `docker compose -f deploy/compose.yaml up -d --build` (`deploy/README.md`).
 - [ ] 👤 Check it works, or ask Claude to walk through it with you:
   - `https://<hostname>/health` (API) answers.
   - The official Showdown client connects to the battle server through Caddy.
