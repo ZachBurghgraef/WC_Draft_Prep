@@ -10,6 +10,7 @@ Vercel, not here. The full setup steps are in `docs/deployment-checklist.md`.
 | `Caddyfile` | HTTPS for `SITE_ADDRESS`; `/showdown/*` goes to Showdown (WebSockets included), everything else to the API. |
 | `.env.example` | Every setting, with no secrets. Copy to `deploy/.env` (gitignored). |
 | `smoke-test.sh` | Builds and starts the stack locally, checks it through Caddy, stops it. |
+| `restart-test.sh` | Checks that kept data (Showdown's logs, Caddy's certificates) survives a restart, `down`/`up`, a rebuild and a Docker restart. |
 
 ```
 browser / Showdown client ──HTTPS──▶ caddy :443 ──┬── /showdown/* ──▶ showdown:8000
@@ -24,7 +25,8 @@ network.
 Needs Docker with the Compose plugin. No accounts and no hostname.
 
 ```sh
-deploy/smoke-test.sh            # build, check, tear down (or: scripts/verify.sh deploy)
+deploy/smoke-test.sh            # build, check, tear down
+deploy/restart-test.sh          # kept data survives restarts (scripts/verify.sh deploy runs both)
 KEEP_UP=1 deploy/smoke-test.sh  # same, but leave it running
 ```
 

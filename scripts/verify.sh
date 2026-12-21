@@ -40,9 +40,11 @@ showdown() {
   npm test
 }
 
-# Builds the Docker images and checks the whole back end through Caddy. Needs Docker.
+# Builds the Docker images, checks the whole back end through Caddy, then checks that what it
+# keeps survives restarts. Needs Docker.
 deploy() {
   "$root/deploy/smoke-test.sh"
+  "$root/deploy/restart-test.sh"
 }
 
 case "${1:-all}" in

@@ -115,6 +115,8 @@ These are what's missing from the repo today. Most belong to milestones M1 and M
   `.gitignore`. The public repo must never hold a secret.
 - [x] 🛠️ **`deploy/smoke-test.sh`**: builds and starts the stack locally and checks the API,
   the knowledge graph and a Showdown WebSocket through Caddy. Runs in CI.
+- [x] 🛠️ **`deploy/restart-test.sh`**: Showdown's logs and Caddy's certificates survive a restart,
+  `down`/`up`, a rebuild and a Docker restart. Runs in CI. The API database joins it with PR 13.
 - [ ] 🛠️ **`deploy/setup-vm.sh`**: one-time VM setup. Docker Engine and the Compose plugin,
   the iptables rules for 80 and 443, unattended security upgrades, and a `deploy` user.
 - [ ] 🛠️ **Deploy workflow** (`.github/workflows/deploy.yml`), see section 8.

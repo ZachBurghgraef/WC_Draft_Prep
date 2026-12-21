@@ -1,6 +1,5 @@
 Type: task
-Status: needs-triage
-Blocked by: PR 13 (Discord sign-in, invite links and the roster login filter) merging
+Status: in progress (battle logs and certificates done in PR 11; account data waits for PR 13)
 
 # Regression test: player data survives restarts and rebuilds
 
@@ -54,3 +53,17 @@ so CI runs it on the Arm runner like the rest.
 - [ ] `deploy/README.md` says what the test covers.
 
 ## Comments
+
+### 2026-12-21: first part built in PR 11 (Zach asked to add it there)
+
+`deploy/restart-test.sh` covers the two stores PR 11 has: Showdown's `logs/` (a marker file
+written inside the container) and Caddy's certificate (the served certificate's fingerprint).
+It runs all four scenarios; the Docker daemon restart runs on CI and is skipped locally unless
+`DOCKER_RESTART_CMD` is set. `scripts/verify.sh deploy` runs it after the smoke test.
+
+Checked red by hand: with Showdown's volume removed, or Caddy's data volume removed, the test
+fails at "down, then up". (A plain `restart` keeps a container's own files, so only the later
+scenarios catch a missing volume.)
+
+Left for PR 13: add a `seed_`/`snapshot_` pair for the API database (Coach Slot, Invite Link,
+account, session still valid, linked Showdown name still admitted) and its name to `STORES`.
