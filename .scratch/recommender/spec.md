@@ -9,6 +9,7 @@ and the scoring model that **Recommended Picks** are built on from then on.
 > in the back-test data as well as in live **Drafts**. That is deliberate for now, but Zach asked
 > that it be raised **every time** this spec or the recommender is revisited. Before closing any
 > recommender work, ask: should player skill be modelled yet, and how?
+> Proposed approach and its sub-questions (2026-12-21): `docs/research-questions.md`.
 
 ## Problem Statement
 
