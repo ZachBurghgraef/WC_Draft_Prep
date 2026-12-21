@@ -51,6 +51,24 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/battle-analytics/spec.md` (Zach, 2026-12-20). Per-**Coach** metrics are the focus; league-wide is low priority.
 - **Status:** open
 
+### Neon or Postgres on the VM
+
+- **Question:** Keep Postgres on Neon's free plan, or run it in the same Docker Compose file on the Oracle VM? Neon sleeps after 5 idle minutes, so the first request after a quiet spell waits for it to wake; Postgres on the VM avoids that and the network hop, but backups become ours to run.
+- **Source:** `docs/deployment-checklist.md` (2026-12-21)
+- **Status:** open (Neon is the default for now)
+
+### Reliability of Oracle's free Arm VM
+
+- **Question:** Does the Always Free Arm VM stay up without being reclaimed or limited, even on Pay As You Go? Note how long it runs without trouble before the first **Season**.
+- **Source:** `docs/deployment-checklist.md` (2026-12-21)
+- **Status:** open
+
+### Login inside the embedded Showdown client
+
+- **Question:** Does Showdown login work inside the iframe on the `/battle` page (ADR 0004) on Safari and strict privacy settings, or will most **Coaches** end up on the open-in-new-tab fallback? Check during the first bring-up.
+- **Source:** `docs/deployment-checklist.md` (2026-12-21)
+- **Status:** open
+
 ## Closed
 
 ### Recommender graph storage

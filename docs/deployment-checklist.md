@@ -28,9 +28,7 @@ any time. Section 6 needs everything above it.
 
 - [ ] 👤 Review and merge PR 7 (linters, planned tests for every milestone, injectable game
   format). It changes CI, so later deploy work builds on it.
-- [ ] 👤 Review and merge PR 8 (recommender scoring design spec). It adds
-  `docs/research-questions.md`; move the open questions at the bottom of this file there once
-  it's in.
+- [x] 👤 Review and merge PR 8 (recommender scoring design spec).
 
 ## 2. Oracle Cloud: the free VM
 
@@ -157,13 +155,6 @@ automatically.
 
 ## Open questions
 
-Move these to `docs/research-questions.md` once PR 8 is merged.
-
-- **Neon or Postgres on the VM?** Neon sleeps after 5 idle minutes, so the first request after a
-  quiet spell waits for it to wake. Postgres in the same Compose file avoids that and the
-  network hop, but then backups are ours to run. Neon is the default for now.
-- **Does the free Arm VM stay put?** Oracle can still reclaim or limit free capacity even on Pay
-  As You Go. Worth noting how long it runs without trouble before the first **Season**.
-- **Embedded client and cookies.** ADR 0004 embeds the official Showdown client in an iframe.
-  Check during bring-up whether login works inside the iframe on Safari, or whether the
-  open-in-new-tab fallback is what most **Coaches** will use.
+Deployment's open questions are logged in `docs/research-questions.md`: Neon or Postgres on the
+VM, how reliable Oracle's free Arm VM is, and whether login works inside the embedded Showdown
+client.
