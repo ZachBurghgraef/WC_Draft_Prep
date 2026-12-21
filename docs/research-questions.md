@@ -81,6 +81,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** Docker and Caddy setup (2026-12-21)
 - **Status:** open
 
+### Which league rules live in the battle server's format file, and which are looked up live
+
+- **Question:** A custom format (for example `[Gen 9] WC Draft`) is a file in the `services/showdown` overlay, committed to git and copied into the image at build time (ADR 0003). Changing it means a rebuild and restart, which ends **Battles** in progress, or Showdown's `/hotpatch formats` on the running server (but a hotpatched file that isn't also committed is lost at the next rebuild). Which rules belong in that file (clauses, mechanics, standing bans), and which should the battle server read live from league settings so an **Admin** can change them with no deploy (**Rosters**, point values, per-league bans, a second format)? How does it read them: polling the API, or the site pushing changes?
+- **Source:** Zach, review of PR 11 (2026-12-21). Decide before M3's format and roster-only team validation.
+- **Status:** open
+
 ## Closed
 
 ### Recommender graph storage
