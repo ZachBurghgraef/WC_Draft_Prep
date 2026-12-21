@@ -33,7 +33,9 @@ RUN uv sync --locked --no-dev
 # load_dex() reads data/dex.json next to src/.
 COPY --from=dex /repo/services/api/data/dex.json ./data/dex.json
 
-RUN useradd --system --uid 10001 --no-create-home wcd
+RUN useradd --system --uid 10001 --no-create-home wcd \
+  && mkdir -p /var/lib/wcd && chown wcd /var/lib/wcd
+# League access data (SQLite) lives here; deploy/compose.yaml mounts a volume over it.
 USER wcd
 
 EXPOSE 8000

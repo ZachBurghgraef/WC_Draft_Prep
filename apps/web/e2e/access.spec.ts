@@ -1,0 +1,72 @@
+import { expect, test } from "@playwright/test";
+import { E2E, signInWithDiscord } from "./stack";
+
+// M1 access (ADR 0007): invite-only, Discord sign-in, every feature page behind it.
+
+test.describe("signed out", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("a signed-out visitor is sent to Discord sign-in from /planner", async ({ page }) => {
+    await page.goto("/planner");
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Fplanner/);
+    await expect(page.getByRole("link", { name: "Sign in with Discord" })).toBeVisible();
+  });
+
+  test("the landing page stays public", async ({ page }) => {
+    const response = await page.goto("/");
+    expect(response?.ok()).toBe(true);
+    await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  });
+
+  test("a Discord account without an invite gets no account", async ({ page }) => {
+    await page.goto("/sign-in");
+    await signInWithDiscord(page, "stranger");
+    await expect(page.getByText(/no account for that Discord user/)).toBeVisible();
+  });
+
+  test("a forged session cookie doesn't open feature pages", async ({ page, context }) => {
+    await context.addCookies([{ name: "wcd_session", value: "forged", url: E2E.siteUrl }]);
+    await page.goto("/planner");
+    await expect(page).toHaveURL(/\/sign-in/);
+  });
+});
+
+test("an invite link creates an account and lands on the league home", async ({
+  page,
+  browser,
+}) => {
+  // The Admin adds a slot and makes its invite link.
+  await page.goto("/admin");
+  await page.getByLabel("New slot name").fill("Slot 2");
+  await page.getByRole("button", { name: "Add slot" }).click();
+  await page.getByRole("button", { name: "Create invite link for Slot 2" }).click();
+  const link = await page.getByLabel("Invite link for Slot 2", { exact: true }).inputValue();
+  expect(link).toContain("/invite/");
+
+  // A new coach, in a fresh browser, opens it and signs in with Discord.
+  const coach = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const coachPage = await coach.newPage();
+  await coachPage.goto(link);
+  await expect(coachPage.getByText("Slot 2 slot in WC Draft League")).toBeVisible();
+  await signInWithDiscord(coachPage, "Misty");
+  await expect(coachPage).toHaveURL(/\/$/);
+  await expect(coachPage.getByRole("link", { name: "Misty" })).toBeVisible();
+
+  // The coach links a Showdown username for the battle server.
+  await coachPage.getByRole("link", { name: "Misty" }).click();
+  await coachPage.getByLabel("Showdown username").fill("Misty Waterflower");
+  await coachPage.getByRole("button", { name: "Link" }).click();
+  await expect(coachPage.getByText("Linked.")).toBeVisible();
+
+  // The link worked once: opening it again shows it's used.
+  const other = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const otherPage = await other.newPage();
+  await otherPage.goto(link);
+  await expect(otherPage.getByText(/already been used/)).toBeVisible();
+
+  // The Admin sees the slot claimed.
+  await page.reload();
+  await expect(page.getByRole("cell", { name: "Misty" })).toBeVisible();
+  await coach.close();
+  await other.close();
+});

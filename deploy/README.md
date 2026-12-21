@@ -6,7 +6,7 @@ Vercel, not here. The full setup steps are in `docs/deployment-checklist.md`.
 
 | File | What it is |
 | --- | --- |
-| `compose.yaml` | The three services, their volumes and restart policy. |
+| `compose.yaml` | The three services, their volumes (league data, Showdown logs, certificates) and restart policy. |
 | `Caddyfile` | HTTPS for `SITE_ADDRESS`; `/showdown/*` goes to Showdown (WebSockets included), everything else to the API. |
 | `.env.example` | Every setting, with no secrets. Copy to `deploy/.env` (gitignored). |
 | `smoke-test.sh` | Builds and starts the stack locally, checks it through Caddy, stops it. |
@@ -59,9 +59,19 @@ open (`docs/deployment-checklist.md`, sections 2 and 3), or Let's Encrypt can't 
 certificate. Keep the `caddy_data` volume: it holds the certificates, and re-issuing them on
 every rebuild hits Let's Encrypt's rate limits.
 
-## Before going public
+## Access (ADR 0007)
 
-Until M3 the Battle Server image runs the pinned `pokemon-showdown` package with only our
-`config/config.js`. It has no roster login filter yet, so anyone who finds the address can
-connect. Keep it local, or bring the VM up without sharing the hostname, until the login filter
-lands (ADR 0007).
+The Battle Server runs the roster login filter (`services/showdown/chat-plugins/`): a login is
+admitted only if its registered Showdown name is linked to a Coach who holds a Coach Slot. The
+filter asks the API at `http://api:8000/battle-server/admission/<name>` with
+`WCD_BATTLE_SERVER_KEY`; Caddy answers 404 for that path from outside. Every API route except
+`/health`, sign-in and invite previews needs a session.
+
+Set `WCD_BATTLE_SERVER_KEY` in `deploy/.env` (`openssl rand -hex 32`); Compose refuses to start
+without it. Make the first Admin from the API container:
+
+```sh
+docker compose -f deploy/compose.yaml exec api python -m wcd_api.access.cli create-league "WC Draft League"
+```
+
+It prints a one-time Invite Link for the Admin slot. Open it and sign in with Discord.

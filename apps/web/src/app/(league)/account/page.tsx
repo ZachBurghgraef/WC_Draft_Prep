@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { requireCoach } from "@/lib/access/session";
+import { ShowdownNameForm } from "./showdown-name-form";
+
+export const metadata: Metadata = { title: "Account" };
+
+export default function AccountPage() {
+  return (
+    <section className="max-w-xl space-y-6">
+      <h1 className="text-2xl font-semibold">Account</h1>
+      <Suspense>
+        <AccountDetails />
+      </Suspense>
+    </section>
+  );
+}
+
+async function AccountDetails() {
+  const coach = await requireCoach();
+  return (
+    <>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+        <dt className="text-muted">Discord</dt>
+        <dd>
+          {coach.display_name} <span className="text-muted">(@{coach.discord_username})</span>
+        </dd>
+        <dt className="text-muted">Leagues</dt>
+        <dd>
+          {coach.slots.map((s) => (
+            <div key={s.id}>
+              {s.league_name}: {s.label}
+              {s.is_admin && <span className="ml-2 text-accent">Admin</span>}
+            </div>
+          ))}
+        </dd>
+      </dl>
+      <div className="space-y-2">
+        <h2 className="font-medium">Showdown username</h2>
+        <p className="text-sm text-muted">
+          The league&apos;s battle server only lets in the Showdown username linked here. It must be
+          registered on Pokémon Showdown (have a password), so nobody else can use it.
+        </p>
+        <ShowdownNameForm current={coach.showdown_userid} />
+      </div>
+      <form action="/auth/sign-out" method="post">
+        <button className="text-sm text-muted underline hover:text-foreground">Sign out</button>
+      </form>
+    </>
+  );
+}

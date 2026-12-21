@@ -1,7 +1,141 @@
-import { describe, it } from "vitest";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { createSign, generateKeyPairSync } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildOverlay, startOverlay, type OverlayServer } from "./overlay";
+import { existsSync, rmSync } from "node:fs";
+import { join } from "node:path";
 
-// M3 Battle server. Ticket 11: the overlay was only tested to load. These run at the start of M3.
+// Runs the real pinned Showdown with our overlay. Logins are signed with a test key that the
+// server is configured to trust in place of the main Showdown login server's, so "registered"
+// names can be tested offline.
+const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const KEY = "e2e-battle-server-key";
+
+function freePort(): Promise<number> {
+  return new Promise((resolve) => {
+    const s = createServer().listen(0, "127.0.0.1", () => {
+      const { port } = s.address() as AddressInfo;
+      s.close(() => resolve(port));
+    });
+  });
+}
+
+/** A stand-in for the API's admission endpoint: only "misty" holds a slot. */
+function fakeApi(): Promise<{ server: Server; url: string; calls: string[] }> {
+  const calls: string[] = [];
+  const server = createServer((req, res) => {
+    calls.push(req.url ?? "");
+    if (req.headers["x-wcd-battle-server-key"] !== KEY) {
+      res.writeHead(401).end();
+      return;
+    }
+    const name = decodeURIComponent((req.url ?? "").split("/").pop() ?? "");
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ admitted: name === "misty" }));
+  });
+  return new Promise((resolve) =>
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address() as AddressInfo;
+      resolve({ server, url: `http://127.0.0.1:${port}`, calls });
+    }),
+  );
+}
+
+class Client {
+  messages: string[] = [];
+  private ws: WebSocket;
+  private waiters: (() => void)[] = [];
+  constructor(port: number) {
+    this.ws = new WebSocket(`ws://127.0.0.1:${port}/showdown/websocket`);
+    this.ws.addEventListener("message", (e) => {
+      this.messages.push(String(e.data));
+      for (const w of this.waiters.splice(0)) w();
+    });
+  }
+  async waitFor(pattern: RegExp, timeoutMs = 10_000): Promise<string> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const hit = this.messages.find((m) => pattern.test(m));
+      if (hit) return hit;
+      if (Date.now() > deadline) throw new Error(`no ${pattern} in:\n${this.messages.join("\n")}`);
+      await new Promise<void>((r) => {
+        this.waiters.push(r);
+        setTimeout(r, 200);
+      });
+    }
+  }
+  /** Logs in the way the official client does after the login server signs an assertion. */
+  async login(name: string, usertype: "1" | "2") {
+    const challstr = await this.waitFor(/\|challstr\|/);
+    const challenge = challstr.split("|challstr|")[1]!.split("|")[1]!;
+    const userid = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const data = `${challenge},${userid},${usertype},${Math.floor(Date.now() / 1000)},localhost`;
+    const sig = createSign("RSA-SHA1").update(data).sign(privateKey, "hex");
+    this.ws.send(`|/trn ${name},0,${data};${sig}`);
+  }
+  send(msg: string) {
+    this.ws.send(msg);
+  }
+  close() {
+    this.ws.close();
+  }
+}
+
 describe("overlay end to end (M3)", () => {
-  it.todo("builds the pinned pokemon-showdown package with our overlay copied in");
+  let server: OverlayServer;
+  let api: Awaited<ReturnType<typeof fakeApi>>;
+
+  beforeAll(async () => {
+    api = await fakeApi();
+    const pem = publicKey.export({ type: "spki", format: "pem" }).toString();
+    server = await startOverlay(
+      await freePort(),
+      [
+        `exports.loginserverpublickey = ${JSON.stringify(pem)};`,
+        `exports.loginserverkeyalgo = 'RSA-SHA1';`,
+        `exports.subprocesses = 0;`,
+      ].join("\n"),
+      { WCD_API_URL: api.url, WCD_BATTLE_SERVER_KEY: KEY },
+    );
+  }, 90_000);
+
+  afterAll(() => {
+    server?.stop();
+    api?.server.close();
+  });
+
+  it("builds the pinned pokemon-showdown package with our overlay copied in", () => {
+    const dir = buildOverlay("");
+    expect(existsSync(join(dir, "dist/server/chat-plugins/wcd-roster-login.js"))).toBe(true);
+    rmSync(join(dir, ".."), { recursive: true, force: true });
+  });
+
+  it("admits a registered name on the roster after asking the API", async () => {
+    const c = new Client(server.port);
+    await c.login("Misty", "2");
+    await c.waitFor(/\|updateuser\|\s?Misty\|1\|/);
+    // Still Misty a moment later: the API said yes.
+    await new Promise((r) => setTimeout(r, 500));
+    expect(c.messages.some((m) => m.includes("|popup|"))).toBe(false);
+    expect(api.calls).toContain("/battle-server/admission/misty");
+    c.close();
+  });
+
+  it("turns a registered name that isn't on the roster back into a guest", async () => {
+    const c = new Client(server.port);
+    await c.login("Brock", "2");
+    await c.waitFor(/\|popup\|"Brock" isn't linked to a coach/);
+    await c.waitFor(/\|updateuser\|\s?Guest \d+\|0\|/);
+    c.close();
+  });
+
+  it("turns away an unregistered name", async () => {
+    const c = new Client(server.port);
+    await c.login("Ash", "1");
+    await c.waitFor(/\|popup\|This is the WC Draft League's private battle server/);
+    c.close();
+  });
+
   it.todo("two roster coaches log in and finish a battle on our server");
 });

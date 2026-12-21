@@ -14,6 +14,12 @@
 		reverse_proxy showdown:8000
 	}
 
+	# Only the Battle Server asks this, over the Compose network. It needs a key anyway; this
+	# keeps it off the internet entirely.
+	handle /battle-server/* {
+		respond 404
+	}
+
 	# Everything else is the API (/health, /jobs, /kg/sparql, ...).
 	handle {
 		reverse_proxy api:8000

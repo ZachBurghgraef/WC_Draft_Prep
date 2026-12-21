@@ -1,0 +1,504 @@
+"""League access: Coach Slots, Invite Links, Coach accounts and sessions (ADR 0007).
+
+One deep module behind a small interface. An **Admin** creates a **Coach Slot** and an
+**Invite Link** for it; whoever opens the link and signs in with Discord claims the slot and
+gets an account; every later request carries a session. The **Battle Server** asks
+`admits_showdown_user` at login.
+
+Secrets (invite and session tokens) are only ever stored as SHA-256 hashes, so a copy of the
+database can't be used to sign in or claim a slot.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import secrets
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Connection,
+    DateTime,
+    Engine,
+    ForeignKey,
+    Integer,
+    MetaData,
+    Row,
+    Select,
+    String,
+    Table,
+    UniqueConstraint,
+    insert,
+    select,
+    update,
+)
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.types import TypeDecorator
+
+INVITE_LIFETIME = timedelta(days=7)
+SESSION_LIFETIME = timedelta(days=30)
+
+
+class UtcDateTime(TypeDecorator[datetime]):
+    """Timezone-aware UTC datetimes on every backend (SQLite drops the zone otherwise)."""
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect: object) -> datetime | None:
+        if value is None:
+            return None
+        return value.astimezone(UTC)
+
+    def process_result_value(self, value: datetime | None, dialect: object) -> datetime | None:
+        if value is None:
+            return None
+        return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+metadata = MetaData()
+
+leagues = Table(
+    "league",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", String(100), nullable=False),
+    Column("created_at", UtcDateTime, nullable=False),
+)
+
+coaches = Table(
+    "coach",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("discord_id", String(32), nullable=False, unique=True),
+    Column("discord_username", String(64), nullable=False),
+    Column("display_name", String(64), nullable=False),
+    # Showdown's user id (lowercase letters and digits): what the Battle Server sees at login.
+    Column("showdown_userid", String(18), unique=True),
+    Column("created_at", UtcDateTime, nullable=False),
+)
+
+slots = Table(
+    "coach_slot",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("league_id", ForeignKey("league.id"), nullable=False),
+    Column("label", String(64), nullable=False),
+    Column("is_admin", Boolean, nullable=False, default=False),
+    Column("coach_id", ForeignKey("coach.id")),
+    Column("claimed_at", UtcDateTime),
+    UniqueConstraint("league_id", "coach_id", name="one_slot_per_coach_per_league"),
+)
+
+invites = Table(
+    "invite",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("slot_id", ForeignKey("coach_slot.id"), nullable=False),
+    Column("token_hash", String(64), nullable=False, unique=True),
+    Column("created_at", UtcDateTime, nullable=False),
+    Column("expires_at", UtcDateTime, nullable=False),
+    Column("used_at", UtcDateTime),
+    Column("revoked_at", UtcDateTime),
+)
+
+sessions = Table(
+    "session",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("coach_id", ForeignKey("coach.id"), nullable=False),
+    Column("token_hash", String(64), nullable=False, unique=True),
+    Column("created_at", UtcDateTime, nullable=False),
+    Column("expires_at", UtcDateTime, nullable=False),
+)
+
+
+def _new_id(key: Any) -> int:
+    """The id of a just-inserted row."""
+    assert key is not None
+    return int(key[0])
+
+
+def _hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def showdown_id(name: str) -> str:
+    """Showdown's `toID`: lowercase, letters and digits only."""
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+class AccessError(Exception):
+    """A refused access step. `code` is stable and safe to show (the web app maps it to text)."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class DiscordIdentity:
+    id: str
+    username: str
+    display_name: str
+
+
+@dataclass(frozen=True)
+class SlotInfo:
+    id: int
+    league_id: int
+    league_name: str
+    label: str
+    is_admin: bool
+    coach_id: int | None
+    coach_name: str | None
+
+
+@dataclass(frozen=True)
+class InviteInfo:
+    """What an Invite Link page may show before sign-in. Never includes the token."""
+
+    status: str  # "valid" | "used" | "expired" | "revoked"
+    league_name: str
+    slot_label: str
+    expires_at: datetime
+
+
+@dataclass(frozen=True)
+class CreatedInvite:
+    token: str
+    slot_id: int
+    expires_at: datetime
+
+
+@dataclass(frozen=True)
+class Coach:
+    id: int
+    discord_id: str
+    discord_username: str
+    display_name: str
+    showdown_userid: str | None
+    slots: tuple[SlotInfo, ...]
+
+    def is_admin_of(self, league_id: int) -> bool:
+        return any(s.league_id == league_id and s.is_admin for s in self.slots)
+
+
+@dataclass(frozen=True)
+class SignIn:
+    session_token: str
+    coach: Coach
+    claimed_slot: SlotInfo | None
+
+
+Clock = Callable[[], datetime]
+
+
+def utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+class AccessStore:
+    def __init__(self, engine: Engine, clock: Clock = utc_now) -> None:
+        self._engine = engine
+        self._now = clock
+        metadata.create_all(engine)
+
+    # --- Admin setup -------------------------------------------------------------------------
+
+    def create_league(self, name: str, admin_slot_label: str = "Admin") -> tuple[int, int]:
+        """Create a League with one Admin Coach Slot. Returns (league id, admin slot id)."""
+        with self._engine.begin() as db:
+            league_id = _new_id(
+                db.execute(
+                    insert(leagues).values(name=name, created_at=self._now())
+                ).inserted_primary_key
+            )
+            slot_id = _new_id(
+                db.execute(
+                    insert(slots).values(league_id=league_id, label=admin_slot_label, is_admin=True)
+                ).inserted_primary_key
+            )
+        return league_id, slot_id
+
+    def create_slot(self, league_id: int, label: str, *, is_admin: bool = False) -> SlotInfo:
+        with self._engine.begin() as db:
+            if db.execute(select(leagues.c.id).where(leagues.c.id == league_id)).first() is None:
+                raise AccessError("unknown-league", "No such league.")
+            slot_id = _new_id(
+                db.execute(
+                    insert(slots).values(league_id=league_id, label=label, is_admin=is_admin)
+                ).inserted_primary_key
+            )
+        return self.slot(slot_id)
+
+    def slots_in(self, league_id: int) -> list[SlotInfo]:
+        with self._engine.connect() as db:
+            rows = db.execute(self._slot_query().where(slots.c.league_id == league_id)).all()
+        return [self._slot_info(r) for r in rows]
+
+    def slot(self, slot_id: int) -> SlotInfo:
+        with self._engine.connect() as db:
+            row = db.execute(self._slot_query().where(slots.c.id == slot_id)).first()
+        if row is None:
+            raise AccessError("unknown-slot", "No such coach slot.")
+        return self._slot_info(row)
+
+    def create_invite(self, slot_id: int, lifetime: timedelta = INVITE_LIFETIME) -> CreatedInvite:
+        """A one-time Invite Link for an unclaimed slot. Revokes the slot's older live invites,
+        so at most one link per slot works at a time."""
+        slot = self.slot(slot_id)
+        if slot.coach_id is not None:
+            raise AccessError("slot-claimed", "This slot already has a coach.")
+        token = secrets.token_urlsafe(32)
+        now = self._now()
+        expires = now + lifetime
+        with self._engine.begin() as db:
+            db.execute(
+                update(invites)
+                .where(invites.c.slot_id == slot_id)
+                .where(invites.c.used_at.is_(None))
+                .where(invites.c.revoked_at.is_(None))
+                .values(revoked_at=now)
+            )
+            db.execute(
+                insert(invites).values(
+                    slot_id=slot_id, token_hash=_hash(token), created_at=now, expires_at=expires
+                )
+            )
+        return CreatedInvite(token=token, slot_id=slot_id, expires_at=expires)
+
+    def revoke_invites(self, slot_id: int) -> int:
+        """Revoke every live invite for a slot. Returns how many were revoked."""
+        with self._engine.begin() as db:
+            result = db.execute(
+                update(invites)
+                .where(invites.c.slot_id == slot_id)
+                .where(invites.c.used_at.is_(None))
+                .where(invites.c.revoked_at.is_(None))
+                .values(revoked_at=self._now())
+            )
+        return int(result.rowcount)
+
+    # --- Invite Links ------------------------------------------------------------------------
+
+    def invite_info(self, token: str) -> InviteInfo:
+        with self._engine.connect() as db:
+            row = db.execute(
+                select(invites, slots.c.label, leagues.c.name)
+                .join(slots, slots.c.id == invites.c.slot_id)
+                .join(leagues, leagues.c.id == slots.c.league_id)
+                .where(invites.c.token_hash == _hash(token))
+            ).first()
+        if row is None:
+            raise AccessError("unknown-invite", "This invite link isn't valid.")
+        return InviteInfo(
+            status=self._invite_status(row.used_at, row.revoked_at, row.expires_at),
+            league_name=row.name,
+            slot_label=row.label,
+            expires_at=row.expires_at,
+        )
+
+    # --- Sign-in -----------------------------------------------------------------------------
+
+    def sign_in(self, identity: DiscordIdentity, invite_token: str | None = None) -> SignIn:
+        """Sign in a Discord account that Discord has already verified.
+
+        With an invite: claim its slot (creating the account if it's new). Without one: only an
+        existing account may sign in, because accounts are created only through invites.
+        """
+        claimed: SlotInfo | None = None
+        with self._engine.begin() as db:
+            coach_id = db.execute(
+                select(coaches.c.id).where(coaches.c.discord_id == identity.id)
+            ).scalar_one_or_none()
+
+            if invite_token is not None:
+                claimed_id, coach_id = self._claim(db, identity, invite_token, coach_id)
+            elif coach_id is None:
+                raise AccessError(
+                    "needs-invite",
+                    "There's no account for this Discord user. Ask a league admin for an invite.",
+                )
+            else:
+                claimed_id = None
+                db.execute(
+                    update(coaches)
+                    .where(coaches.c.id == coach_id)
+                    .values(discord_username=identity.username, display_name=identity.display_name)
+                )
+
+            token = secrets.token_urlsafe(32)
+            now = self._now()
+            db.execute(
+                insert(sessions).values(
+                    coach_id=coach_id,
+                    token_hash=_hash(token),
+                    created_at=now,
+                    expires_at=now + SESSION_LIFETIME,
+                )
+            )
+        if claimed_id is not None:
+            claimed = self.slot(claimed_id)
+        return SignIn(session_token=token, coach=self._coach(coach_id), claimed_slot=claimed)
+
+    def _claim(
+        self, db: Connection, identity: DiscordIdentity, invite_token: str, coach_id: int | None
+    ) -> tuple[int, int]:
+        now = self._now()
+        row = db.execute(
+            select(invites, slots.c.league_id, slots.c.coach_id.label("slot_coach"))
+            .join(slots, slots.c.id == invites.c.slot_id)
+            .where(invites.c.token_hash == _hash(invite_token))
+        ).first()
+        if row is None:
+            raise AccessError("unknown-invite", "This invite link isn't valid.")
+        status = self._invite_status(row.used_at, row.revoked_at, row.expires_at)
+        if status != "valid":
+            raise AccessError(f"invite-{status}", f"This invite link has been {status}.")
+        if row.slot_coach is not None:
+            raise AccessError("slot-claimed", "This slot already has a coach.")
+
+        if coach_id is not None:
+            holds = db.execute(
+                select(slots.c.id)
+                .where(slots.c.league_id == row.league_id)
+                .where(slots.c.coach_id == coach_id)
+            ).first()
+            if holds is not None:
+                raise AccessError(
+                    "already-in-league", "This Discord account already holds a slot in the league."
+                )
+        else:
+            coach_id = _new_id(
+                db.execute(
+                    insert(coaches).values(
+                        discord_id=identity.id,
+                        discord_username=identity.username,
+                        display_name=identity.display_name,
+                        created_at=now,
+                    )
+                ).inserted_primary_key
+            )
+
+        # One-time: only the first request to mark the invite used wins a race.
+        used = db.execute(
+            update(invites)
+            .where(invites.c.id == row.id)
+            .where(invites.c.used_at.is_(None))
+            .where(invites.c.revoked_at.is_(None))
+            .values(used_at=now)
+        )
+        taken = db.execute(
+            update(slots)
+            .where(slots.c.id == row.slot_id)
+            .where(slots.c.coach_id.is_(None))
+            .values(coach_id=coach_id, claimed_at=now)
+        )
+        if used.rowcount != 1 or taken.rowcount != 1:
+            raise AccessError("invite-used", "This invite link has been used.")
+        return int(row.slot_id), coach_id
+
+    # --- Sessions ----------------------------------------------------------------------------
+
+    def coach_for_session(self, token: str) -> Coach | None:
+        """The Coach a session token belongs to, or None if it's unknown or expired."""
+        with self._engine.connect() as db:
+            row = db.execute(
+                select(sessions.c.coach_id, sessions.c.expires_at).where(
+                    sessions.c.token_hash == _hash(token)
+                )
+            ).first()
+        if row is None or row.expires_at <= self._now():
+            return None
+        return self._coach(row.coach_id)
+
+    def sign_out(self, token: str) -> None:
+        with self._engine.begin() as db:
+            db.execute(sessions.delete().where(sessions.c.token_hash == _hash(token)))
+
+    # --- Showdown username and the Battle Server -----------------------------------------------
+
+    def link_showdown_username(self, coach_id: int, name: str) -> Coach:
+        userid = showdown_id(name)
+        if not 1 <= len(userid) <= 18:
+            raise AccessError(
+                "bad-showdown-name", "A Showdown username has 1 to 18 letters or digits."
+            )
+        try:
+            with self._engine.begin() as db:
+                db.execute(
+                    update(coaches).where(coaches.c.id == coach_id).values(showdown_userid=userid)
+                )
+        except IntegrityError:
+            raise AccessError(
+                "showdown-name-taken", "Another coach already linked that Showdown username."
+            ) from None
+        return self._coach(coach_id)
+
+    def admits_showdown_user(self, name: str) -> bool:
+        """Whether the Battle Server should let this Showdown user log in: their username is
+        linked to a Coach who holds a Coach Slot (roster login filter, ADR 0007)."""
+        userid = showdown_id(name)
+        if not userid:
+            return False
+        with self._engine.connect() as db:
+            row = db.execute(
+                select(slots.c.id)
+                .join(coaches, coaches.c.id == slots.c.coach_id)
+                .where(coaches.c.showdown_userid == userid)
+            ).first()
+        return row is not None
+
+    # --- Helpers -----------------------------------------------------------------------------
+
+    def _invite_status(
+        self, used_at: datetime | None, revoked_at: datetime | None, expires_at: datetime
+    ) -> str:
+        if used_at is not None:
+            return "used"
+        if revoked_at is not None:
+            return "revoked"
+        if expires_at <= self._now():
+            return "expired"
+        return "valid"
+
+    @staticmethod
+    def _slot_query() -> Select[Any]:
+        return (
+            select(slots, leagues.c.name.label("league_name"), coaches.c.display_name)
+            .join(leagues, leagues.c.id == slots.c.league_id)
+            .outerjoin(coaches, coaches.c.id == slots.c.coach_id)
+            .order_by(slots.c.id)
+        )
+
+    @staticmethod
+    def _slot_info(row: Row[Any]) -> SlotInfo:
+        r = row._mapping
+        return SlotInfo(
+            id=r["id"],
+            league_id=r["league_id"],
+            league_name=r["league_name"],
+            label=r["label"],
+            is_admin=bool(r["is_admin"]),
+            coach_id=r["coach_id"],
+            coach_name=r["display_name"],
+        )
+
+    def _coach(self, coach_id: int) -> Coach:
+        with self._engine.connect() as db:
+            row = db.execute(select(coaches).where(coaches.c.id == coach_id)).one()
+            slot_rows = db.execute(self._slot_query().where(slots.c.coach_id == coach_id)).all()
+        return Coach(
+            id=row.id,
+            discord_id=row.discord_id,
+            discord_username=row.discord_username,
+            display_name=row.display_name,
+            showdown_userid=row.showdown_userid,
+            slots=tuple(self._slot_info(r) for r in slot_rows),
+        )
