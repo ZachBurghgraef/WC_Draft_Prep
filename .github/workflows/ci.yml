@@ -93,13 +93,11 @@ jobs:
       - run: npm ci
       - run: ../../scripts/verify.sh showdown
 
-  # Builds the images on Arm, like the Oracle VM, and checks the stack through Caddy.
+  # Builds the images on Arm, like the Oracle VM, checks the stack through Caddy, and checks that
+  # kept data survives restarts (the runner can restart Docker with passwordless sudo).
   deploy:
-    name: deploy (Docker images and Caddy smoke test, arm64)
+    name: deploy (Docker images, Caddy smoke test, restart test, arm64)
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
-      # RESTART_DOCKER: the player-data test also restarts the Docker daemon, like a VM reboot.
       - run: scripts/verify.sh deploy
-        env:
-          RESTART_DOCKER: "1"

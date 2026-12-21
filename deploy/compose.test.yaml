@@ -1,6 +1,6 @@
 # Test-only additions to compose.yaml: the local Discord stand-in, so tests can sign a Coach in
 # through the real sign-in path. NEVER use this file on the VM: with it, anyone can sign in as
-# anyone. Used by deploy/player-data-test.sh.
+# anyone. Used by deploy/restart-test.sh.
 services:
   api:
     environment:

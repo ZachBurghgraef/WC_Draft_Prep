@@ -1,5 +1,5 @@
 Type: task
-Status: in progress (player data part in PR 13: `deploy/player-data-test.sh`)
+Status: done (battle logs and certificates in PR 11, account data in PR 13)
 
 # Regression test: player data survives restarts and rebuilds
 
@@ -54,9 +54,23 @@ so CI runs it on the Arm runner like the rest.
 
 ## Comments
 
-- 2026-12-21 (PR 13): `deploy/player-data-test.sh` covers the API database part: it seeds a
-  Coach Slot, a used Invite Link, a Coach account and session (signed in through the Discord
-  stand-in in `deploy/compose.test.yaml`) and a Showdown name linked with its one-time code, then
-  checks all of it after `restart`, `down`/`up`, `up --build --force-recreate` and (in CI, with
-  `RESTART_DOCKER=1`) a Docker daemon restart. `scripts/verify.sh deploy` runs it after the smoke
-  test. Battle logs and certificates are covered by PR 11's restart test.
+### 2026-12-21: first part built in PR 11 (Zach asked to add it there)
+
+`deploy/restart-test.sh` covers the two stores PR 11 has: Showdown's `logs/` (a marker file
+written inside the container) and Caddy's certificate (the served certificate's fingerprint).
+It runs all four scenarios; the Docker daemon restart runs on CI and is skipped locally unless
+`DOCKER_RESTART_CMD` is set. `scripts/verify.sh deploy` runs it after the smoke test.
+
+Checked red by hand: with Showdown's volume removed, or Caddy's data volume removed, the test
+fails at "down, then up". (A plain `restart` keeps a container's own files, so only the later
+scenarios catch a missing volume.)
+
+Left for PR 13: add a `seed_`/`snapshot_` pair for the API database (Coach Slot, Invite Link,
+account, session still valid, linked Showdown name still admitted) and its name to `STORES`.
+
+### 2026-12-21: account data added in PR 13
+
+`deploy/restart-test.sh` gained an `account_data` store. Its seed signs a Coach in through the
+real path (admin CLI invite, the Discord stand-in from `deploy/compose.test.yaml`, a Showdown name
+linked with its one-time code); its snapshot reads back the Coach with their old session, their
+Coach Slot, the linked name the Battle Server still admits, and the invite still marked used.
