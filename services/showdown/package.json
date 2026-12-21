@@ -13,5 +13,8 @@
   },
   "devDependencies": {
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "pokemon-showdown": "0.11.11"
   }
 }
