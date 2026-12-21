@@ -14,6 +14,7 @@ This is the overview. The detail lives in the files the repo's Matt Pocock skill
 | `.scratch/league-platform-v1/map.md` + `issues/` | Every product question asked so far and its answer. |
 | `.scratch/battle-analytics/spec.md` | Per-coach battle metrics, starting with good switches. Draft. |
 | `docs/research-questions.md` | Project-wide log of open experiments and research questions. |
+| `docs/pr-review.md` | How pull requests are reviewed out loud, and the evidence each one must state. |
 | `docs/agents/` | Config for the skills (local-markdown issues, default triage labels, one domain). |
 
 ## Goal

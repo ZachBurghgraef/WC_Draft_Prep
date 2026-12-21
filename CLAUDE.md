@@ -18,6 +18,8 @@
 - Keep `docs/research-questions.md` current: add any experiment or research question a spec
   leaves open, and close entries with their answer when settled. Raise its standing questions
   (such as player skill in the recommender) whenever that area is revisited.
+- Reviewing or walking through a PR with Zach, or writing a PR's Evidence section: follow
+  `docs/pr-review.md`.
 
 ## Agent skills
 
