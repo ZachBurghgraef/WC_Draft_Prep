@@ -1,0 +1,60 @@
+# Open experiments and research questions
+
+A project-wide log of experiments that are running or planned and research questions that are
+still open. Add an entry when something is marked experimental or left open in a spec; move it
+to **Closed** with a one-line answer and a link when it's settled.
+
+Each entry: the question, where it came from, and its status (`open`, `running`, `closed`).
+
+## Open
+
+### Player skill in the recommender (standing: raise every time)
+
+- **Question:** Should the recommender, and its back-test, account for how good each **Coach** is? If so, how?
+- **Source:** `.scratch/recommender/spec.md` (Zach, 2026-12-20). Ignored for now by choice, but Zach asked that it be raised every time the recommender is revisited.
+- **Status:** open
+
+### Loop scoring
+
+- **Question:** Do directed loops (offensive along `covers`, defensive along `resists`) predict **Roster** strength? How should loop length map to a score, and how do loops combine with pairwise metrics? Shorter loops score higher for now.
+- **Source:** `.scratch/recommender/spec.md`
+- **Status:** open (experimental; out of the default score until back-testing supports it)
+
+### Offence/defence weight schedule
+
+- **Question:** Are the assumed linear endpoints right (pick 1 all offence, last pick all defence)? The shape stays linear by decision; only the endpoints and slope are open.
+- **Source:** `.scratch/recommender/spec.md`
+- **Status:** open
+
+### Type distribution weighting for offensive coverage
+
+- **Question:** Does weighting types by a distribution (for example the remaining **Free Agent** pool, or usage) beat weighting every type equally?
+- **Source:** `.scratch/recommender/spec.md`
+- **Status:** open (equal weights to start)
+
+### Co-occurrence data source comparison
+
+- **Question:** Which source gives better "drafted together" / "used together" signal: Smogon standard metagame usage (OU, Ubers, all metagames) or past Smogon draft leagues?
+- **Source:** `.scratch/recommender/spec.md`
+- **Status:** open
+
+### Back-test method
+
+- **Question:** Which past Smogon draft leagues to use, how to get their **Rosters** and final standings, which seasons to hold out, and which rank-correlation measure to report.
+- **Source:** `.scratch/recommender/spec.md`
+- **Status:** open
+
+### Battle metric design: good switches and per-Coach metrics
+
+- **Question:** How should "good switches" (% HP saved by switching out of a threatened KO or heavy damage, via the Smogon damage calc) be defined: the threat threshold, which opposing move counts? Which other per-**Coach** metrics come first?
+- **Settled so far:** a switch only counts if the opponent actually used a damaging move that turn. Compute it both from real **Sets** and from the **Coach's** visible information, and treat the gap as its own metric. Store damage for every damaging option the opponent had; still open: which option is the baseline for the headline number.
+- **Source:** `.scratch/battle-analytics/spec.md` (Zach, 2026-12-20). Per-**Coach** metrics are the focus; league-wide is low priority.
+- **Status:** open
+
+## Closed
+
+### Recommender graph storage
+
+- **Question:** Store the recommender's edges in Postgres or a graph database?
+- **Answer (Zach, 2026-12-20):** Postgres tables, loaded into NetworkX in the Python API for loop and path computation. See `docs/adr/0009-recommender-edges-in-postgres-with-networkx.md`.
+- **Status:** closed

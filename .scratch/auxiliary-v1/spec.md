@@ -34,7 +34,7 @@ the initial deployment.
 ## Implementation Decisions
 
 - **Recommender v1 rule (assumes an 8-Pokémon Roster):** pick 1 is the highest-**Point Value** affordable Pokémon; picks 2 to 5 maximise a **Synergy** score with the current **Roster**, overridden by any remaining Pokémon above a value threshold; picks 6 to 8 minimise the **Roster's** uncovered weaknesses among low-**Point Value** Pokémon within the remaining budget.
-- **Synergy score** is a placeholder interface (Roster + candidate → number) whose first implementation is a simple offensive-coverage proxy. A later spec defines it properly.
+- **Synergy score** is a placeholder interface (Roster + candidate → number) whose first implementation is a simple offensive-coverage proxy. `../recommender/spec.md` defines it properly.
 - **CPU Sparring access:** any **Coach's Roster**, defaulting to this week's opponent; private to the **Coach** sparring.
 - **CPU Sparring v1:** **Team** = top 6 by **Point Value** with the most common **Sets** from Showdown usage stats; battler = an established max-damage baseline that never switches and uses its strongest available move.
 - **Win Bar v1:** a heuristic from HP remaining and Pokémon remaining per side; a trained model on recorded **Full Logs** later.
@@ -48,7 +48,7 @@ the initial deployment.
 
 ## Out of Scope
 
-- Several recommendation styles, a defined **Synergy** metric, team building from 8 or 9 picks, a model-driven battler, a trained win model, bluff and counterfactual analytics. All planned for later.
+- Several recommendation styles, a defined **Synergy** metric (see `../recommender/spec.md`), team building from 8 or 9 picks, a model-driven battler, a trained win model, bluff and counterfactual analytics. All planned for later.
 
 ## Further Notes
 
