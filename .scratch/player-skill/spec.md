@@ -621,6 +621,7 @@ Also tracked in `docs/research-questions.md`.
 18. **How is a survival Tera's turn valued?** Is improvement in the game state the right measure, and
     where is the cut-off? If the action misses or its effect fails by luck, is the turn judged on what
     happened or on what the **Coach** could expect?
-19. **Should one Tera score replace the separate Tera rules?** If so, how much does
-    leaving a threat unchecked weigh against a 1v1 gained? Does a 1v1 the event flipped keep its credit if the two Pokémon never meet? Proposed: yes, because the choice was
-    good when it was made. Does never using Tera cost anything? Proposed: no.
+19. **Should one Tera score replace the separate Tera rules?** If so, how much does leaving a threat
+    unchecked weigh against a 1v1 gained? Does a 1v1 the event flipped keep its credit if the two Pokémon
+    never meet? Proposed: yes, because the choice was good when it was made. Does never using Tera cost
+    anything? Proposed: no.
