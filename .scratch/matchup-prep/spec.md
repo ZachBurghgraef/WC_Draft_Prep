@@ -47,8 +47,11 @@ Sheets**).
 introduces to players, because Zach thinks its design philosophy is great. This goes further than the
 earlier "style only". Its code, text and artwork are still not copied.
 
-**Decided, one change from it:** Draft Lab puts a lot of matchup information in one place. Some of that
-moves to the matchup facts tab.
+**Decided, nothing carries over by default (Zach, 2026-12-22):** he would rather change some things about it.
+Each piece of information is put to him, and is added to this doc only after he says yes.
+
+**Decided, one change so far:** Draft Lab puts a lot of matchup information in one place. Some of that
+moves to the matchup facts tab. **Open:** what else he would change.
 
 ## What the interface holds
 
