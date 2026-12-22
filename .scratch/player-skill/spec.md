@@ -221,6 +221,7 @@ switches already do.
 | Won the 1v1 against the Pokémon in front of it | Forced switches: times it pressured the opponent, who had to switch out or sack that Pokémon |
 | Trapped a target | Turns the trap lasted, and whether the target was losing its 1v1 |
 | | Payoff: boosts the trapper's side gained, damage dealt to the target, and whether it was knocked out |
+| Stalled out a move's PP | Moves run out of PP, credited by looking back through the **Battle** |
 | Healed | Health restored |
 | Knocked out a target | Knockouts |
 
@@ -233,6 +234,10 @@ Each trap is logged on its own. A trap matters most when the target is losing it
 when it would have wanted to switch, and it can give the other side a free turn to set up. Trapping
 abilities such as Shadow Tag are logged apart from moves such as Mean Look, to show which one earned
 the value.
+
+PP stalling can stop a sweep by taking away the sweeper's options. Dragonite's Extreme Speed, for
+example, has only 8 uses. When a move runs out, look back through the **Battle** and credit the
+Pokémon that stalled it out.
 
 Forced switches are one number per Pokémon. They show **speed control**: which Pokémon make good
 cleaners because they are fast or have priority moves. Knockouts stay a separate number.
@@ -250,6 +255,14 @@ baseline applies here too.
 - **Pressure from speed:** beside forced switches, show how many depended on moving first, through
   speed or priority. These are the 1v1s it would not have won if the opponent had moved first. This
   separates speed control from Pokémon that win by bulk.
+- **Splitting PP credit:** share it by how much of the move's PP each Pokémon used up while facing it,
+  including the extra PP lost to Pressure or moves such as Spite.
+- **What the PP stall changed:** show the 1v1s that flip once the move is gone. The 1v1 rule therefore
+  leaves out moves with no PP left.
+- **Where PP comes from:** the battle log doesn't state it (checked on Showdown 0.11.11). It shows
+  each move used and the PP that Spite removes, while exact PP is only in the private data sent to
+  each player. For our own **Battles**, replay the input log to get exact PP. For public replays,
+  count it from the moves used, which is an estimate.
 - **In the 1v1s themselves:** count paralysis's speed cut, but not the chance of full paralysis,
   because it isn't guaranteed. Count both of a burn's effects, weaker attacks and damage each turn,
   because they are.
@@ -271,13 +284,13 @@ luck is involved.
 | Deaths | The **Coach's** own Pokémon that fainted |
 | 1v1s lost | 1v1 matchups the **Coach** lost |
 
-**Proposed:**
+Kills include every opposing Pokémon that faints, also from hazards or status, so the total can be
+higher than the **Coach's** Pokémon's knockouts added up. One **Coach's** kills equal the other's
+deaths, and kills minus deaths is the **Differential** already used in the standings.
 
-- **Kills** include every opposing Pokémon that faints, also from hazards or status, so one
-  **Coach's** kills equal the other's deaths. Kills minus deaths is then the **Differential** already
-  used in the standings.
-- **1v1s lost** goes up each time the **Coach's** active Pokémon faces one it loses to under the 1v1
-  rule above. Counted once per face-off, it equals the opponent's forced switches added up.
+**Proposed:** 1v1s lost goes up each time the **Coach's** active Pokémon faces one it loses to
+under the 1v1 rule above. Counted once per face-off, it equals the opponent's forced switches added
+up.
 
 ## Link to the recommender
 
@@ -367,4 +380,6 @@ Also tracked in `docs/research-questions.md`.
     another Pokémon's KO, how is that shown? Is a switch forced if the opponent couldn't have known
     they were losing the 1v1, or was switching out anyway with a move such as U-turn? Do moves that
     trap and deal damage, such as Whirlpool, count as traps?
-13. **How are player stats counted?** Confirm the proposed rules for kills and 1v1s lost.
+13. **How are 1v1s lost counted?** Confirm the proposed rule.
+14. **How is PP stalling credited?** Confirm the proposed split and the 1v1s flipped. Does a move that
+    ran out only because its user kept clicking it count as stalled?
