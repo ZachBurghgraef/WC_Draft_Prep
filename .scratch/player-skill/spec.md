@@ -182,8 +182,26 @@ opponent used in earlier **Matches**. Zach's reason for leaving out earlier **Se
 **Match** is unique, so a repeat is less likely than we were assuming. The opponent's **Roster** and
 speed tiers stay.
 
-This is read as covering the prep sheet only. The live game state, the **Win Bar**, the **Live Calc** and
-**CPU Sparring** keep using likely **Sets** unless Zach says otherwise.
+**Decided, the live view keeps likely Sets, and they come from OU,** because OU **Sets** are typically well
+rounded and strong. This covers the live game state, the **Win Bar** and the **Live Calc**.
+
+**Decided, a separate page of strong Sets:** the prep area gets its own page of strong **Sets** for both
+sides, the **Coach's** own **Roster** and the opponent's. The main prep sheet still shows none.
+**Closed Team Sheets** still apply, so the opponent's side is never built from their real **Sets**, and
+the page says its **Sets** are general ones, not what the opponent is bringing.
+
+**Proposed, where the Sets come from:** build them from Smogon's monthly Gen 9 OU usage stats, saved as a
+dated snapshot. Checked on 2026-12-22:
+
+- **Usage stats** can be used. The [pkmn/smogon project](https://github.com/pkmn/smogon) describes its
+  aggregated stats as public domain.
+- **The Sets written in Smogon's analyses** need permission first. They are copyrighted by Smogon and its
+  contributors, and the [`@smogon/sets` package](https://www.npmjs.com/package/@smogon/sets) says to ask
+  Smogon before using them in an application.
+- Usage stats list how common each move, item, ability, spread and Tera type is on its own, not which ones
+  go together. Picking the top of each list can give a **Set** nobody runs, so the build step needs a
+  check for that, such as no status moves with an Assault Vest.
+- A Pokémon with no OU **Sets**, or too few OU games to trust, falls back to its own Smogon tier.
 
 **Proposed:** without a **Set**, the speed tiers show each Pokémon's possible speed range, from slowest
 to fastest. What the prep sheet's damage calcs and threat list assume is open question 20. The `/prep`
@@ -193,7 +211,7 @@ placeholder page and the planned M5 test still mention likely **Sets**, and chan
 
 | When | Used for | Sets it assumes |
 | --- | --- | --- |
-| Live, each turn | Spectators' view of the game state, and the **Win Bar** | Both sides: what has been revealed, plus likely **Sets** from usage stats |
+| Live, each turn | Spectators' view of the game state, and the **Win Bar** | Both sides: what has been revealed, plus likely **Sets** from OU |
 | In the replay | The same numbers the spectators saw | Same as live |
 | After the **Battle** | Value tracking and player stats | Both sides: real **Sets** from the **Full Log** |
 | After the **Battle** | Skill score | Real **Sets** for what happened. For judging a decision: the **Coach's** own real **Sets**, and only what they could see of the opponent's |
@@ -636,4 +654,9 @@ Also tracked in `docs/research-questions.md`.
     anything? Proposed: no.
 20. **What do the prep sheet's damage calcs and threat list assume** about an opponent's Pokémon, now
     that it shows no likely **Sets**? Proposed: the calc fills in the Pokémon and leaves its **Set** for
-    the **Coach** to enter, and the threat list uses types, base stats and the moves it can learn.
+    the **Coach** to enter or pick from the strong **Sets** page, and the threat list uses types, base
+    stats and the moves it can learn.
+21. **What does "strong" mean on the strong Sets page?** General standard **Sets**, or **Sets** picked for
+    that week's matchup?
+22. **Is the usage-stats source good enough,** or should we ask Smogon for permission to use the **Sets**
+    in its analyses? How many OU games does a Pokémon need before we trust its OU **Set**?

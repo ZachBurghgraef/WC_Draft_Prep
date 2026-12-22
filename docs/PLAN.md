@@ -175,7 +175,7 @@ the Python service. The full log opens to the whole league once the match ends.
 
 **Live calc panel (spectators only).** While a league battle runs, spectators and casters on
 our site see a live panel: current HP and boosts from the public stream, damage ranges from
-`@smogon/calc` using revealed information plus likely sets, never the real ones. It is never
+`@smogon/calc` using revealed information plus likely sets from OU, never the real ones. It is never
 shown to the two players while their battle is live: the site checks the viewer isn't a
 participant, and the panel can run on a short delay. Once the battle ends, its replay shows everyone the same live calc and
 win bar. Players get the same calc for prep before the match.
@@ -242,7 +242,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   weekly deadline, match window, postponements, forfeits, no-show alerts, league-wide match
   times, catch-up week, automatic results from the battle server, standings, free-agent trades.
 - [ ] **M5 Prep sheet.** Pick an opponent, see their roster, threats,
-  speed comparison (no likely or earlier sets), calcs prefilled from both rosters via `@smogon/calc`.
+  speed comparison (no likely or earlier sets), calcs prefilled from both rosters via `@smogon/calc`,
+  and a separate page of strong sets for both rosters, never the opponent's real ones.
 - [ ] **M6 Spectating and replays.** Live spectator view with the live calc hidden from the
   players, replay viewer with live calc afterwards, per-Pokémon battle stats (KOs, damage,
   switches, reveals), import of main Showdown replays as a secondary source.
