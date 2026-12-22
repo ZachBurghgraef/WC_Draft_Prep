@@ -127,9 +127,9 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). Decide before M9.
 - **Status:** open
 
-### What counts as a Pin, and which moves count for coverage
+### What counts as a Pin, and how coverage moves are ranked
 
-- **Question:** The strong **Sets** tab finds **Pins**: outcomes one Pokémon's **Set** forces on another. They are offensive only, so walls don't count. Do they go beyond guaranteed one-hit knockouts, and how easily broken can one be before it is left off? Zach's example, Choice Band Hoopa-Unbound's Knock Off on Galarian Slowking, always knocks out a maximum-bulk Slowking holding an ordinary item (128 to 151%), but usually not one with no item (86 to 102%). The tab also shows how well each Pokémon's STAB types cover the other team. Should moves outside STAB count for that too?
+- **Question:** The strong **Sets** tab finds **Pins**: outcomes one Pokémon's **Set** forces on another. They are offensive only, so walls don't count. Do they go beyond guaranteed one-hit knockouts, and how easily broken can one be before it is left off? Zach's example, Choice Band Hoopa-Unbound's Knock Off on Galarian Slowking, always knocks out a maximum-bulk Slowking holding an ordinary item (128 to 151%), but usually not one with no item (86 to 102%). The tab also shows how well each Pokémon's STAB types cover the other team. After STAB it lists the highest-damaging move of each other type, one per type. Is power times the attacking stat used, leaving out moves that cost a turn, the right way to pick it?
 - **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). Decide before M5.
 - **Status:** open
 

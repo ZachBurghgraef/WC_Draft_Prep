@@ -267,6 +267,9 @@ Pokémon, counting forms, 48 resist or are immune to both of Hoopa-Unbound's STA
 Dark). They are nearly all of the Dark types, plus Steel/Fairy types such as Tinkaton. Against a
 **Roster** with none of those, it hits everything for at least neutral.
 
+**Decided, other moves come after STAB:** list the highest-damaging move of each other type the Pokémon
+can learn, only one per type.
+
 **Proposed:**
 
 - Show coverage next to the **Pins**, not as a **Pin**, because it is a general threat and not a forced
@@ -276,6 +279,12 @@ Dark). They are nearly all of the Dark types, plus Steel/Fairy types such as Tin
   a Pokémon that nothing resists.
 - Include abilities that grant an immunity or resistance, such as Levitate. If only some of a Pokémon's
   abilities do, say which.
+- Rank a move by its power times the attacking stat it uses, not by power alone, and order the list from
+  strongest to weakest. Every move is assumed to hit, as in the 1v1s, so show its accuracy beside it.
+- Leave out moves that cost a turn or are easily stopped, such as Hyper Beam, Phantom Force and Focus
+  Punch. For Hoopa-Unbound the list then starts with Focus Blast (Fighting), Gunk Shot (Poison), Energy
+  Ball (Grass) and Thunderbolt (Electric).
+- Mark the moves that hit, for neutral or better, a Pokémon that resists both STAB types.
 
 ### Conflicts with the other specs
 
@@ -716,6 +725,7 @@ Also tracked in `docs/research-questions.md`.
 21. **What counts as a Pin?** It is settled that the strong **Sets** tab exists to find them, and that they
     are offensive only, so walls don't count. Do they go beyond one-hit knockouts, for example always
     moving first and knocking out in two hits? How rare or easy to break can one be before it is left
-    off? For [STAB coverage](#stab-coverage), should moves outside STAB count too?
+    off? For [STAB coverage](#stab-coverage), is the proposed
+    way of picking each type's strongest move right?
 22. **Is the usage-stats source good enough,** or should we ask Smogon for permission to use the **Sets**
     in its analyses? How many OU games does a Pokémon need before we trust its OU **Set**?
