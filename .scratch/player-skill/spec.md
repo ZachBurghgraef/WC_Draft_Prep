@@ -331,42 +331,49 @@ interaction after it (2026-12-22). The details below are **proposed**. The two T
 in force until Zach confirms this one.
 
 ```text
-Tera score = event + later differences − cost of using the Tera
+Tera score = event + later differences
 ```
 
 - **Event:** how much the type change alone shifts the game state that turn: 1v1s gained minus 1v1s
   lost, against all the opponent's remaining Pokémon.
 - **Later differences:** score each later interaction involving that Pokémon with and without the Tera,
   keeping both **Coaches'** moves the same. Credit the difference to the Tera, positive or negative.
-- **Cost:** a fixed amount, because each **Coach** gets only one Tera per **Battle**. A Tera that
-  achieves little ends up negative, whether it was early or late.
+- **Holes for the whole Team:** on each later turn, compare the opponent's unchecked threats with and
+  without the Tera, across the whole **Team**. If the type change left a setup sweeper with nothing to
+  answer it, subtract that, even if teammates take the harm and not the Pokémon that Terastallized.
+  A Tera that looks great at first can then still score badly.
+- **No fixed cost.** An earlier draft charged one for using the only Tera. Zach objected: a **Coach**
+  usually has two **Tera Captains**, one of them benefits far more, and about nine times out of ten it
+  gets the Tera anyway, so there is little choice to charge for. The score judges when the Tera was
+  used and what it led to, not which Pokémon used it.
 
-Made-up numbers, with 1 point per 1v1 and a cost of 2:
+Made-up numbers, with 1 point per 1v1:
 
-| Tera | Event | Later | Cost | Score |
-| --- | --- | --- | --- | --- |
-| Flips three 1v1s at once, then wins them | 3 | 0, already counted | −2 | +1 |
-| Flips nothing at first, then enables three 1v1s | 0 | 3 | −2 | +1 |
-| Survives a hit, then wastes the turn | 0 | 0 | −2 | −2 |
-| Survives a hit, then paralyzes a sweeper, which flips four 1v1s | 0 | 4 | −2 | +2 |
+| Tera | Event | Later | Score |
+| --- | --- | --- | --- |
+| Flips three 1v1s at once, then wins them | 3 | 0, already counted | +3 |
+| Flips nothing at first, then enables three 1v1s | 0 | 3 | +3 |
+| Flips three 1v1s at once, but leaves a setup sweeper unchecked | 3 | −4 | −1 |
+| Never makes a difference | 0 | 0 | 0 |
+| Survives a hit, then paralyzes a sweeper, which flips four 1v1s | 0 | 4 | +4 |
+| Survives a hit, then wastes the turn | 0 | heavy penalty | Heavily negative |
 
 **Rules it needs to work:**
 
-- **Count each benefit once.** If the event already credited a 1v1, winning it later adds nothing, and
-  neither does the damage saved while winning it. A later interaction scores only what goes beyond the
-  event.
-- **Surviving earns nothing by itself.** Without this rule, the health kept by living through the hit
-  would hide a wasted turn. Only what the Pokémon does with the extra turn counts. All of that is
-  credited to the Tera, because without it the Pokémon would have fainted.
+- **Count each benefit or harm once.** If the event already credited a 1v1, winning it later adds
+  nothing, and neither does the damage saved while winning it. A hole counts when it opens, not again
+  every turn.
+- **Keep the survival penalty as its own rule.** Zach decided that a survival Tera on a low-value turn
+  hurts heavily. Without a fixed cost the sum would give it about zero, so the turn value from
+  [the survival rule](#survival-tera-worth-what-the-turn-achieved), with its cut-off, still applies.
+- **Surviving earns nothing by itself.** Otherwise the health kept by living through the hit would hide
+  a wasted turn. Only what the Pokémon does with the extra turn counts.
 - **Status flips use the just-attacking result,** as in
   [the table above](#which-1v1-result-each-metric-uses). Otherwise paralyzing the sweeper would earn
   nothing.
 
-**Does Zach's survival rule still hold?** Yes, with those rules. The survival term above is the turn's
-improvement minus a cut-off, which is the same sum with the cost as the cut-off. The cost and weights
-must be large enough for a wasted turn to hurt heavily.
-
-**What it would replace:** the separate rules for flips, later payoff, wasted Teras and survival Teras.
+**What it would replace:** the separate rules for flips, later payoff and wasted Teras. A Tera that never
+pays off would score about zero, not lose points, unless it was a survival Tera.
 The [Tera summary](#tera-summary-per-match) stays as decided.
 
 ### Things that could mislead it
@@ -614,6 +621,6 @@ Also tracked in `docs/research-questions.md`.
 18. **How is a survival Tera's turn valued?** Is improvement in the game state the right measure, and
     where is the cut-off? If the action misses or its effect fails by luck, is the turn judged on what
     happened or on what the **Coach** could expect?
-19. **Should one Tera score replace the separate Tera rules?** If so, how big is the cost? Does a 1v1 the
-    event flipped keep its credit if the two Pokémon never meet? Proposed: yes, because the choice was
+19. **Should one Tera score replace the separate Tera rules?** If so, how much does
+    leaving a threat unchecked weigh against a 1v1 gained? Does a 1v1 the event flipped keep its credit if the two Pokémon never meet? Proposed: yes, because the choice was
     good when it was made. Does never using Tera cost anything? Proposed: no.
