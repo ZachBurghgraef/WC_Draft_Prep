@@ -130,6 +130,40 @@ The **Win Bar** v1 in `../auxiliary-v1/spec.md` (milestone M9) uses HP remaining
 remaining. This plan keeps HP, drops the Pokémon count and adds 1v1s. The **Win Bar** spec is
 unchanged until Zach decides whether both should share one score.
 
+## When each part runs, and which Sets it uses
+
+Zach asked when these are calculated, and where the plan overlaps or conflicts with the spectator
+plans (2026-12-22). **Everything in this section is proposed** until he answers.
+
+**One game-state calculation, given different information.** It takes the **Battle** state plus the
+**Sets** to assume for each side.
+
+| When | Used for | Sets it assumes |
+| --- | --- | --- |
+| Live, each turn | Spectators' view of the game state, and the **Win Bar** if they share one score | Both sides: what has been revealed, plus likely **Sets** from usage stats |
+| In the replay | The same numbers the spectators saw | Same as live |
+| After the **Battle** | Value tracking and player stats | Both sides: real **Sets** from the **Full Log** |
+| After the **Battle** | Skill score | The **Coach's** own real **Sets**, and only what they could see of the opponent's |
+
+Real **Sets** are never an input to the live version. A bar that moved because of a hidden item or move
+would give it away, even if the **Set** itself was never shown. After-**Battle** numbers sit beside the
+replay, labelled as using real **Sets**, because they can differ from what spectators saw.
+
+### Conflicts with the other specs
+
+| Conflict | Where | Proposed fix |
+| --- | --- | --- |
+| The **Live Calc** has no real **Sets**, but 1v1s need **Sets**. `PLAN.md` says it is filled in with "sets from the draft rosters", and a **Roster** has no **Sets**. | `docs/PLAN.md`, `../league-platform-v1/spec.md` | Use revealed information plus likely **Sets**, and correct that line |
+| The **Win Bar** counts Pokémon remaining and this plan counts 1v1s won, so the two could disagree about who is ahead. | `../auxiliary-v1/spec.md` | Feed the **Win Bar** from this game state |
+| "What the **Coach** could see" is defined as the **Spectator View** plus usage stats. That leaves out the **Coach's** own **Sets**, which they know. | `../battle-analytics/spec.md` | Add the **Coach's** own real **Sets** to that definition |
+| **Sets** are hidden only until that **Match** ends. Numbers based on real **Sets** could show later opponents what a **Coach** runs. | `../league-platform-v1/spec.md` | See open question 17 |
+| Per-Pokémon stats come in M6 and the **Win Bar** in M9, but the game state both would need is listed under "Later". | `docs/PLAN.md` | Ship simple stats in M6, build the game state with the **Win Bar** in M9, then add the numbers that need 1v1s, then the skill score |
+| `@smogon/calc` is JavaScript, but the **Win Bar** tests and replay parsing are planned in Python. | `docs/testing.md`, ADR 0002 | Write the game state once in TypeScript, and have the Python jobs call it |
+
+One smaller effect: revealing a **Set** can move the live score with no change in health, because the
+guess was wrong. The **Win Bar's** planned test, that losing HP or a Pokémon never raises a side's
+estimate, should therefore hold the assumed **Sets** fixed.
+
 ## Skill score
 
 **Decided:**
@@ -335,7 +369,8 @@ own **League's** results. Two limits:
 
 ## Order of work
 
-**Proposed.** It needs recorded **Battles** (M3) and replay parsing (M6).
+**Proposed.** It needs recorded **Battles** (M3) and replay parsing (M6). See
+[When each part runs](#when-each-part-runs-and-which-sets-it-uses) for how it fits M6 and M9.
 
 1. Settle open questions 1 to 4 and 11, then build the game state as one function: **Battle** state in, two
    scores per side out.
@@ -362,6 +397,7 @@ own **League's** results. Two limits:
 - Clearing the same hazards never earns more with fewer Pokémon left to protect.
 - Defog earns less than Rapid Spin when it also clears the **Coach's** own useful hazards.
 - A Tera that flips no 1v1s earns no credit.
+- Changing a hidden part of a real **Set** never changes the live game state.
 
 ## Later experiment: stochastic 1v1s
 
@@ -391,11 +427,13 @@ Also tracked in `docs/research-questions.md`.
    both? If both Pokémon have setup moves, does only one get the free click?
 4. **Real Sets or visible information?** 1v1s can use the real **Sets** or only what the **Coach**
    could see. Good switches are already computed both ways (`../battle-analytics/spec.md`). Proposed:
-   do the same, and judge skill on the visible version. Anything spectators see live must not
-   reveal hidden **Sets**.
+   do the same, and judge skill on what the **Coach** could see plus their own real **Sets**. Anything
+   spectators see live must not reveal hidden **Sets**. See
+   [When each part runs](#when-each-part-runs-and-which-sets-it-uses).
 5. **How do the two game-state scores combine?** Fixed weights, weights that change as Pokémon
    faint, or two separate numbers?
-6. **Should the Win Bar use this game state** in place of HP and Pokémon remaining?
+6. **Should the Win Bar use this game state** in place of HP and Pokémon remaining? Proposed: yes, so
+   the two can't disagree.
 7. **Which other habits count, good or bad,** how much is each worth, and how many
    **Battles** are enough to trust the result?
 8. **How are Roster strength, luck and the opponent's choices separated from skill?**
@@ -422,3 +460,6 @@ Also tracked in `docs/research-questions.md`.
     also clears the target side's screens?
 16. **How is a Tera flip counted?** Is each flip worth the same, or does the active matchup count for
     more? Does turning a loss into a toss-up earn anything?
+17. **Who sees numbers based on real Sets after a Match?** Later opponents could work out a **Set** from
+    them. Proposed: a **Coach** sees their own right away, and everyone else sees the version built from
+    visible information until the **Season** ends. The same question applies to opening the **Full Log**.
