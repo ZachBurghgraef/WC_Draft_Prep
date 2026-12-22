@@ -271,7 +271,10 @@ up is still not penalised.
 - Credit each loss or toss-up that becomes a win, and subtract each win that becomes a loss.
 - A Tera that flips nothing earns no credit. The total never goes below zero, because early Tera is
   not a bad habit and is often used to cover a weakness. Survival Teras, below, are the exception.
-  Whether the penalty there should cover every Tera that flips nothing is an open question.
+- **Later payoff:** also credit the 1v1s and knockouts a Tera makes possible later, using the numbers in
+  the [Tera summary](#tera-summary-per-match). Scoring only the turn it is used misses these.
+- **Wasted Tera:** a Tera that never pays off by the end of the **Match** costs points, whether it was
+  early or late. If confirmed, this replaces the rule above that the total never goes below zero.
 
 ### Survival Tera: worth what the turn achieved
 
@@ -402,6 +405,29 @@ deaths, and kills minus deaths is the **Differential** already used in the stand
 under the 1v1 rule above. Counted once per face-off, it equals the opponent's forced switches added
 up.
 
+## Tera summary per Match
+
+**Decided:** after each **Match**, show these numbers for each **Coach's** Tera. Show the metrics only,
+with no written explanation or interpretation.
+
+| Metric | What it shows |
+| --- | --- |
+| Turn used | The turn the Pokémon Terastallized |
+| 1v1s flipped right away | 1v1s that changed the moment it was used |
+| 1v1s and knockouts enabled later | Those the Tera made possible on later turns |
+| Damage saved | How much less damage the Pokémon took because of the Tera |
+| Turns until it paid off | How long the Tera took to make a difference |
+
+The later numbers mean following the Pokémon for the rest of the **Match**. Each turn it is in, compare
+its 1v1 and the damage it takes with and without the Tera.
+
+**Proposed:**
+
+- A Tera pays off on the first turn it flips a 1v1, enables a knockout or saves damage. If that never
+  happens, show "never" rather than a number.
+- Damage saved is a net number, so extra damage taken because of the new type counts against it.
+- Show the same numbers added up over a **Season**.
+
 ## Link to the recommender
 
 Good **Coaches** may both draft well and win, so a recommender score can look right because it
@@ -441,6 +467,7 @@ own **League's** results. Two limits:
   nothing else can answer it.
 - For the same health lost, a Pokémon with fewer good matchups never costs more to switch in.
 - Early Tera or a sack alone never lowers the skill score, except a survival Tera on a low-value turn.
+- A Tera that only matters several turns later is shown as paying off on that turn, not as wasted.
 - A survival Tera followed by a turn that achieves nothing lowers the score. One that lets the Pokémon
   paralyze an otherwise unchecked sweeper raises it.
 - Clearing the same hazards never earns more with fewer Pokémon left to protect.
@@ -508,7 +535,8 @@ Also tracked in `docs/research-questions.md`.
     also clears the target side's screens?
 16. **How is a Tera flip counted?** Is each flip worth the same, or does the active matchup count for
     more? Does turning a loss into a toss-up earn anything?
-    Does the survival Tera penalty also cover other Teras that flip nothing?
+    Does a later payoff count toward the score, and should any Tera that never pays off cost points?
+    Both are proposed.
 17. **Who sees numbers based on real Sets after a Match?** Later opponents could work out a **Set** from
     them. Proposed: a **Coach** sees their own right away, and everyone else sees the version built from
     visible information until the **Season** ends. The same question applies to opening the **Full Log**.
