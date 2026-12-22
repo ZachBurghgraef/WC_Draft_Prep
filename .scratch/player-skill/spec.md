@@ -213,6 +213,7 @@ switches already do.
 | Burned a target | Damage the burn cuts from the target's attacks |
 | Switched in for another Pokémon | Damage saved: how much less it took than the Pokémon it replaced would have |
 | | Damage it absorbed on switching in |
+| Won the 1v1 against the Pokémon in front of it | Forced switches: times the opponent had to switch out or sack that Pokémon |
 | Healed | Health restored |
 | Knocked out a target | Knockouts |
 
@@ -225,6 +226,8 @@ baseline applies here too.
 - **Counting flips:** rerun the target's 1v1s against the other side's remaining Pokémon with and
   without the status, at the moment it lands. Also show flips in the target's favour, for example
   when it has Guts.
+- **Forced switches as two numbers:** the opponent switched out, or stayed in and was knocked out.
+  Count each face-off once, not once per turn.
 - **In the 1v1s themselves:** count the speed cut, but not the chance of full paralysis, because it
   isn't guaranteed.
 - **Not part of the skill score:** these numbers describe the Pokémon, not the **Coach's** choices.
@@ -314,5 +317,7 @@ Also tracked in `docs/research-questions.md`.
 11. **How do soft checks feed into the scores?** Which health levels and boosts are tested, and does a
     soft check count as part of a 1v1 win or stay a separate number?
 12. **Which contributions are tracked, and how?** What else belongs in the table?
-    Does healing include a teammate's, such as Wish, and passive recovery from items? Does a flip have to end in a win, or is turning a loss into a toss-up enough? When hazard damage
-    sets up another Pokémon's KO, how is that shown?
+    Does healing include a teammate's, such as Wish, and passive recovery from items? Does a flip
+    have to end in a win, or is turning a loss into a toss-up enough? When hazard damage sets up
+    another Pokémon's KO, how is that shown? Is a switch forced if the opponent couldn't have known
+    they were losing the 1v1, or was switching out anyway with a move such as U-turn?

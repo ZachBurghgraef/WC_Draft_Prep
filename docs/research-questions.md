@@ -66,8 +66,8 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ### What each Pokémon contributes to a Match
 
-- **Question:** Which contributions beyond KOs and damage should be tracked for each Pokémon, and how? Open: what else belongs in the list, whether healing includes teammates and passive recovery, whether turning a loss into a toss-up is a flip, and how to show hazard damage that sets up another Pokémon's KO.
-- **Settled so far:** no value score. Show each contribution as its own number: 1v1s flipped by paralysis, turns lost to full paralysis, hazard damage credited to whoever set the hazards, damage a burn cuts, damage saved by good switches (credited to the Pokémon that came in), damage absorbed on switching in, healing done and knockouts.
+- **Question:** Which contributions beyond KOs and damage should be tracked for each Pokémon, and how? Open: what else belongs in the list, whether healing includes teammates and passive recovery, whether turning a loss into a toss-up is a flip, how to show hazard damage that sets up another Pokémon's KO, and when a switch counts as forced.
+- **Settled so far:** no value score. Show each contribution as its own number: 1v1s flipped by paralysis, turns lost to full paralysis, hazard damage credited to whoever set the hazards, damage a burn cuts, damage saved by good switches (credited to the Pokémon that came in), damage absorbed on switching in, forced switches (the opponent switches out or sacks a Pokémon that is losing the 1v1), healing done and knockouts.
 - **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
 - **Status:** open
 
