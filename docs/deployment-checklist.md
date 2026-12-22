@@ -7,7 +7,7 @@ The target is $0 a month:
 
 | Piece | Host |
 | --- | --- |
-| `apps/web` (Next.js) | Vercel Hobby |
+| `apps/web` (Next.js) | Vercel Hobby (project set up 2026-12-22, deploys from `main`) |
 | `services/showdown` (**Battle Server**), `services/api` (FastAPI + knowledge graph), light worker | One Oracle Cloud Always Free Arm VM, Docker Compose, Caddy for HTTPS |
 | Postgres (not needed for the first deploy) | Neon free plan |
 | Heavy, occasional jobs | GitHub Actions |
@@ -26,7 +26,7 @@ any time. Section 6 needs everything above it.
 
 ## 1. Merge the open pull requests
 
-- [ ] 👤 Review and merge PR 7 (linters, planned tests for every milestone, injectable game
+- [x] 👤 Review and merge PR 7 (linters, planned tests for every milestone, injectable game
   format). It changes CI, so later deploy work builds on it.
 - [x] 👤 Review and merge PR 8 (recommender scoring design spec).
 
