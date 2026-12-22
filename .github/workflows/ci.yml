@@ -92,7 +92,7 @@ jobs:
   # Builds the images on Arm, like the Oracle VM, checks the stack through Caddy, and checks that
   # kept data survives restarts (the runner can restart Docker with passwordless sudo).
   deploy:
-    name: deploy (Docker images, Caddy smoke test, restart test, arm64)
+    name: deploy (Docker images, Caddy smoke test, restart test, VM setup, arm64)
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4

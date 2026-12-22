@@ -11,6 +11,8 @@ Vercel, not here. The full setup steps are in `docs/deployment-checklist.md`.
 | `.env.example` | Every setting, with no secrets. Copy to `deploy/.env` (gitignored). |
 | `smoke-test.sh` | Builds and starts the stack locally, checks it through Caddy, stops it. |
 | `restart-test.sh` | Checks that kept data (Showdown's logs, Caddy's certificates) survives a restart, `down`/`up`, a rebuild and a Docker restart. |
+| `setup-vm.sh` | One-time setup of the VM: Docker, firewall, security updates, `deploy` user. Starts nothing. |
+| `setup-vm-test.sh` | Runs `setup-vm.sh` twice in a clean Ubuntu container and checks the result. |
 
 ```
 browser / Showdown client ──HTTPS──▶ caddy :443 ──┬── /showdown/* ──▶ showdown:8000
@@ -60,6 +62,20 @@ For a real hostname, the name must already point at the machine and ports 80 and
 open (`docs/deployment-checklist.md`, sections 2 and 3), or Let's Encrypt can't issue the
 certificate. Keep the `caddy_data` volume: it holds the certificates, and re-issuing them on
 every rebuild hits Let's Encrypt's rate limits.
+
+## Set up the VM
+
+On a fresh Ubuntu 24.04 VM, signed in as `ubuntu`:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/ZachBurghgraef/WC_Draft_Prep/main/deploy/setup-vm.sh
+sudo bash setup-vm.sh
+```
+
+It's safe to run again. Security updates install on their own, except Docker's: updating Docker
+restarts it and ends live **Battles**, so update it by hand between **Matches** (the command is
+in the script). The VM never reboots on its own either; `/var/run/reboot-required` appears when
+an update needs one.
 
 ## Before going public
 
