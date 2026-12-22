@@ -213,11 +213,18 @@ switches already do.
 | Burned a target | 1v1s flipped once the target is burned |
 | | Damage the burn deals over time |
 | | Damage the burn cuts from the target's attacks |
+| Poisoned a target, including with Toxic | 1v1s flipped once the target is poisoned |
+| | Damage the poison deals over time |
+| Put a target to sleep | Turns the target skipped, and no 1v1s flipped |
 | Switched in for another Pokémon | Damage saved: how much less it took than the Pokémon it replaced would have |
 | | Damage it absorbed on switching in |
 | Won the 1v1 against the Pokémon in front of it | Forced switches: times it pressured the opponent, who had to switch out or sack that Pokémon |
 | Healed | Health restored |
 | Knocked out a target | Knockouts |
+
+Every status is logged once for each time it is inflicted, and credited to the Pokémon that inflicted
+it. Sleep doesn't count 1v1s flipped because a sleeping Pokémon does nothing, so it would flip all of
+them. Pokémon also put themselves to sleep with Rest.
 
 Forced switches are one number per Pokémon. They show **speed control**: which Pokémon make good
 cleaners because they are fast or have priority moves. Knockouts stay a separate number.
@@ -235,8 +242,8 @@ baseline applies here too.
 - **Pressure from speed:** beside forced switches, show how many depended on moving first, through
   speed or priority. These are the 1v1s it would not have won if the opponent had moved first. This
   separates speed control from Pokémon that win by bulk.
-- **Poison and Toxic:** track them like burns, with 1v1s flipped and damage dealt over time. They
-  don't cut the target's attacks, so there is no damage prevented.
+- **Freeze:** track it like sleep, by turns skipped.
+- **Rest:** log turns slept from a Pokémon's own Rest separately, so no opponent gets credit for them.
 - **In the 1v1s themselves:** count paralysis's speed cut, but not the chance of full paralysis,
   because it isn't guaranteed. Count both of a burn's effects, weaker attacks and damage each turn,
   because they are.
@@ -303,7 +310,8 @@ switching.
 Also tracked in `docs/research-questions.md`.
 
 1. **How do 1v1s handle the special cases?** Confirm the proposed rules for priority moves, items and
-   recovery. Status needs a rule beyond the proposed ones for paralysis and burns. Is a stalemate, where neither side can break through, also a
+   recovery. Status needs a rule beyond the proposed ones for paralysis and burns, such as what a sleeping Pokémon does in
+   a 1v1. Is a stalemate, where neither side can break through, also a
    toss-up?
 2. **Are crits ignored, and do toss-ups count for neither side?** Both are proposed above and need
    Zach's confirmation.
@@ -327,7 +335,7 @@ Also tracked in `docs/research-questions.md`.
 11. **How do soft checks feed into the scores?** Which health levels and boosts are tested, and does a
     soft check count as part of a 1v1 win or stay a separate number?
 12. **Which contributions are tracked, and how?** What else belongs in the table? Confirm that
-    poison and Toxic are tracked like burns, and that pressure from speed is shown.
+    freeze works like sleep, that Rest is logged separately, and that pressure from speed is shown.
     Does healing include a teammate's, such as Wish, and passive recovery from items? Does a flip
     have to end in a win, or is turning a loss into a toss-up enough? When hazard damage sets up
     another Pokémon's KO, how is that shown? Is a switch forced if the opponent couldn't have known
