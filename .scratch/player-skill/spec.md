@@ -255,7 +255,31 @@ up is still not penalised.
   1v1 rules above, against the active opponent and the opponent's other remaining Pokémon.
 - Credit each loss or toss-up that becomes a win, and subtract each win that becomes a loss.
 - A Tera that flips nothing earns no credit. The total never goes below zero, because early Tera is
-  not a bad habit and is often used to cover a weakness.
+  not a bad habit and is often used to cover a weakness. Survival Teras, below, are the exception.
+  Whether the penalty there should cover every Tera that flips nothing is an open question.
+
+### Survival Tera: worth what the turn achieved
+
+A survival Tera lets a Pokémon live through a hit it would otherwise have fainted to, while it still
+loses the 1v1.
+
+**Decided:** add it to the skill score as its own term, multiplied by a scalar for the value of what
+the **Coach** did on that turn.
+
+- A low-value turn wastes the Tera and lowers the score heavily.
+- A high-value turn raises it heavily, such as paralyzing a sweeper that nothing else could have
+  checked.
+
+**Proposed:**
+
+```text
+survival Tera term = weight × turn value
+turn value         = improvement in the game state from that turn's action − cut-off
+```
+
+- The improvement counts 1v1s flipped and threats that go from unchecked to checked.
+- The cut-off is what a turn must achieve to be worth the Tera. Below it, the turn value is negative.
+  Tune the cut-off and the weight later on recorded **Battles**.
 
 ### Things that could mislead it
 
@@ -400,7 +424,9 @@ own **League's** results. Two limits:
 - A check worn down by chip damage stops counting as one, and its threat becomes unchecked if
   nothing else can answer it.
 - For the same health lost, a Pokémon with fewer good matchups never costs more to switch in.
-- Early Tera or a sack alone never lowers the skill score.
+- Early Tera or a sack alone never lowers the skill score, except a survival Tera on a low-value turn.
+- A survival Tera followed by a turn that achieves nothing lowers the score. One that lets the Pokémon
+  paralyze an otherwise unchecked sweeper raises it.
 - Clearing the same hazards never earns more with fewer Pokémon left to protect.
 - Defog earns less than Rapid Spin when it also clears the **Coach's** own useful hazards.
 - A Tera that flips no 1v1s earns no credit.
@@ -464,9 +490,11 @@ Also tracked in `docs/research-questions.md`.
     do Toxic Spikes and Sticky Web count, since they do no direct damage? Does it matter that Defog
     also clears the target side's screens?
 16. **How is a Tera flip counted?** Is each flip worth the same, or does the active matchup count for
-    more? Does turning a loss into a toss-up earn anything? What about a Tera that only lets a Pokémon
-    survive one more hit and still lose the 1v1? Proposed: log it as its own number, outside the skill
-    score.
+    more? Does turning a loss into a toss-up earn anything?
+    Does the survival Tera penalty also cover other Teras that flip nothing?
 17. **Who sees numbers based on real Sets after a Match?** Later opponents could work out a **Set** from
     them. Proposed: a **Coach** sees their own right away, and everyone else sees the version built from
     visible information until the **Season** ends. The same question applies to opening the **Full Log**.
+18. **How is a survival Tera's turn valued?** Is improvement in the game state the right measure, and
+    where is the cut-off? If the action misses or its effect fails by luck, is the turn judged on what
+    happened or on what the **Coach** could expect?
