@@ -63,9 +63,17 @@ It wins one 1v1 as it stands and two with setup.
 left. If its matchups were dropped instead, the opponent would lose the 1v1s they were winning
 against it, and letting a weak Pokémon faint could raise your own score.
 
-**Proposed, winning a 1v1:** a Pokémon wins if it knocks the other out before being knocked out,
-counting speed, current health and the best damaging moves on both sides. Zach hasn't confirmed this
-definition yet.
+**Decided, winning a 1v1:** a Pokémon wins if it knocks the other out first, using current health,
+speed and each side's strongest move.
+
+**Proposed, priority moves:** move order goes by priority first, then speed. Each side uses its
+strongest move, except that it uses a priority move when either:
+
+- that move would finish the opponent, or
+- it would otherwise be knocked out before acting.
+
+Conditional cases need their own handling: Fake Out works only on the first turn out, Sucker Punch
+needs the target to attack, and Psychic Terrain blocks priority against grounded targets.
 
 **Proposed, items and recovery** (Zach asked how to handle them; the answer came from the voice
 assistant):
@@ -214,9 +222,8 @@ own **League's** results. Two limits:
 
 Also tracked in `docs/research-questions.md`.
 
-1. **What counts as winning a 1v1?** Confirm the proposed definition and the rule for items and
-   recovery above. Status, priority and stalemates, where neither side can break through, still need
-   a rule.
+1. **How do 1v1s handle the special cases?** Confirm the proposed rules for priority moves, items and
+   recovery. Status and stalemates, where neither side can break through, still need a rule.
 2. **Which hit does the healthy check use?** The opponent's strongest move or its likeliest one, and
    the lowest, average or highest damage roll?
 3. **How does the setup result count?** Take the better of the two results, average them, or show
