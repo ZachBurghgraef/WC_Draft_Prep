@@ -185,12 +185,14 @@ speed tiers stay.
 **Decided, the live view keeps likely Sets, and they come from OU,** because OU **Sets** are typically well
 rounded and strong. This covers the live game state, the **Win Bar** and the **Live Calc**.
 
-**Decided, a separate page of strong Sets:** the prep area gets its own page of strong **Sets** for both
-sides, the **Coach's** own **Roster** and the opponent's. The main prep sheet still shows none.
-**Closed Team Sheets** still apply, so the opponent's side is never built from their real **Sets**, and
-the page says its **Sets** are general ones, not what the opponent is bringing.
+**Decided, a separate strong Sets tab that identifies pins:** draft prep gets its own tab for strong
+**Sets**, covering the **Coach's Roster** and the opponent's. The main prep sheet still shows no **Sets**.
+The tab isn't a list of standard **Sets** or a ranking by 1v1s won. Its purpose is to find **Pins**, a
+term Zach borrowed from chess: an unavoidable truth of the matchup, where one Pokémon running a certain
+**Set** forces an outcome the other can't get around. See [Pins](#pins). **Closed Team Sheets** still
+apply, so nothing on the tab comes from the opponent's real **Sets**.
 
-**Proposed, where the Sets come from:** build them from Smogon's monthly Gen 9 OU usage stats, saved as a
+**Proposed, where the live view's Sets come from:** build them from Smogon's monthly Gen 9 OU usage stats, saved as a
 dated snapshot. Checked on 2026-12-22:
 
 - **Usage stats** can be used. The [pkmn/smogon project](https://github.com/pkmn/smogon) describes its
@@ -219,6 +221,37 @@ placeholder page and the planned M5 test still mention likely **Sets**, and chan
 Real **Sets** are never an input to the live version. A bar that moved because of a hidden item or move
 would give it away, even if the **Set** itself was never shown. After-**Battle** numbers sit beside the
 replay, labelled as using real **Sets**, because they can differ from what spectators saw.
+
+### Pins
+
+**Decided:** Zach's example is a Choice Band Hoopa-Unbound using Knock Off on a Galarian Slowking, which
+can't survive it.
+
+Checked on 2026-12-22 with `@smogon/calc` 0.12.0: an Adamant Hoopa-Unbound with full Attack investment,
+against a Slowking at full health with the most physical bulk it can have (252 HP, 252 Defense, Impish).
+Both moves are legal for Hoopa-Unbound in Gen 9.
+
+| Slowking's item | Knock Off | Hyperspace Fury |
+| --- | --- | --- |
+| Assault Vest | 128 to 151%, always a knockout | 133 to 157%, always a knockout |
+| None | 86 to 102%, a knockout 1 time in 8 | 133 to 157%, always a knockout |
+| Colbur Berry (halves the hit) | 64 to 76%, survives | 66 to 78%, survives |
+
+- The example holds whenever Slowking has an ordinary item. Knock Off does 1.5 times the damage to a
+  target holding one, so with no item Slowking usually survives.
+- Assault Vest itself makes no difference, because it only raises Special Defense.
+- Besides a Colbur Berry, Slowking survives with a Focus Sash, by Terastallizing out of Psychic
+  (Tera Water takes 64 to 76%, Tera Fairy 32 to 38%), or usually after one Defense boost.
+
+**Proposed rules:**
+
+- Search the legal **Sets** each Pokémon could run, on both **Rosters**, for ones that force an outcome.
+  List each **Pin** with the **Set** that creates it.
+- A knockout counts as a **Pin** only if the lowest damage roll still knocks out the target from full
+  health with its bulkiest possible EVs and nature. That needs no guess about the opponent's **Set**.
+- Show what breaks each **Pin**: the target's item (or having none), Tera, ability, or a boost. Tera counts
+  only if that Pokémon is a **Tera Captain**.
+- If a **Pin** depends on the target holding an item, say so, as with Knock Off above.
 
 ### Conflicts with the other specs
 
@@ -654,9 +687,10 @@ Also tracked in `docs/research-questions.md`.
     anything? Proposed: no.
 20. **What do the prep sheet's damage calcs and threat list assume** about an opponent's Pokémon, now
     that it shows no likely **Sets**? Proposed: the calc fills in the Pokémon and leaves its **Set** for
-    the **Coach** to enter or pick from the strong **Sets** page, and the threat list uses types, base
+    the **Coach** to enter or pick from the strong **Sets** tab, and the threat list uses types, base
     stats and the moves it can learn.
-21. **What does "strong" mean on the strong Sets page?** General standard **Sets**, or **Sets** picked for
-    that week's matchup?
+21. **What counts as a Pin?** It is settled that the strong **Sets** tab exists to find them. Do they go
+    beyond one-hit knockouts, for example trapping, or always moving first and knocking out in two hits?
+    How rare or easy to break can one be before it is left off?
 22. **Is the usage-stats source good enough,** or should we ask Smogon for permission to use the **Sets**
     in its analyses? How many OU games does a Pokémon need before we trust its OU **Set**?

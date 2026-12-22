@@ -117,13 +117,19 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ### What the prep sheet's calcs assume without likely Sets
 
-- **Question:** The prep sheet no longer shows likely **Sets**. What should its damage calcs and threat list assume about an opponent's Pokémon? Proposed: the **Coach** enters the **Set** for a calc or picks one from the strong **Sets** page, the threat list uses types, base stats and learnable moves, and speed tiers show each Pokémon's possible range.
+- **Question:** The prep sheet no longer shows likely **Sets**. What should its damage calcs and threat list assume about an opponent's Pokémon? Proposed: the **Coach** enters the **Set** for a calc or picks one from the strong **Sets** tab, the threat list uses types, base stats and learnable moves, and speed tiers show each Pokémon's possible range.
 - **Source:** `.scratch/player-skill/spec.md` (Zach's decision on the prep sheet, 2026-12-22). Decide before M5.
 - **Status:** open
 
-### Where likely and strong Sets come from
+### Where the live view's likely Sets come from
 
-- **Question:** The live view uses likely **Sets** from OU, and the prep area gets a page of strong **Sets** for both **Rosters**. Does "strong" mean general standard **Sets**, or **Sets** picked for the week's matchup? Do **Sets** built from OU usage stats hold together, given that the stats count moves, items and spreads separately, and how many OU games are enough to trust one? If they aren't good enough, ask Smogon for permission to use the **Sets** in its analyses, which are copyrighted. Proposed fallback for a Pokémon with no OU **Sets**: its own Smogon tier.
+- **Question:** The live view uses likely **Sets** from OU. Do **Sets** built from OU usage stats hold together, given that the stats count moves, items and spreads separately, and how many OU games are enough to trust one? If they aren't good enough, ask Smogon for permission to use the **Sets** in its analyses, which are copyrighted. Proposed fallback for a Pokémon with no OU **Sets**: its own Smogon tier.
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). Decide before M9.
+- **Status:** open
+
+### What counts as a Pin in draft prep
+
+- **Question:** The strong **Sets** tab finds **Pins**: outcomes one Pokémon's **Set** forces on another. Do they go beyond guaranteed one-hit knockouts, and how easily broken can one be before it is left off? Zach's example, Choice Band Hoopa-Unbound's Knock Off on Galarian Slowking, always knocks out a maximum-bulk Slowking holding an ordinary item (128 to 151%), but usually not one with no item (86 to 102%).
 - **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). Decide before M5.
 - **Status:** open
 
