@@ -215,9 +215,12 @@ switches already do.
 | | Damage the burn cuts from the target's attacks |
 | Switched in for another Pokémon | Damage saved: how much less it took than the Pokémon it replaced would have |
 | | Damage it absorbed on switching in |
-| Won the 1v1 against the Pokémon in front of it | Forced switches: times the opponent had to switch out or sack that Pokémon |
+| Won the 1v1 against the Pokémon in front of it | Forced switches: times it pressured the opponent, who had to switch out or sack that Pokémon |
 | Healed | Health restored |
 | Knocked out a target | Knockouts |
+
+Forced switches are one number per Pokémon. They show **speed control**: which Pokémon make good
+cleaners because they are fast or have priority moves. Knockouts stay a separate number.
 
 Damage saved is the good switches metric already defined in `../battle-analytics/spec.md`, shown here
 for the Pokémon that came in. That spec's open question about which of the opponent's moves is the
@@ -228,8 +231,12 @@ baseline applies here too.
 - **Counting flips:** rerun the target's 1v1s against the other side's remaining Pokémon with and
   without the status, at the moment it lands. Also show flips in the target's favour, for example
   when it has Guts.
-- **Forced switches as two numbers:** the opponent switched out, or stayed in and was knocked out.
-  Count each face-off once, not once per turn.
+- **Counting forced switches:** count each face-off once, not once per turn.
+- **Pressure from speed:** beside forced switches, show how many depended on moving first, through
+  speed or priority. These are the 1v1s it would not have won if the opponent had moved first. This
+  separates speed control from Pokémon that win by bulk.
+- **Poison and Toxic:** track them like burns, with 1v1s flipped and damage dealt over time. They
+  don't cut the target's attacks, so there is no damage prevented.
 - **In the 1v1s themselves:** count paralysis's speed cut, but not the chance of full paralysis,
   because it isn't guaranteed. Count both of a burn's effects, weaker attacks and damage each turn,
   because they are.
@@ -319,8 +326,8 @@ Also tracked in `docs/research-questions.md`.
     roll?
 11. **How do soft checks feed into the scores?** Which health levels and boosts are tested, and does a
     soft check count as part of a 1v1 win or stay a separate number?
-12. **Which contributions are tracked, and how?** What else belongs in the table? Is poison tracked
-    the same way as burns?
+12. **Which contributions are tracked, and how?** What else belongs in the table? Confirm that
+    poison and Toxic are tracked like burns, and that pressure from speed is shown.
     Does healing include a teammate's, such as Wish, and passive recovery from items? Does a flip
     have to end in a win, or is turning a loss into a toss-up enough? When hazard damage sets up
     another Pokémon's KO, how is that shown? Is a switch forced if the opponent couldn't have known

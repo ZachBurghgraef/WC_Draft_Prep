@@ -66,8 +66,8 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ### What each Pokémon contributes to a Match
 
-- **Question:** Which contributions beyond KOs and damage should be tracked for each Pokémon, and how? Open: what else belongs in the list, whether poison is tracked like burns, whether healing includes teammates and passive recovery, whether turning a loss into a toss-up is a flip, how to show hazard damage that sets up another Pokémon's KO, and when a switch counts as forced.
-- **Settled so far:** no value score. Show each contribution as its own number: 1v1s flipped by paralysis or a burn, turns lost to full paralysis, hazard damage credited to whoever set the hazards, damage a burn deals over time, damage a burn cuts, damage saved by good switches (credited to the Pokémon that came in), damage absorbed on switching in, forced switches (the opponent switches out or sacks a Pokémon that is losing the 1v1), healing done and knockouts.
+- **Question:** Which contributions beyond KOs and damage should be tracked for each Pokémon, and how? Open: what else belongs in the list, whether poison and Toxic are tracked like burns (proposed), whether to show how much pressure came from speed or priority (proposed), whether healing includes teammates and passive recovery, whether turning a loss into a toss-up is a flip, how to show hazard damage that sets up another Pokémon's KO, and when a switch counts as forced.
+- **Settled so far:** no value score. Show each contribution as its own number: 1v1s flipped by paralysis or a burn, turns lost to full paralysis, hazard damage credited to whoever set the hazards, damage a burn deals over time, damage a burn cuts, damage saved by good switches (credited to the Pokémon that came in), damage absorbed on switching in, forced switches as one number (times it pressured the opponent into switching out or sacking a Pokémon that is losing the 1v1, to show speed control), healing done and knockouts.
 - **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
 - **Status:** open
 
