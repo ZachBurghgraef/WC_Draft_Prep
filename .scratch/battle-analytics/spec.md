@@ -58,4 +58,4 @@ Also tracked in `docs/research-questions.md`.
 ## Related
 
 - `../player-skill/spec.md`: scoring a **Battle's** state each turn, and a **Coach's** skill from how they
-  play. Draft.
+  play. Draft. Its bad switch-ins signal builds on good switches above.

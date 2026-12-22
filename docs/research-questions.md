@@ -60,8 +60,8 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ### Player skill from battle decisions
 
-- **Question:** Can a **Coach's** skill be scored from how they play? Open: which bad habits count and how much, how many **Battles** are needed, how to separate skill from **Roster** strength, luck and the opponent's choices, and who sees the score.
-- **Settled so far:** all signals are combined, and bad habits reduce the score significantly. Early Tera and staying in on a lost matchup are not bad habits in themselves.
+- **Question:** Can a **Coach's** skill be scored from how they play? Open: how to weight bad switch-ins by matchups (a formula is proposed), which other bad habits count and how much, how many **Battles** are needed, how to separate skill from **Roster** strength, luck and the opponent's choices, and who sees the score.
+- **Settled so far:** all signals are combined, and bad habits reduce the score significantly. Early Tera and staying in on a lost matchup are not bad habits in themselves. Bad switch-ins are the first signal: damage taken on switching in, compared with what the rest of the **Team** would have taken, and weighted by the Pokémon's good matchups. Wasted status moves, ignoring hazards and misjudged speed are set aside.
 - **Relates to:** "Player skill in the recommender" above. This is a possible skill measure for our own **League**; whether the recommender uses it is still open.
 - **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
 - **Status:** open

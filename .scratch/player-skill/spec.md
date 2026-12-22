@@ -92,6 +92,41 @@ unchanged until Zach decides whether both should share one score.
   only when the resisting or immune Pokémon was already in when the **Coach** chose the move. If it
   switched in that turn, the opponent made a good read.
 
+### First signal: bad switch-ins
+
+**Decided:**
+
+- Record the damage a Pokémon takes on the turn it switches in. Compare it with what the others on
+  its **Team** would have taken from the same attack, over many switches.
+- Weight that health by how many good matchups the Pokémon has. Switching in a Pokémon that takes
+  more damage but has worse matchups is close to a sack for the good of the **Team**, if not exactly
+  one, so it should cost little.
+- Of the four blunders discussed, this is the only one with a clear signal. Wasted status moves,
+  ignoring hazards and misjudged speed are set aside.
+
+**Proposed formula** (Zach described the idea, not the exact maths):
+
+```text
+weighted loss  = health lost (% of max HP) × (1 + k × share of 1v1s won)
+switch-in cost = weighted loss of the Pokémon sent in
+                 − lowest weighted loss among the others that could have come in
+```
+
+The share of 1v1s won comes from Score 2, taken just before the switch. `k` sets how much matchups
+matter. Health lost can't exceed the health the Pokémon had left. With `k = 1` and made-up numbers:
+
+| Could switch in | Health lost | 1v1s won | Weighted loss |
+| --- | --- | --- | --- |
+| Pokémon A | 50% | 1 of 5 | 50 × 1.2 = 60 |
+| Pokémon B | 40% | 4 of 5 | 40 × 1.8 = 72 |
+
+Sending in A costs nothing here, although it takes more damage, because B is worth protecting.
+
+**Link to good switches** (`../battle-analytics/spec.md`): that metric compares the Pokémon that came
+in with the one that left. This one compares it with the others that could have come in. Proposed:
+share the same damage calcs, and count only turns where the opponent used a damaging move, as good
+switches already do.
+
 ### Things that could mislead it
 
 - **Roster strength.** A dominant Pokémon left alive may show a good **Draft**, not good play.
@@ -118,7 +153,7 @@ own **League's** results. Two limits:
 1. Settle open questions 1 to 4, then build the game state as one function: **Battle** state in, two
    scores per side out.
 2. Run it on recorded **Battles** and check with Zach whether the swings match what he sees.
-3. Count one or two habits per **Coach** and check that flagged turns really were mistakes.
+3. Measure bad switch-ins per **Coach** and check that flagged switches really were mistakes.
 4. Only then combine the signals into a skill score.
 
 ## Testing Decisions
@@ -130,6 +165,7 @@ own **League's** results. Two limits:
   as Reversal).
 - A Pokémon that can't survive one hit from an opponent gets no setup check against it, but still
   gets one against an opponent whose hit it survives.
+- For the same health lost, a Pokémon with fewer good matchups never costs more to switch in.
 - Early Tera or a sack alone never lowers the skill score.
 
 ## Out of Scope
@@ -157,7 +193,9 @@ Also tracked in `docs/research-questions.md`.
 5. **How do the two game-state scores combine?** Fixed weights, weights that change as Pokémon
    faint, or two separate numbers?
 6. **Should the Win Bar use this game state** in place of HP and Pokémon remaining?
-7. **Which bad habits count,** how much does each cost, and how many **Battles** are enough to
-   trust the result?
+7. **Which bad habits count after bad switch-ins,** how much does each cost, and how many
+   **Battles** are enough to trust the result?
 8. **How are Roster strength, luck and the opponent's choices separated from skill?**
 9. **Who sees a Coach's skill score:** only them, **Admins**, or the whole **League**?
+10. **How are bad switch-ins weighted?** Is the proposed formula right, and how big is `k`? Should
+    staying in count as one of the options, and how are pivot moves such as U-turn handled?
