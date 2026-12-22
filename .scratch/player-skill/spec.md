@@ -57,20 +57,30 @@ An example with made-up results, for one Pokémon that has a setup move:
 | Opponent B | Yes | No | Yes |
 | Opponent C | No | No | Not checked |
 
-It wins one 1v1 as it stands and two with setup, so it counts as winning two.
+It wins one 1v1 with no free turn and two with a free turn.
 
 **Decided, status moves:** give status the same one-click check. If a Pokémon can survive a hit, replay
 the 1v1 as if it had used one status move first, with that turn's damage already taken. This shows when
 a Pokémon could win by paralyzing or burning first. Sleep is left out, because it flips almost
 everything.
 
-**Decided, show both results:** who wins by just attacking, and who wins after one boost or status move.
+**Decided, two separate metrics:** keep two results for every matchup. They are never merged into one
+"won either way" result.
 
-**Decided, either one counts:** a 1v1 is won if the Pokémon wins by just attacking, or wins after one
-boost or status move first.
+| Metric | Who wins if |
+| --- | --- |
+| **No free turn** | both sides just attack |
+| **With a free turn** | the Pokémon takes a hit and gets one setup or status move in first |
 
-**Proposed, when both sides come out as winners:** call it a toss-up. This happens when each could win
-with a free move, or when one wins by attacking and the other wins if it gets a boost or status in first.
+If the Pokémon can't survive a hit, its result with a free turn is the same as with no free turn. For
+example, a Clefable that can't beat a Dragonite by just attacking, but can after landing Thunder Wave,
+loses with no free turn and wins with one.
+
+**Proposed, for the free-turn metric:**
+
+- A Pokémon uses the free turn only when it helps, so it never loses a 1v1 there that it wins with no
+  free turn.
+- If both sides come out as winners, it is a toss-up.
 
 **Proposed, for the status check:**
 
@@ -85,8 +95,8 @@ left. If its matchups were dropped instead, the opponent would lose the 1v1s the
 against it, and letting a weak Pokémon faint could raise your own score.
 
 **Decided, winning a 1v1:** a Pokémon wins if it knocks the other out first, using current health,
-speed and each side's strongest move. This is the just-attacking result; the one-click checks above can
-also win it.
+speed and each side's strongest move. This is the result with no free turn. The one-click checks
+above give the result with one.
 
 **Decided, damage rolls:** use the worst case for each side, not the average roll. A knockout counts
 only if it is guaranteed: a hit with a 10% chance not to knock out in one is not a one-hit knockout.
@@ -197,19 +207,25 @@ One smaller effect: revealing a **Set** can move the live score with no change i
 guess was wrong. The **Win Bar's** planned test, that losing HP or a Pokémon never raises a side's
 estimate, should therefore hold the assumed **Sets** fixed.
 
-### Which 1v1 result each metric uses
+### Which 1v1 metric each part uses
 
-Counting a win after one free move suits the game state, but it would distort a few metrics. If a
-Pokémon already counts as winning because it could paralyze the target, then landing that paralysis
-flips nothing and earns no credit. **Proposed:**
+**Proposed.** Landing a status or a boost must be able to change the result. With the free-turn metric, a
+Pokémon that could paralyze its target already counts as winning, so landing the paralysis changes
+nothing.
 
-| Metric | 1v1 result it uses | Why |
+| Part of the plan | 1v1 metric | Why |
 | --- | --- | --- |
-| Score 2, the **Win Bar**, switch-in weighting | Either one counts | Shows what each Pokémon could still do |
-| Unchecked threats | Either one counts | The check must survive the switch-in, and then the hit it takes while using its free move |
-| Tera flips | Either one counts | Compared before and after with the same rule |
-| 1v1s flipped by a status, and the value of a survival Tera's turn | Just attacking | Otherwise a status that lands gets no credit, including Zach's example of paralyzing a sweeper |
-| Forced switches, trapped targets and 1v1s lost | Just attacking | These describe an immediate threat, and forced switches are meant to show speed control |
+| 1v1s flipped by a status, and the turn a survival Tera buys | No free turn | The play gets credit when it lands |
+| Forced switches, trapped targets and 1v1s lost | No free turn | These describe an immediate threat, and forced switches are meant to show speed control |
+| Unchecked threats | With a free turn | A check can answer a threat with a status. It must survive the switch-in, and then the hit it takes during its free turn |
+| How valuable a Pokémon still is, for weighting switch-ins | With a free turn | Shows what it could still do |
+| Score 2 and the **Win Bar** | Both, weighted equally | See below |
+| Tera's immediate effect | Both, weighted equally | Same scale as the game state |
+
+**Why the Win Bar needs both.** On the free-turn metric alone, landing a Thunder Wave or a Swords Dance
+often wouldn't move the bar, because the win was already counted. It would also show a toss-up whenever
+one side wins outright and the other only wins if it gets a free turn. With both, a matchup won only
+with a free turn counts half, and it becomes a full win once the move lands.
 
 ## Skill score
 
@@ -336,8 +352,8 @@ Made-up numbers, with 1 point per 1v1:
   every turn.
 - **Surviving earns nothing by itself.** Otherwise the health kept by living through the hit would hide
   a wasted turn.
-- **Status flips use the just-attacking result,** as in
-  [the table above](#which-1v1-result-each-metric-uses). Otherwise paralyzing the sweeper would earn
+- **Status flips use the metric with no free turn,** as in
+  [the table above](#which-1v1-metric-each-part-uses). Otherwise paralyzing the sweeper would earn
   nothing.
 
 ### Things that could mislead it
@@ -500,8 +516,10 @@ own **League's** results. Two limits:
   as Reversal).
 - A Pokémon that can't survive one hit from an opponent gets no setup check against it, but still
   gets one against an opponent whose hit it survives.
-- A Pokémon that wins only after one boost or status move still counts as winning that 1v1.
-- Landing a status is credited with the 1v1s it flips, even if the status check had already counted them.
+- A Pokémon that wins only after one boost or status move loses with no free turn and wins with one.
+- A Pokémon that can't survive a hit gets the same result on both metrics.
+- Landing a status is credited with the 1v1s it flips, even if it already won them with a free turn.
+- Landing a status or boost that wins a matchup improves the **Win Bar**.
 - The status check never applies a status the target is immune to, and never applies sleep.
 - Hazard damage is credited to the Pokémon that set the hazards, even after it faints.
 - A knockout that depends on the damage roll never counts as a win.
@@ -545,9 +563,9 @@ Also tracked in `docs/research-questions.md`.
    toss-up?
 2. **Are crits ignored, and do toss-ups count for neither side?** Both are proposed above and need
    Zach's confirmation.
-3. **What if both sides come out as winners?** It is settled that a win by just attacking or after one
-   free move counts. Confirm that it is a toss-up when both sides win that way, and confirm
-   [which result each metric uses](#which-1v1-result-each-metric-uses).
+3. **How are the two 1v1 metrics used?** It is settled that they stay separate. Confirm
+   [which metric each part uses](#which-1v1-metric-each-part-uses), whether the **Win Bar** weights them
+   equally, and that a free-turn matchup both sides win is a toss-up.
 4. **Settled: real Sets or visible information?** Live uses revealed information plus likely **Sets**.
    After the **Match** uses real **Sets**, with decisions judged on what the **Coach** could have known.
    See [When each part runs](#when-each-part-runs-and-which-sets-it-uses). Still open: which likely **Set**
