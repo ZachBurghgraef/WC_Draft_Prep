@@ -44,6 +44,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/recommender/spec.md`
 - **Status:** open
 
+### Matchup prep: facts or a plan, and what comes first
+
+- **Question:** Should the prep interface only show facts about the matchup and leave the plan to the **Coach** (proposed, not confirmed)? What should a **Coach** see first? Can one dense page also work for newcomers, is ranking threats a fact or a judgment, and can players keep their prep open during the **Battle**?
+- **Source:** `.scratch/matchup-prep/spec.md` (Zach, voice call 2026-12-22). Decide before M5.
+- **Status:** open
+
 ### Battle metric design: good switches and per-Coach metrics
 
 - **Question:** How should "good switches" (% HP saved by switching out of a threatened KO or heavy damage, via the Smogon damage calc) be defined: the threat threshold, which opposing move counts? Which other per-**Coach** metrics come first?

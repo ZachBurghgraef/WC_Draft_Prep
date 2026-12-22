@@ -9,6 +9,7 @@ This is the overview. The detail lives in the files the repo's Matt Pocock skill
 | `GLOSSARY.md` | The league's vocabulary (Coach, Roster, Team, Match, Postponement, …). Use these words. |
 | `docs/adr/` | Decisions that are hard to reverse, each with its why. |
 | `.scratch/league-platform-v1/spec.md` | Core launch spec: user stories, implementation and testing decisions. |
+| `.scratch/matchup-prep/spec.md` | Design philosophy for the matchup prep interface (M5). Draft, decisions added as they are made. |
 | `.scratch/auxiliary-v1/spec.md` | Later spec: draft recommender, CPU sparring, win bar. |
 | `.scratch/recommender/spec.md` | Recommender scoring design: synergy metrics, the graph they read, back-testing. Draft with open questions. |
 | `.scratch/league-platform-v1/map.md` + `issues/` | Every product question asked so far and its answer. |
