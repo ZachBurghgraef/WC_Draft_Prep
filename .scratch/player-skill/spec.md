@@ -211,6 +211,14 @@ switches already do.
 | | Turns the target lost to full paralysis, shown separately because they are partly luck |
 | Set entry hazards | Damage those hazards go on to deal |
 | Burned a target | Damage the burn cuts from the target's attacks |
+| Switched in for another Pokémon | Damage saved: how much less it took than the Pokémon it replaced would have |
+| | Damage it absorbed on switching in |
+| Healed | Health restored |
+| Knocked out a target | Knockouts |
+
+Damage saved is the good switches metric already defined in `../battle-analytics/spec.md`, shown here
+for the Pokémon that came in. That spec's open question about which of the opponent's moves is the
+baseline applies here too.
 
 **Proposed:**
 
@@ -222,8 +230,8 @@ switches already do.
 - **Not part of the skill score:** these numbers describe the Pokémon, not the **Coach's** choices.
 
 **Overlap:** milestone M6 already plans per-Pokémon stats (KOs, damage, switches, reveals), so value
-tracking would extend those. `../battle-analytics/spec.md` covers per-**Coach** metrics and has
-nothing on per-Pokémon value.
+tracking would extend those. Knockouts are in both. `../battle-analytics/spec.md` reports
+good switches per **Coach**; this shows the same numbers per Pokémon.
 
 ## Link to the recommender
 
@@ -305,6 +313,6 @@ Also tracked in `docs/research-questions.md`.
     roll?
 11. **How do soft checks feed into the scores?** Which health levels and boosts are tested, and does a
     soft check count as part of a 1v1 win or stay a separate number?
-12. **Which contributions are tracked, and how?** What else belongs beside paralysis, hazards and burns?
-    Does a flip have to end in a win, or is turning a loss into a toss-up enough? When hazard damage
+12. **Which contributions are tracked, and how?** What else belongs in the table?
+    Does healing include a teammate's, such as Wish, and passive recovery from items? Does a flip have to end in a win, or is turning a loss into a toss-up enough? When hazard damage
     sets up another Pokémon's KO, how is that shown?
