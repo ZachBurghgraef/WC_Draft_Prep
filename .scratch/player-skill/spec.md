@@ -209,23 +209,27 @@ estimate, should therefore hold the assumed **Sets** fixed.
 
 ### Which 1v1 metric each part uses
 
-**Proposed.** Landing a status or a boost must be able to change the result. With the free-turn metric, a
-Pokémon that could paralyze its target already counts as winning, so landing the paralysis changes
-nothing.
+**Decided:** the metric with no free turn covers what is happening right now, and the one with a free
+turn shows potential.
 
-| Part of the plan | 1v1 metric | Why |
+| Part of the plan | 1v1 metric | Status |
 | --- | --- | --- |
-| 1v1s flipped by a status, and the turn a survival Tera buys | No free turn | The play gets credit when it lands |
-| Forced switches, trapped targets and 1v1s lost | No free turn | These describe an immediate threat, and forced switches are meant to show speed control |
-| Unchecked threats | With a free turn | A check can answer a threat with a status. It must survive the switch-in, and then the hit it takes during its free turn |
-| How valuable a Pokémon still is, for weighting switch-ins | With a free turn | Shows what it could still do |
-| Score 2 and the **Win Bar** | Both, weighted equally | See below |
-| Tera's immediate effect | Both, weighted equally | Same scale as the game state |
+| 1v1s flipped by a status | No free turn | **Decided** |
+| Forced switches, trapped targets and 1v1s lost | No free turn | **Decided** |
+| Unchecked threats | With a free turn | **Decided** |
+| How valuable a Pokémon still is, for weighting switch-ins | With a free turn | **Decided** |
+| Score 2 and the **Win Bar** | With a free turn | **Decided**, with a change proposed below |
+| The turn a survival Tera buys | No free turn | **Proposed**, so that paralyzing a sweeper earns credit when it lands |
+| Tera's immediate effect | Same as Score 2 | **Proposed** |
 
-**Why the Win Bar needs both.** On the free-turn metric alone, landing a Thunder Wave or a Swords Dance
-often wouldn't move the bar, because the win was already counted. It would also show a toss-up whenever
-one side wins outright and the other only wins if it gets a free turn. With both, a matchup won only
-with a free turn counts half, and it becomes a full win once the move lands.
+A check for an unchecked threat must survive the switch-in, and then the hit it takes during its free
+turn.
+
+**Proposed change: use both metrics for the Win Bar, weighted equally.** On the free-turn metric alone,
+landing a Thunder Wave or a Swords Dance often wouldn't move the bar, because the win was already
+counted. It would also show a toss-up whenever one side wins outright and the other only wins if it gets
+a free turn. With both, a matchup won only with a free turn counts half, and it becomes a full win once
+the move lands.
 
 ## Skill score
 
@@ -519,7 +523,7 @@ own **League's** results. Two limits:
 - A Pokémon that wins only after one boost or status move loses with no free turn and wins with one.
 - A Pokémon that can't survive a hit gets the same result on both metrics.
 - Landing a status is credited with the 1v1s it flips, even if it already won them with a free turn.
-- Landing a status or boost that wins a matchup improves the **Win Bar**.
+- If the **Win Bar** uses both 1v1 metrics, landing a status or boost that wins a matchup improves it.
 - The status check never applies a status the target is immune to, and never applies sleep.
 - Hazard damage is credited to the Pokémon that set the hazards, even after it faints.
 - A knockout that depends on the damage roll never counts as a win.
@@ -563,9 +567,10 @@ Also tracked in `docs/research-questions.md`.
    toss-up?
 2. **Are crits ignored, and do toss-ups count for neither side?** Both are proposed above and need
    Zach's confirmation.
-3. **How are the two 1v1 metrics used?** It is settled that they stay separate. Confirm
-   [which metric each part uses](#which-1v1-metric-each-part-uses), whether the **Win Bar** weights them
-   equally, and that a free-turn matchup both sides win is a toss-up.
+3. **How are the two 1v1 metrics used?** It is settled that they stay separate, and
+   [which metric most parts use](#which-1v1-metric-each-part-uses). Should the **Win Bar** use both
+   instead of only the free-turn metric? Confirm the two Tera rows there, and that a free-turn matchup
+   both sides win is a toss-up.
 4. **Settled: real Sets or visible information?** Live uses revealed information plus likely **Sets**.
    After the **Match** uses real **Sets**, with decisions judged on what the **Coach** could have known.
    See [When each part runs](#when-each-part-runs-and-which-sets-it-uses). Still open: which likely **Set**
