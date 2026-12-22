@@ -64,6 +64,13 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). A later experiment; the first version uses worst-case rolls and assumes every move hits.
 - **Status:** open (planned for after the first version)
 
+### Value each Pokémon brings to a Match
+
+- **Question:** How should a Pokémon's value be counted beyond KOs and damage? Open: whether full paralysis turns count or are only logged as luck, whether turning a loss into a toss-up is a flip, and who gets credit when hazard damage sets up another Pokémon's KO.
+- **Settled so far:** track value per Pokémon: 1v1s flipped by paralysis and how often full paralysis happens, hazard damage credited to whoever set the hazards, and the damage a burn cuts.
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
+- **Status:** open
+
 ### Player skill from battle decisions
 
 - **Question:** Can a **Coach's** skill be scored from how they play? Open: how to weight bad switch-ins by matchups (a formula is proposed), which other bad habits count and how much, how many **Battles** are needed, how to separate skill from **Roster** strength, luck and the opponent's choices, and who sees the score.

@@ -196,6 +196,33 @@ switches already do.
   choosing better.
 - **The opponent.** Both **Coaches** choose at once, so one turn's change belongs to both choices.
 
+## Value tracking
+
+**Decided:** track how much value each Pokémon brought to a **Match**, including value that KOs and
+damage dealt don't show.
+
+| What the Pokémon did | Value credited to it |
+| --- | --- |
+| Paralyzed a target, for example with Thunder Wave | How many 1v1s flip once the target's speed is cut, and how often full paralysis stops it from moving |
+| Set entry hazards | The damage those hazards go on to deal |
+| Burned a target | The damage the burn cuts from the target's attacks |
+
+**Proposed:**
+
+- **Counting flips:** rerun the target's 1v1s against the other side's remaining Pokémon with and
+  without the status, at the moment it lands. A flip in the target's favour counts against the
+  Pokémon that caused it, for example when the target has Guts.
+- **Two numbers for paralysis:** log flips and full paralysis turns separately. The player chose the
+  flips, but the full paralysis turns are luck.
+- **In the 1v1s themselves:** count the speed cut, but not the chance of full paralysis, because it
+  isn't guaranteed.
+- **Not a skill signal yet:** value describes the Pokémon. It would feed the **Coach's** skill score
+  only if a later check shows that it helps.
+
+**Overlap:** milestone M6 already plans per-Pokémon stats (KOs, damage, switches, reveals), so value
+tracking would extend those. `../battle-analytics/spec.md` covers per-**Coach** metrics and has
+nothing on per-Pokémon value.
+
 ## Link to the recommender
 
 Good **Coaches** may both draft well and win, so a recommender score can look right because it
@@ -226,6 +253,7 @@ own **League's** results. Two limits:
   as Reversal).
 - A Pokémon that can't survive one hit from an opponent gets no setup check against it, but still
   gets one against an opponent whose hit it survives.
+- Hazard damage is credited to the Pokémon that set the hazards, even after it faints.
 - A knockout that depends on the damage roll never counts as a win.
 - Losing health never gives a check more switch-ins remaining.
 - A check worn down by chip damage stops counting as one, and its threat becomes unchecked if
@@ -252,7 +280,7 @@ switching.
 Also tracked in `docs/research-questions.md`.
 
 1. **How do 1v1s handle the special cases?** Confirm the proposed rules for priority moves, items and
-   recovery. Status still needs a rule. Is a stalemate, where neither side can break through, also a
+   recovery. Status needs a rule beyond the proposed one for paralysis. Is a stalemate, where neither side can break through, also a
    toss-up?
 2. **Are crits ignored, and do toss-ups count for neither side?** Both are proposed above and need
    Zach's confirmation.
@@ -275,3 +303,6 @@ Also tracked in `docs/research-questions.md`.
     roll?
 11. **How do soft checks feed into the scores?** Which health levels and boosts are tested, and does a
     soft check count as part of a 1v1 win or stay a separate number?
+12. **How is value counted?** Do full paralysis turns count toward a Pokémon's value, or are they only
+    logged as luck? Does a flip have to end in a win, or is turning a loss into a toss-up enough? When
+    hazard damage sets up another Pokémon's KO, who gets the credit?
