@@ -135,7 +135,7 @@ The draft recommender, **CPU Sparring** and **Win Bar** are a separate, later sp
 - **Battle Server overlay:** a custom format that validates **Teams** against the **Coach's Roster**; a login plugin that admits only roster usernames (ADR 0007); a recording plugin that saves the **Full Log**, input log and **Spectator View** and reports the result to the API.
 - **Battle page:** embedded official client with open-in-new-tab fallback (ADR 0004).
 - **Live Calc:** `@smogon/calc` in the browser, fed by the **Spectator View** and **Roster** data; the site hides it from both participants while the **Battle** is live and shows it to everyone in the replay.
-- **Closed Team Sheets** (default for 6v6 singles): the site never shows a **Coach** an opponent's real **Sets** before the **Match** ends; prep data uses usage-stat **Sets** only. Once the **Match** ends, stats based on real **Sets** are open to everyone in the **League** (Zach, 2026-12-22).
+- **Closed Team Sheets** (default for 6v6 singles): the site never shows a **Coach** an opponent's real **Sets** before the **Match** ends; prep data uses usage-stat **Sets** only. Once the **Match** ends, stats based on real **Sets** and the **Full Log**, with both **Coaches'** complete **Sets**, are open to everyone in the **League** (Zach, 2026-12-22).
 - **Auth:** account creation only through an **Invite Link**; sign-in with Discord.
 
 ## Testing Decisions

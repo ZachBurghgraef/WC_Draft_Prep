@@ -157,7 +157,7 @@ metrics come from the gap between them:
 | **Spectator View** | What an opponent or spectator could see at each turn: revealed moves, HP %, items only once revealed. | Showdown already splits each battle message into private and public lines; the plugin keeps the public stream alongside. |
 
 Both are stored per battle (raw logs in object storage, parsed turns in Postgres) and parsed by
-the Python service.
+the Python service. The full log opens to the whole league once the match ends.
 
 **What this enables**
 
