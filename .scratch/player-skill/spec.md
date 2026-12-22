@@ -46,8 +46,8 @@ it had clicked that move once.
 - **Healthy** means it has enough health left to survive one hit from the Pokémon it is facing in
   that 1v1. It is checked per matchup, not as a fixed health percentage, so the same Pokémon can be
   healthy against one opponent and not another.
-- **Proposed:** the setup click costs a turn, so the 1v1 continues with the boost applied and that
-  one hit already taken.
+- The setup click costs a turn, so the 1v1 continues with the boost applied and that turn's damage
+  already taken.
 
 An example with made-up results, for one Pokémon that has a setup move:
 
@@ -58,6 +58,21 @@ An example with made-up results, for one Pokémon that has a setup move:
 | Opponent C | No | No | Not checked |
 
 It wins one 1v1 as it stands and two with setup.
+
+**Decided, status moves:** give status the same one-click check. If a Pokémon can survive a hit, replay
+the 1v1 as if it had used one status move first, with that turn's damage already taken. This shows when
+a Pokémon could win by paralyzing or burning first. Sleep is left out, because it flips almost
+everything.
+
+**Decided, show both results:** who wins by just attacking, and who wins after one boost or status move.
+
+**Proposed, for the status check:**
+
+- Respect immunities, such as Electric types to paralysis and Fire types to burn, and skip targets that
+  already have a status.
+- Leave out the chance of full paralysis, because only what is guaranteed counts.
+- If the status user moves first, that turn's damage already reflects the status, such as a burned
+  target's weaker physical attack.
 
 **Proposed, fainted Pokémon:** count a fainted Pokémon as losing to every Pokémon the other side has
 left. If its matchups were dropped instead, the opponent would lose the 1v1s they were winning
@@ -418,6 +433,7 @@ own **League's** results. Two limits:
   as Reversal).
 - A Pokémon that can't survive one hit from an opponent gets no setup check against it, but still
   gets one against an opponent whose hit it survives.
+- The status check never applies a status the target is immune to, and never applies sleep.
 - Hazard damage is credited to the Pokémon that set the hazards, even after it faints.
 - A knockout that depends on the damage roll never counts as a win.
 - Losing health never gives a check more switch-ins remaining.
@@ -456,8 +472,9 @@ Also tracked in `docs/research-questions.md`.
    toss-up?
 2. **Are crits ignored, and do toss-ups count for neither side?** Both are proposed above and need
    Zach's confirmation.
-3. **How does the setup result count?** Take the better of the two results, average them, or show
-   both? If both Pokémon have setup moves, does only one get the free click?
+3. **How do the one-click checks count?** Both results are shown, but which one goes into the 1v1
+   score: just attacking, the better of the two, or an average? If both Pokémon have a setup or status
+   move, does only one get the free click?
 4. **Settled: real Sets or visible information?** Live uses revealed information plus likely **Sets**.
    After the **Match** uses real **Sets**, with decisions judged on what the **Coach** could have known.
    See [When each part runs](#when-each-part-runs-and-which-sets-it-uses). Still open: which likely **Set**
