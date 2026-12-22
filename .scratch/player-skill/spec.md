@@ -316,7 +316,7 @@ turn shows potential.
 | How valuable a Pokémon still is, for weighting switch-ins | With a free turn | **Decided** |
 | Score 2 and the **Win Bar** | Both, weighted equally | **Decided** |
 | The turn a survival Tera buys | No free turn | **Proposed**, so that paralyzing a sweeper earns credit when it lands |
-| Tera's immediate effect | Both, weighted equally, same as Score 2 | **Proposed** |
+| Tera's immediate effect | Both, weighted equally, same as Score 2 | **Decided** |
 
 A check for an unchecked threat must survive the switch-in, and then the hit it takes during its free
 turn.
@@ -415,6 +415,8 @@ Tera score = event + later differences
 ```
 
 - **Event:** the immediate effect of the type change. Flipping 1v1s in the **Coach's** favour raises it.
+  It weighs both 1v1 metrics equally, like the **Win Bar**: a flip in only one of them earns half credit,
+  and a flip in both earns full credit.
 - **Later differences:** every later difference the Tera makes, good or bad. That includes a hole it
   opens for a setup sweeper, so a Tera that looks great at first can still score badly.
 - **No fixed cost.** A **Coach** has two **Tera Captains**, but one usually benefits far more and gets the
@@ -644,6 +646,7 @@ own **League's** results. Two limits:
   paralyze an otherwise unchecked sweeper raises it.
 - Clearing the same hazards never earns more with fewer Pokémon left to protect.
 - Defog earns less than Rapid Spin when it also clears the **Coach's** own useful hazards.
+- A Tera that flips a 1v1 on only one of the two metrics earns half the credit of one that flips it on both.
 - A Tera that never makes a difference scores zero, unless it was a survival Tera.
 - Changing a hidden part of a real **Set** never changes the live game state.
 
@@ -672,8 +675,8 @@ Also tracked in `docs/research-questions.md`.
 2. **Are crits ignored, and do toss-ups count for neither side?** Both are proposed above and need
    Zach's confirmation.
 3. **How are the two 1v1 metrics used?** It is settled that they stay separate, that the **Win Bar**
-   weighs both equally, and [which metric most parts use](#which-1v1-metric-each-part-uses). Confirm the
-   two Tera rows there, and that a free-turn matchup both sides win is a toss-up.
+   weighs both equally, and [which metric most parts use](#which-1v1-metric-each-part-uses). So does
+   a Tera's immediate effect. Confirm the row there for the turn a survival Tera buys, and that a free-turn matchup both sides win is a toss-up.
 4. **Settled: real Sets or visible information?** Live uses revealed information plus likely **Sets**.
    After the **Match** uses real **Sets**, with decisions judged on what the **Coach** could have known.
    See [When each part runs](#when-each-part-runs-and-which-sets-it-uses). Still open: which likely **Set**
