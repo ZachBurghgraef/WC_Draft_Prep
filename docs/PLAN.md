@@ -175,9 +175,9 @@ the Python service.
 
 **Live calc panel (spectators only).** While a league battle runs, spectators and casters on
 our site see a live panel: current HP and boosts from the public stream, damage ranges from
-`@smogon/calc` prefilled with sets from the draft rosters. It is never shown to the two players
-while their battle is live: the site checks the viewer isn't a participant, and the panel can
-run on a short delay. Once the battle ends, its replay shows everyone the same live calc and
+`@smogon/calc` using revealed information plus likely sets, never the real ones. It is never
+shown to the two players while their battle is live: the site checks the viewer isn't a
+participant, and the panel can run on a short delay. Once the battle ends, its replay shows everyone the same live calc and
 win bar. Players get the same calc for prep before the match.
 
 **Replays from main Showdown** only carry the spectator view. For those we merge in the team
@@ -252,7 +252,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 - [ ] **M8 CPU sparring v1.** Spar against any coach's roster (default this week's opponent):
   their 6 highest-point Pokémon with Showdown's most common sets, against a max-damage bot that
   never switches.
-- [ ] **M9 Win bar v1** for spectators and replays, from HP and Pokémon remaining.
+- [ ] **M9 Win bar v1** for spectators and replays, from the shared game state (total health and
+  1v1s won, `.scratch/player-skill/spec.md`), using revealed information plus likely sets.
 - [ ] **M10 Knowledge graph explorer.** Browse entities, canned SPARQL ("what resists Fire and
   Ice?"), inferred species weaknesses, moves and learnsets; feeds beginner explainers.
 - [ ] **Later:** a defined synergy metric (design in `.scratch/recommender/spec.md`) and glossary pass, several recommendation styles,
