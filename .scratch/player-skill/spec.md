@@ -501,6 +501,7 @@ Made-up numbers, with 1 point per 1v1 flipped on both metrics:
 | Trapped a target | Turns the trap lasted, and whether the target was losing its 1v1 |
 | | Payoff: boosts the trapper's side gained, damage dealt to the target, and whether it was knocked out |
 | Stalled out a move's PP | Moves run out of PP, credited by looking back through the **Battle** |
+| Used a setup move while the opponent used Protect | Boosts on a Protect: how many times it did this |
 | Healed | Health restored |
 | Knocked out a target | Knockouts |
 
@@ -519,6 +520,10 @@ example, has only 8 uses. When a move runs out, look back through the **Battle**
 Pokémon that stalled it out. Split the credit by how much of the move's PP each one used up: a Pokémon
 that took 6 of the 8 Extreme Speeds gets 75%, and one that took 2 gets 25%.
 
+Boosting on a Protect is worth noting because the Protect gives the other side a free turn to set up. It
+is credited to the Pokémon that boosted. Zach asked for it to be noted, and this plan reads that as
+logged, not scored.
+
 Forced switches are one number per Pokémon. They show **speed control**: which Pokémon make good
 cleaners because they are fast or have priority moves. Knockouts stay a separate number.
 
@@ -535,6 +540,8 @@ baseline applies here too.
 - **Pressure from speed:** beside forced switches, show how many depended on moving first, through
   speed or priority. These are the 1v1s it would not have won if the opponent had moved first. This
   separates speed control from Pokémon that win by bulk.
+- **Boosts on a Protect:** count similar moves too, such as Detect and Baneful Bunker, and show which 1v1s
+  the boost flipped.
 - **Extra PP loss:** PP lost to Pressure or moves such as Spite counts toward the share of the Pokémon
   that caused it.
 - **What the PP stall changed:** show the 1v1s that flip once the move is gone. The 1v1 rule therefore
@@ -575,7 +582,9 @@ up.
 ### Information revealed
 
 **Decided:** log what each **Coach** revealed during a **Match**, but don't score it. Scouting, such as
-using Protect to see which move a Choice-locked Pokémon picked, earns no skill credit.
+using Protect to see which move a Choice-locked Pokémon picked, earns no skill credit. It can be safe and
+skillful, and can tell a couple of **Sets** apart, but it can also give the opponent a free turn for a
+surprise boosting **Set**. So it doesn't clearly show skill either way.
 
 **Proposed:** log each move, item, ability and Tera type with the turn it was first revealed. Take it from
 the **Spectator View**, so it holds only what was really shown. The live game state and "what the
@@ -746,3 +755,4 @@ Also tracked in `docs/research-questions.md`.
     way of picking each type's strongest move right?
 22. **Is the usage-stats source good enough,** or should we ask Smogon for permission to use the **Sets**
     in its analyses? How many OU games does a Pokémon need before we trust its OU **Set**?
+23. **Is boosting while the opponent switches logged too,** the same way as boosting on a Protect?
