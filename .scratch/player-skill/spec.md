@@ -156,6 +156,10 @@ plans (2026-12-22).
 - **After the Match,** it uses the real **Sets** for the skill score and Pokémon stats, but still judges
   each decision on what the **Coach** could have known.
 
+**Decided, who sees the exact stats:** once a **Match** ends, stats based on real **Sets** are open to
+everyone in the **League**, with no limit. Later opponents may learn a **Set** from them, and that is
+accepted.
+
 **Proposed, in more detail:**
 
 | When | Used for | Sets it assumes |
@@ -171,14 +175,14 @@ replay, labelled as using real **Sets**, because they can differ from what spect
 
 ### Conflicts with the other specs
 
-The first two are **decided** and fixed in those specs. The other fixes are **proposed**.
+The fixes marked **decided** are already made in those specs. The others are **proposed**.
 
 | Conflict | Where | Fix |
 | --- | --- | --- |
 | The **Live Calc** has no real **Sets**, but 1v1s need **Sets**. `PLAN.md` said it was filled in with "sets from the draft rosters", and a **Roster** has no **Sets**. | `docs/PLAN.md`, `../league-platform-v1/spec.md` | **Decided:** use revealed information plus likely **Sets** |
 | The **Win Bar** counted Pokémon remaining and this plan counts 1v1s won, so the two could disagree about who is ahead. | `../auxiliary-v1/spec.md` | **Decided:** the **Win Bar** uses this game state |
 | "What the **Coach** could see" is defined as the **Spectator View** plus usage stats. That leaves out the **Coach's** own **Sets**, which they know. | `../battle-analytics/spec.md` | Add the **Coach's** own real **Sets** to that definition |
-| **Sets** are hidden only until that **Match** ends. Numbers based on real **Sets** could show later opponents what a **Coach** runs. | `../league-platform-v1/spec.md` | See open question 17 |
+| **Sets** are hidden only until that **Match** ends. Numbers based on real **Sets** could show later opponents what a **Coach** runs. | `../league-platform-v1/spec.md` | **Decided:** no limit. Exact stats are open to everyone once the **Match** ends |
 | Per-Pokémon stats come in M6 and the **Win Bar** in M9, but the game state both would need is listed under "Later". | `docs/PLAN.md` | Ship simple stats in M6, build the game state with the **Win Bar** in M9, then add the numbers that need 1v1s, then the skill score |
 | `@smogon/calc` is JavaScript, but the **Win Bar** tests and replay parsing are planned in Python. | `docs/testing.md`, ADR 0002 | Write the game state once in TypeScript, and have the Python jobs call it |
 
@@ -537,9 +541,8 @@ Also tracked in `docs/research-questions.md`.
     more? Does turning a loss into a toss-up earn anything?
     Does a later payoff count toward the score, and should any Tera that never pays off cost points?
     Both are proposed.
-17. **Who sees numbers based on real Sets after a Match?** Later opponents could work out a **Set** from
-    them. Proposed: a **Coach** sees their own right away, and everyone else sees the version built from
-    visible information until the **Season** ends. The same question applies to opening the **Full Log**.
+17. **Settled: who sees numbers based on real Sets after a Match?** Everyone in the **League**, as soon as
+    the **Match** ends. Still open: whether the **Full Log** itself, with the complete **Sets**, opens then too.
 18. **How is a survival Tera's turn valued?** Is improvement in the game state the right measure, and
     where is the cut-off? If the action misses or its effect fails by luck, is the turn judged on what
     happened or on what the **Coach** could expect?
