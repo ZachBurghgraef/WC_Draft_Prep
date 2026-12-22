@@ -210,7 +210,9 @@ switches already do.
 | Paralyzed a target, for example with Thunder Wave | 1v1s flipped once the target's speed is cut |
 | | Turns the target lost to full paralysis, shown separately because they are partly luck |
 | Set entry hazards | Damage those hazards go on to deal |
-| Burned a target | Damage the burn cuts from the target's attacks |
+| Burned a target | 1v1s flipped once the target is burned |
+| | Damage the burn deals over time |
+| | Damage the burn cuts from the target's attacks |
 | Switched in for another Pokémon | Damage saved: how much less it took than the Pokémon it replaced would have |
 | | Damage it absorbed on switching in |
 | Won the 1v1 against the Pokémon in front of it | Forced switches: times the opponent had to switch out or sack that Pokémon |
@@ -228,8 +230,9 @@ baseline applies here too.
   when it has Guts.
 - **Forced switches as two numbers:** the opponent switched out, or stayed in and was knocked out.
   Count each face-off once, not once per turn.
-- **In the 1v1s themselves:** count the speed cut, but not the chance of full paralysis, because it
-  isn't guaranteed.
+- **In the 1v1s themselves:** count paralysis's speed cut, but not the chance of full paralysis,
+  because it isn't guaranteed. Count both of a burn's effects, weaker attacks and damage each turn,
+  because they are.
 - **Not part of the skill score:** these numbers describe the Pokémon, not the **Coach's** choices.
 
 **Overlap:** milestone M6 already plans per-Pokémon stats (KOs, damage, switches, reveals), so value
@@ -293,7 +296,7 @@ switching.
 Also tracked in `docs/research-questions.md`.
 
 1. **How do 1v1s handle the special cases?** Confirm the proposed rules for priority moves, items and
-   recovery. Status needs a rule beyond the proposed one for paralysis. Is a stalemate, where neither side can break through, also a
+   recovery. Status needs a rule beyond the proposed ones for paralysis and burns. Is a stalemate, where neither side can break through, also a
    toss-up?
 2. **Are crits ignored, and do toss-ups count for neither side?** Both are proposed above and need
    Zach's confirmation.
@@ -316,7 +319,8 @@ Also tracked in `docs/research-questions.md`.
     roll?
 11. **How do soft checks feed into the scores?** Which health levels and boosts are tested, and does a
     soft check count as part of a 1v1 win or stay a separate number?
-12. **Which contributions are tracked, and how?** What else belongs in the table?
+12. **Which contributions are tracked, and how?** What else belongs in the table? Is poison tracked
+    the same way as burns?
     Does healing include a teammate's, such as Wish, and passive recovery from items? Does a flip
     have to end in a win, or is turning a loss into a toss-up enough? When hazard damage sets up
     another Pokémon's KO, how is that shown? Is a switch forced if the opponent couldn't have known
