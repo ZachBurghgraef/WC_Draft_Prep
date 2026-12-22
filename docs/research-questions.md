@@ -55,7 +55,7 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** Keep Postgres on Neon's free plan, or run it in the same Docker Compose file on the Oracle VM? Neon sleeps after 5 idle minutes, so the first request after a quiet spell waits for it to wake; Postgres on the VM avoids that and the network hop, but backups become ours to run.
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
-- **Status:** open (Neon is the default for now)
+- **Status:** open (not needed for the first deploy: no code uses Postgres yet, 2026-12-22)
 
 ### Reliability of Oracle's free Arm VM
 

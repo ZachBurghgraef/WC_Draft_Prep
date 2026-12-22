@@ -36,8 +36,9 @@ any time. Section 6 needs everything above it.
   can't be changed later, and free Arm capacity is easier to get in quieter regions. A US East
   region keeps the battle server close to most of the league.
 - [ ] 👤 **Upgrade the account to Pay As You Go.** It needs a card, but you're still billed $0
-  inside the Always Free limits. Expect a temporary $100 hold on the card. This stops Oracle reclaiming the VM when it looks idle
-  (under 20% CPU, network and memory over 7 days), which a small league server often will.
+  inside the Always Free limits. Expect a temporary $100 hold on the card. This stops Oracle
+  reclaiming the VM when it looks idle (under 20% CPU, network and memory over 7 days), which a
+  small league server often will.
 - [ ] 👤 Create a **budget alert** (Billing, Budgets) at $1 so any accidental paid resource
   emails you straight away.
 - [ ] 👤 Create the VM: shape `VM.Standard.A1.Flex` (Arm, Always Free eligible), Ubuntu 24.04,
