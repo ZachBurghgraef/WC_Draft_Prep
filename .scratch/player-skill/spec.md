@@ -219,6 +219,8 @@ switches already do.
 | Switched in for another Pokémon | Damage saved: how much less it took than the Pokémon it replaced would have |
 | | Damage it absorbed on switching in |
 | Won the 1v1 against the Pokémon in front of it | Forced switches: times it pressured the opponent, who had to switch out or sack that Pokémon |
+| Trapped a target | Turns the trap lasted, and whether the target was losing its 1v1 |
+| | Payoff: boosts the trapper's side gained, damage dealt to the target, and whether it was knocked out |
 | Healed | Health restored |
 | Knocked out a target | Knockouts |
 
@@ -226,6 +228,11 @@ Every status is logged once for each time it is inflicted, and credited to the P
 it. Sleep doesn't count 1v1s flipped because a sleeping Pokémon does nothing, so it would flip all of
 them. Freeze works the same way. Turns slept from a Pokémon's own Rest are logged separately, so no
 opponent gets credit for them.
+
+Each trap is logged on its own. A trap matters most when the target is losing its 1v1, because that is
+when it would have wanted to switch, and it can give the other side a free turn to set up. Trapping
+abilities such as Shadow Tag are logged apart from moves such as Mean Look, to show which one earned
+the value.
 
 Forced switches are one number per Pokémon. They show **speed control**: which Pokémon make good
 cleaners because they are fast or have priority moves. Knockouts stay a separate number.
@@ -251,6 +258,26 @@ baseline applies here too.
 **Overlap:** milestone M6 already plans per-Pokémon stats (KOs, damage, switches, reveals), so value
 tracking would extend those. Knockouts are in both. `../battle-analytics/spec.md` reports
 good switches per **Coach**; this shows the same numbers per Pokémon.
+
+## Player stats per Match
+
+**Decided:** log these for each **Coach** in every **Match**. They are kept apart from the
+per-Pokémon numbers above, and **none of them count toward the skill score**, because a good amount of
+luck is involved.
+
+| Stat | What it counts |
+| --- | --- |
+| Kills | Every kill in the **Match**, as its own count, separate from each Pokémon's knockouts |
+| Deaths | The **Coach's** own Pokémon that fainted |
+| 1v1s lost | 1v1 matchups the **Coach** lost |
+
+**Proposed:**
+
+- **Kills** include every opposing Pokémon that faints, also from hazards or status, so one
+  **Coach's** kills equal the other's deaths. Kills minus deaths is then the **Differential** already
+  used in the standings.
+- **1v1s lost** goes up each time the **Coach's** active Pokémon faces one it loses to under the 1v1
+  rule above. Counted once per face-off, it equals the opponent's forced switches added up.
 
 ## Link to the recommender
 
@@ -338,4 +365,6 @@ Also tracked in `docs/research-questions.md`.
     Does healing include a teammate's, such as Wish, and passive recovery from items? Does a flip
     have to end in a win, or is turning a loss into a toss-up enough? When hazard damage sets up
     another Pokémon's KO, how is that shown? Is a switch forced if the opponent couldn't have known
-    they were losing the 1v1, or was switching out anyway with a move such as U-turn?
+    they were losing the 1v1, or was switching out anyway with a move such as U-turn? Do moves that
+    trap and deal damage, such as Whirlpool, count as traps?
+13. **How are player stats counted?** Confirm the proposed rules for kills and 1v1s lost.
