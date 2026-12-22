@@ -177,6 +177,11 @@ plans (2026-12-22).
 to everyone in the **League**, with no limit. So is the **Full Log**, with both **Coaches'** complete
 **Sets**. Later opponents can learn a **Set** from them, and that is accepted.
 
+**Decided, the prep sheet stays as it is:** it shows only likely **Sets** from usage stats, not the
+**Sets** an opponent used in earlier **Matches**. Zach's reason is that every **Match** is unique, so a
+**Coach** is less likely to bring the same **Set** again than we were assuming. How often **Sets** repeat
+is logged as an experiment in `docs/research-questions.md`.
+
 **Proposed, in more detail:**
 
 | When | Used for | Sets it assumes |
@@ -613,8 +618,9 @@ Also tracked in `docs/research-questions.md`.
     more? Does turning a loss into a toss-up earn anything? It is settled that later payoff counts, and
     that a Tera that never pays off has no penalty unless it was a wasted survival Tera.
 17. **Settled: who sees numbers based on real Sets after a Match?** Everyone in the **League**, as soon as
-    the **Match** ends, and the **Full Log** opens then too. A follow-up for the prep sheet, which uses only
-    usage-stat **Sets** today: should it also show **Sets** an opponent used in earlier **Matches**?
+    the **Match** ends, and the **Full Log** opens then too. The prep sheet
+    still shows only likely **Sets** from usage stats, not **Sets** used in earlier **Matches**, because
+    every **Match** is unique and a repeat is less likely than we were assuming.
 18. **How is a survival Tera's turn valued?** Is improvement in the game state the right measure, and
     where is the cut-off? If the action misses or its effect fails by luck, is the turn judged on what
     happened or on what the **Coach** could expect?

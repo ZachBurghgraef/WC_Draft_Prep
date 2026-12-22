@@ -106,7 +106,7 @@ The draft recommender, **CPU Sparring** and **Win Bar** are a separate, later sp
 
 ### Prep sheet
 
-55. As a **Coach**, I want a prep sheet for this week's opponent with their **Roster**, likely **Sets** (from usage stats, since team sheets are closed) and speed tiers, so that I can plan the **Match**.
+55. As a **Coach**, I want a prep sheet for this week's opponent with their **Roster**, likely **Sets** (from usage stats, since team sheets are closed, and not from their earlier **Matches**) and speed tiers, so that I can plan the **Match**.
 56. As a **Coach**, I want my real **Sets** hidden from my opponent before and during our **Match**, so that **Closed Team Sheets** are respected.
 57. As a **Coach**, I want damage calcs prefilled from both **Rosters**, so that I don't build each matchup by hand.
 58. As a **Coach**, I want to see which of their Pokémon threaten my **Roster** most, so that I know what to plan around.

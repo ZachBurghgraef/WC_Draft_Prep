@@ -115,6 +115,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** Zach, review of PR 11 (2026-12-21). Decide before M3's format and roster-only team validation.
 - **Status:** open
 
+### How often a Coach reuses a Set
+
+- **Question:** Once there are recorded **Matches**, how often does a **Coach** bring the same **Set** on a Pokémon from one **Match** to the next? Compare that with how often the likely **Set** from usage stats is right. The prep sheet leaves out **Sets** used in earlier **Matches** because Zach expects repeats to be less likely than we were assuming, so a high reuse rate would be a reason to revisit that.
+- **Source:** `.scratch/player-skill/spec.md` (Zach's decision on the prep sheet, 2026-12-22)
+- **Status:** open (needs recorded **Matches**)
+
 ## Closed
 
 ### Recommender graph storage
