@@ -345,6 +345,8 @@ it counts the move from the start.
     plan, to cover a **Team's** weaknesses.
   - **Staying in on a clearly lost matchup.** Draft is very aggressive, and sacking a Pokémon is
     sometimes the play.
+- **Rejected: credit for keeping a sweeper healthy,** or for protecting a win condition. Which Pokémon
+  is the sweeper is subjective, and the definition becomes circular once its checks start dropping.
 
 **Suggested:**
 
