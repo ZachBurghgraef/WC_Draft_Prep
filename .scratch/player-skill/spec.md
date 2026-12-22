@@ -237,7 +237,8 @@ the value.
 
 PP stalling can stop a sweep by taking away the sweeper's options. Dragonite's Extreme Speed, for
 example, has only 8 uses. When a move runs out, look back through the **Battle** and credit the
-Pokémon that stalled it out.
+Pokémon that stalled it out. Split the credit by how much of the move's PP each one used up: a Pokémon
+that took 6 of the 8 Extreme Speeds gets 75%, and one that took 2 gets 25%.
 
 Forced switches are one number per Pokémon. They show **speed control**: which Pokémon make good
 cleaners because they are fast or have priority moves. Knockouts stay a separate number.
@@ -255,8 +256,8 @@ baseline applies here too.
 - **Pressure from speed:** beside forced switches, show how many depended on moving first, through
   speed or priority. These are the 1v1s it would not have won if the opponent had moved first. This
   separates speed control from Pokémon that win by bulk.
-- **Splitting PP credit:** share it by how much of the move's PP each Pokémon used up while facing it,
-  including the extra PP lost to Pressure or moves such as Spite.
+- **Extra PP loss:** PP lost to Pressure or moves such as Spite counts toward the share of the Pokémon
+  that caused it.
 - **What the PP stall changed:** show the 1v1s that flip once the move is gone. The 1v1 rule therefore
   leaves out moves with no PP left.
 - **Where PP comes from:** the battle log doesn't state it (checked on Showdown 0.11.11). It shows
@@ -381,5 +382,6 @@ Also tracked in `docs/research-questions.md`.
     they were losing the 1v1, or was switching out anyway with a move such as U-turn? Do moves that
     trap and deal damage, such as Whirlpool, count as traps?
 13. **How are 1v1s lost counted?** Confirm the proposed rule.
-14. **How is PP stalling credited?** Confirm the proposed split and the 1v1s flipped. Does a move that
+14. **How is PP stalling credited?** The split is decided. Confirm that Pressure and Spite count
+    toward it, and that 1v1s flipped are shown. Does a move that
     ran out only because its user kept clicking it count as stalled?
