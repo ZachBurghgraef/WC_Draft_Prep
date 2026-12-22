@@ -51,6 +51,21 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/battle-analytics/spec.md` (Zach, 2026-12-20). Per-**Coach** metrics are the focus; league-wide is low priority.
 - **Status:** open
 
+### Game-state score: total health and 1v1s won
+
+- **Question:** How should a **Battle's** state be scored from each side's total health and the 1v1s its remaining Pokémon win? Open: what counts as winning a 1v1, which hit the healthy check uses, how the setup result counts, real **Sets** or visible information, how the two scores combine, and whether the **Win Bar** (HP and Pokémon remaining in v1) should use the same score.
+- **Settled so far:** total health, not Pokémon left, is the general benchmark. A healthy Pokémon with a setup move is also checked as if it had clicked that move once; healthy means it survives one hit from the Pokémon it faces in that 1v1.
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
+- **Status:** open
+
+### Player skill from battle decisions
+
+- **Question:** Can a **Coach's** skill be scored from how they play? Open: which bad habits count and how much, how many **Battles** are needed, how to separate skill from **Roster** strength, luck and the opponent's choices, and who sees the score.
+- **Settled so far:** all signals are combined, and bad habits reduce the score significantly. Early Tera and staying in on a lost matchup are not bad habits in themselves.
+- **Relates to:** "Player skill in the recommender" above. This is a possible skill measure for our own **League**; whether the recommender uses it is still open.
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
+- **Status:** open
+
 ### Neon or Postgres on the VM
 
 - **Question:** Keep Postgres on Neon's free plan, or run it in the same Docker Compose file on the Oracle VM? Neon sleeps after 5 idle minutes, so the first request after a quiet spell waits for it to wake; Postgres on the VM avoids that and the network hop, but backups become ours to run.

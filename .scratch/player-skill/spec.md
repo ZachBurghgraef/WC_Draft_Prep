@@ -1,0 +1,163 @@
+Status: draft (direction from Zach, voice calls to 2026-12-22; open questions below are not settled)
+
+# Player skill: a score from how a Coach plays
+
+A plan, not a build ticket. Three labels keep its sources apart:
+
+- **Decided**: Zach said it.
+- **Suggested**: raised by the voice assistant on the call. Zach hasn't confirmed it.
+- **Proposed**: added while writing this plan, to make an idea concrete. Zach hasn't confirmed it.
+
+> **Standing question: player skill in the recommender.** This plan is one possible way to measure
+> **Coach** skill. It doesn't settle whether or how the recommender and its back-test should use it.
+> See [Link to the recommender](#link-to-the-recommender).
+
+## Problem Statement
+
+Wins alone are a poor measure of a **Coach's** skill: a **Season** has few **Matches**, and a strong
+**Roster** or good luck can win them. We want to judge skill from the choices made during
+**Battles**.
+
+## Solution
+
+1. Give the state of a **Battle** a rough score at every turn, like a chess engine rating a board.
+2. Use that score, along with bad habits seen across **Battles**, to score each **Coach's** play.
+
+## Game state
+
+**Decided:** keep it a rough approximation in layman's terms for now. It has two scores.
+
+### Score 1: total health
+
+**Decided:** add up the health left across each **Team**. This is the general benchmark, used
+instead of the number of Pokémon left.
+
+**Proposed:** measure health as % of max HP, so a full **Team** of 6 is 600. Raw HP would make a
+Blissey count for far more than a Weavile.
+
+### Score 2: 1v1s won
+
+**Decided:** count how many individual 1v1s each remaining Pokémon wins against the other side's
+remaining Pokémon. A dominant Pokémon that is still alive counts in its **Coach's** favour.
+
+**Decided, setup moves:** if a Pokémon is healthy and has a setup move, also check its 1v1s as if
+it had clicked that move once.
+
+- **Healthy** means it has enough health left to survive one hit from the Pokémon it is facing in
+  that 1v1. It is checked per matchup, not as a fixed health percentage, so the same Pokémon can be
+  healthy against one opponent and not another.
+- **Proposed:** the setup click costs a turn, so the 1v1 continues with the boost applied and that
+  one hit already taken.
+
+An example with made-up results, for one Pokémon that has a setup move:
+
+| Facing | Survives one hit? | Wins as it stands? | Wins after one setup click? |
+| --- | --- | --- | --- |
+| Opponent A | Yes | Yes | Yes |
+| Opponent B | Yes | No | Yes |
+| Opponent C | No | No | Not checked |
+
+It wins one 1v1 as it stands and two with setup.
+
+**Proposed, fainted Pokémon:** count a fainted Pokémon as losing to every Pokémon the other side has
+left. If its matchups were dropped instead, the opponent would lose the 1v1s they were winning
+against it, and letting a weak Pokémon faint could raise your own score.
+
+### Difference from the Win Bar
+
+The **Win Bar** v1 in `../auxiliary-v1/spec.md` (milestone M9) uses HP remaining and Pokémon
+remaining. This plan keeps HP, drops the Pokémon count and adds 1v1s. The **Win Bar** spec is
+unchanged until Zach decides whether both should share one score.
+
+## Skill score
+
+**Decided:**
+
+- Judge skill from how a **Coach** plays during **Battles**, with all the signals combined as
+  factors.
+- Bad habits common among lower-skilled players are a possible first step, and should reduce the
+  score significantly.
+- **Not bad habits in themselves:**
+  - **Early Tera.** Only the **Tera Captains** can Terastallize, and using it early is often the
+    plan, to cover a **Team's** weaknesses.
+  - **Staying in on a clearly lost matchup.** Draft is very aggressive, and sacking a Pokémon is
+    sometimes the play.
+
+**Suggested:**
+
+- Judge each choice by whether it improved the game-state score.
+- Judge a sack by the sequence that follows, not by the turn it happens.
+- Count habits over many **Battles**, rather than punishing single blunders.
+- Treat attacking into an obvious immunity or resist as a bad habit. **Proposed** limit: count it
+  only when the resisting or immune Pokémon was already in when the **Coach** chose the move. If it
+  switched in that turn, the opponent made a good read.
+
+### Things that could mislead it
+
+- **Roster strength.** A dominant Pokémon left alive may show a good **Draft**, not good play.
+  Looking at how the game state changes, as suggested above, helps but may not remove this.
+- **Luck.** Critical hits, misses and damage rolls move the game state without either **Coach**
+  choosing better.
+- **The opponent.** Both **Coaches** choose at once, so one turn's change belongs to both choices.
+
+## Link to the recommender
+
+Good **Coaches** may both draft well and win, so a recommender score can look right because it
+tracks the **Coach**, not the **Roster**. A skill score from play could help separate the two in our
+own **League's** results. Two limits:
+
+- It needs recorded **Battles**. Public Showdown replays carry only the **Spectator View**, so any
+  score from them would be rougher.
+- If the skill score still partly measures **Roster** strength, correcting for it would hide the
+  effect the back-test is looking for.
+
+## Order of work
+
+**Proposed.** It needs recorded **Battles** (M3) and replay parsing (M6).
+
+1. Settle open questions 1 to 4, then build the game state as one function: **Battle** state in, two
+   scores per side out.
+2. Run it on recorded **Battles** and check with Zach whether the swings match what he sees.
+3. Count one or two habits per **Coach** and check that flagged turns really were mistakes.
+4. Only then combine the signals into a skill score.
+
+## Testing Decisions
+
+**Proposed,** at the game-state function:
+
+- Two identical sides score the same.
+- Losing HP or a Pokémon never improves a side's position in simple cases (no low-HP effects such
+  as Reversal).
+- A Pokémon that can't survive one hit from an opponent gets no setup check against it, but still
+  gets one against an opponent whose hit it survives.
+- Early Tera or a sack alone never lowers the skill score.
+
+## Out of Scope
+
+- Building any of this now.
+- A trained win-probability model, or simulating other choices. Both are later work in
+  `docs/PLAN.md`.
+- Drafting skill. This covers play in **Battles** only.
+
+## Open Questions
+
+Also tracked in `docs/research-questions.md`.
+
+1. **What counts as winning a 1v1?** Proposed start: both Pokémon use their strongest move every
+   turn, the faster one goes first, and the last one standing wins. Status, recovery, priority,
+   hazards and stalemates need a rule.
+2. **Which hit does the healthy check use?** The opponent's strongest move or its likeliest one, and
+   the lowest, average or highest damage roll?
+3. **How does the setup result count?** Take the better of the two results, average them, or show
+   both? If both Pokémon have setup moves, does only one get the free click?
+4. **Real Sets or visible information?** 1v1s can use the real **Sets** or only what the **Coach**
+   could see. Good switches are already computed both ways (`../battle-analytics/spec.md`). Proposed:
+   do the same, and judge skill on the visible version. Anything spectators see live must not
+   reveal hidden **Sets**.
+5. **How do the two game-state scores combine?** Fixed weights, weights that change as Pokémon
+   faint, or two separate numbers?
+6. **Should the Win Bar use this game state** in place of HP and Pokémon remaining?
+7. **Which bad habits count,** how much does each cost, and how many **Battles** are enough to
+   trust the result?
+8. **How are Roster strength, luck and the opponent's choices separated from skill?**
+9. **Who sees a Coach's skill score:** only them, **Admins**, or the whole **League**?

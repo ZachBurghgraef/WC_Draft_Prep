@@ -13,6 +13,7 @@ This is the overview. The detail lives in the files the repo's Matt Pocock skill
 | `.scratch/recommender/spec.md` | Recommender scoring design: synergy metrics, the graph they read, back-testing. Draft with open questions. |
 | `.scratch/league-platform-v1/map.md` + `issues/` | Every product question asked so far and its answer. |
 | `.scratch/battle-analytics/spec.md` | Per-coach battle metrics, starting with good switches. Draft. |
+| `.scratch/player-skill/spec.md` | Scoring a **Battle's** state and a coach's skill from how they play. Draft with open questions. |
 | `docs/research-questions.md` | Project-wide log of open experiments and research questions. |
 | `docs/pr-review.md` | How pull requests are reviewed out loud, and the evidence each one must state. |
 | `docs/agents/` | Config for the skills (local-markdown issues, default triage labels, one domain). |
@@ -255,7 +256,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 - [ ] **M10 Knowledge graph explorer.** Browse entities, canned SPARQL ("what resists Fire and
   Ice?"), inferred species weaknesses, moves and learnsets; feeds beginner explainers.
 - [ ] **Later:** a defined synergy metric (design in `.scratch/recommender/spec.md`) and glossary pass, several recommendation styles,
-  team building from 8 or 9 picks, a model-driven battler, a trained win model, bluff scoring,
+  team building from 8 or 9 picks, a model-driven battler, a trained win model, a player skill score
+  (design in `.scratch/player-skill/spec.md`), bluff scoring,
   counterfactual sims, team-vs-team strength, async drafting.
 
 ## Deployment
