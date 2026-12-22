@@ -198,26 +198,28 @@ switches already do.
 
 ## Value tracking
 
-**Decided:** track how much value each Pokémon brought to a **Match**, including value that KOs and
-damage dealt don't show.
+**Decided:**
 
-| What the Pokémon did | Value credited to it |
+- Track and show what each Pokémon contributed to a **Match**, including things that KOs and damage
+  dealt don't show.
+- **There is no value score.** Value stays an abstract idea. Each contribution is shown as its own
+  number, and they are never combined.
+
+| What the Pokémon did | Numbers shown |
 | --- | --- |
-| Paralyzed a target, for example with Thunder Wave | How many 1v1s flip once the target's speed is cut, and how often full paralysis stops it from moving |
-| Set entry hazards | The damage those hazards go on to deal |
-| Burned a target | The damage the burn cuts from the target's attacks |
+| Paralyzed a target, for example with Thunder Wave | 1v1s flipped once the target's speed is cut |
+| | Turns the target lost to full paralysis, shown separately because they are partly luck |
+| Set entry hazards | Damage those hazards go on to deal |
+| Burned a target | Damage the burn cuts from the target's attacks |
 
 **Proposed:**
 
 - **Counting flips:** rerun the target's 1v1s against the other side's remaining Pokémon with and
-  without the status, at the moment it lands. A flip in the target's favour counts against the
-  Pokémon that caused it, for example when the target has Guts.
-- **Two numbers for paralysis:** log flips and full paralysis turns separately. The player chose the
-  flips, but the full paralysis turns are luck.
+  without the status, at the moment it lands. Also show flips in the target's favour, for example
+  when it has Guts.
 - **In the 1v1s themselves:** count the speed cut, but not the chance of full paralysis, because it
   isn't guaranteed.
-- **Not a skill signal yet:** value describes the Pokémon. It would feed the **Coach's** skill score
-  only if a later check shows that it helps.
+- **Not part of the skill score:** these numbers describe the Pokémon, not the **Coach's** choices.
 
 **Overlap:** milestone M6 already plans per-Pokémon stats (KOs, damage, switches, reveals), so value
 tracking would extend those. `../battle-analytics/spec.md` covers per-**Coach** metrics and has
@@ -303,6 +305,6 @@ Also tracked in `docs/research-questions.md`.
     roll?
 11. **How do soft checks feed into the scores?** Which health levels and boosts are tested, and does a
     soft check count as part of a 1v1 win or stay a separate number?
-12. **How is value counted?** Do full paralysis turns count toward a Pokémon's value, or are they only
-    logged as luck? Does a flip have to end in a win, or is turning a loss into a toss-up enough? When
-    hazard damage sets up another Pokémon's KO, who gets the credit?
+12. **Which contributions are tracked, and how?** What else belongs beside paralysis, hazards and burns?
+    Does a flip have to end in a win, or is turning a loss into a toss-up enough? When hazard damage
+    sets up another Pokémon's KO, how is that shown?

@@ -64,10 +64,10 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). A later experiment; the first version uses worst-case rolls and assumes every move hits.
 - **Status:** open (planned for after the first version)
 
-### Value each Pokémon brings to a Match
+### What each Pokémon contributes to a Match
 
-- **Question:** How should a Pokémon's value be counted beyond KOs and damage? Open: whether full paralysis turns count or are only logged as luck, whether turning a loss into a toss-up is a flip, and who gets credit when hazard damage sets up another Pokémon's KO.
-- **Settled so far:** track value per Pokémon: 1v1s flipped by paralysis and how often full paralysis happens, hazard damage credited to whoever set the hazards, and the damage a burn cuts.
+- **Question:** Which contributions beyond KOs and damage should be tracked for each Pokémon, and how? Open: what belongs beside paralysis, hazards and burns, whether turning a loss into a toss-up is a flip, and how to show hazard damage that sets up another Pokémon's KO.
+- **Settled so far:** no value score. Show each contribution as its own number: 1v1s flipped by paralysis, turns lost to full paralysis, hazard damage credited to whoever set the hazards, and the damage a burn cuts.
 - **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
 - **Status:** open
 
