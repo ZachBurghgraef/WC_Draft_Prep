@@ -66,6 +66,22 @@ against it, and letting a weak Pokémon faint could raise your own score.
 **Decided, winning a 1v1:** a Pokémon wins if it knocks the other out first, using current health,
 speed and each side's strongest move.
 
+**Decided, damage rolls:** use the worst case for each side, not the average roll. A knockout counts
+only if it is guaranteed: a hit with a 10% chance not to knock out in one is not a one-hit knockout.
+
+**Proposed, applying the worst case:**
+
+- Judge each Pokémon with its own lowest rolls against the opponent's highest rolls. It wins the 1v1
+  only if it still wins that way. In a speed tie, assume it moves second.
+- If neither Pokémon wins that way, the 1v1 is a **toss-up** and counts as a win for neither.
+- The healthy check, the priority rule and switch-ins remaining follow the same rule. For example, a
+  Pokémon is healthy only if it survives the opponent's highest roll.
+
+**Proposed, how it is computed:** `@smogon/calc` gives the damage, covering stats, items, abilities,
+weather and Tera. A small step on top plays the 1v1 out turn by turn: who moves first, who heals and
+who drops first. It is not a full Showdown simulation, which would be more exact but slower to rerun
+for every matchup on every turn.
+
 **Proposed, priority moves:** move order goes by priority first, then speed. Each side uses its
 strongest move, except that it uses a priority move when either:
 
@@ -205,6 +221,7 @@ own **League's** results. Two limits:
   as Reversal).
 - A Pokémon that can't survive one hit from an opponent gets no setup check against it, but still
   gets one against an opponent whose hit it survives.
+- A knockout that depends on the damage roll never counts as a win.
 - Losing health never gives a check more switch-ins remaining.
 - A check worn down by chip damage stops counting as one, and its threat becomes unchecked if
   nothing else can answer it.
@@ -223,9 +240,11 @@ own **League's** results. Two limits:
 Also tracked in `docs/research-questions.md`.
 
 1. **How do 1v1s handle the special cases?** Confirm the proposed rules for priority moves, items and
-   recovery. Status and stalemates, where neither side can break through, still need a rule.
-2. **Which hit does the healthy check use?** The opponent's strongest move or its likeliest one, and
-   the lowest, average or highest damage roll?
+   recovery. Status still needs a rule. Is a stalemate, where neither side can break through, also a
+   toss-up?
+2. **Are crits and misses ignored?** Suggested on the call: leave crits out, because otherwise almost
+   nothing is guaranteed. Moves that can miss are undecided. Zach should also confirm the proposed
+   worst-case and toss-up rules.
 3. **How does the setup result count?** Take the better of the two results, average them, or show
    both? If both Pokémon have setup moves, does only one get the free click?
 4. **Real Sets or visible information?** 1v1s can use the real **Sets** or only what the **Coach**
@@ -241,5 +260,7 @@ Also tracked in `docs/research-questions.md`.
 9. **Who sees a Coach's skill score:** only them, **Admins**, or the whole **League**?
 10. **How are bad switch-ins weighted?** Is the proposed formula right, and how big is `k`? Should
     staying in count as one of the options, and how are pivot moves such as U-turn handled?
+    Which damage roll is used for the Pokémon that stayed out, given that the one sent in took a real
+    roll?
 11. **How do soft checks feed into the scores?** Which health levels and boosts are tested, and does a
     soft check count as part of a 1v1 win or stay a separate number?
