@@ -241,8 +241,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 - [ ] **M4 Scheduling and results.** Round-robin schedule, availability entry and time matching,
   weekly deadline, match window, postponements, forfeits, no-show alerts, league-wide match
   times, catch-up week, automatic results from the battle server, standings, free-agent trades.
-- [ ] **M5 Prep sheet.** Pick an opponent, see their roster, likely sets from usage stats,
-  threats, speed comparison, calcs prefilled from both rosters via `@smogon/calc`.
+- [ ] **M5 Prep sheet.** Pick an opponent, see their roster, threats,
+  speed comparison (no likely or earlier sets), calcs prefilled from both rosters via `@smogon/calc`.
 - [ ] **M6 Spectating and replays.** Live spectator view with the live calc hidden from the
   players, replay viewer with live calc afterwards, per-Pokémon battle stats (KOs, damage,
   switches, reveals), import of main Showdown replays as a secondary source.

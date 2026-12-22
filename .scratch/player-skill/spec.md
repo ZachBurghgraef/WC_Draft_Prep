@@ -177,10 +177,17 @@ plans (2026-12-22).
 to everyone in the **League**, with no limit. So is the **Full Log**, with both **Coaches'** complete
 **Sets**. Later opponents can learn a **Set** from them, and that is accepted.
 
-**Decided, the prep sheet stays as it is:** it shows only likely **Sets** from usage stats, not the
-**Sets** an opponent used in earlier **Matches**. Zach's reason is that every **Match** is unique, so a
-**Coach** is less likely to bring the same **Set** again than we were assuming. How often **Sets** repeat
-is logged as an experiment in `docs/research-questions.md`.
+**Decided, the prep sheet shows no Sets:** neither likely **Sets** from usage stats nor the **Sets** an
+opponent used in earlier **Matches**. Zach's reason for leaving out earlier **Sets** is that every
+**Match** is unique, so a repeat is less likely than we were assuming. The opponent's **Roster** and
+speed tiers stay.
+
+This is read as covering the prep sheet only. The live game state, the **Win Bar**, the **Live Calc** and
+**CPU Sparring** keep using likely **Sets** unless Zach says otherwise.
+
+**Proposed:** without a **Set**, the speed tiers show each Pokémon's possible speed range, from slowest
+to fastest. What the prep sheet's damage calcs and threat list assume is open question 20. The `/prep`
+placeholder page and the planned M5 test still mention likely **Sets**, and change when M5 is built.
 
 **Proposed, in more detail:**
 
@@ -619,8 +626,7 @@ Also tracked in `docs/research-questions.md`.
     that a Tera that never pays off has no penalty unless it was a wasted survival Tera.
 17. **Settled: who sees numbers based on real Sets after a Match?** Everyone in the **League**, as soon as
     the **Match** ends, and the **Full Log** opens then too. The prep sheet
-    still shows only likely **Sets** from usage stats, not **Sets** used in earlier **Matches**, because
-    every **Match** is unique and a repeat is less likely than we were assuming.
+    shows no **Sets** at all, likely or real.
 18. **How is a survival Tera's turn valued?** Is improvement in the game state the right measure, and
     where is the cut-off? If the action misses or its effect fails by luck, is the turn judged on what
     happened or on what the **Coach** could expect?
@@ -628,3 +634,6 @@ Also tracked in `docs/research-questions.md`.
     unchecked weigh against a 1v1 gained? Does a 1v1 the event flipped keep its credit if the two Pokémon
     never meet? Proposed: yes, because the choice was good when it was made. Does never using Tera cost
     anything? Proposed: no.
+20. **What do the prep sheet's damage calcs and threat list assume** about an opponent's Pokémon, now
+    that it shows no likely **Sets**? Proposed: the calc fills in the Pokémon and leaves its **Set** for
+    the **Coach** to enter, and the threat list uses types, base stats and the moves it can learn.
