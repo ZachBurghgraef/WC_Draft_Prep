@@ -347,6 +347,7 @@ it counts the move from the start.
     sometimes the play.
 - **Rejected: credit for keeping a sweeper healthy,** or for protecting a win condition. Which Pokémon
   is the sweeper is subjective, and the definition becomes circular once its checks start dropping.
+- **Rejected: credit for scouting.** What each **Coach** reveals is [logged instead](#information-revealed).
 
 **Suggested:**
 
@@ -570,6 +571,16 @@ deaths, and kills minus deaths is the **Differential** already used in the stand
 **Proposed:** 1v1s lost goes up each time the **Coach's** active Pokémon faces one it loses to
 under the 1v1 rule above. Counted once per face-off, it equals the opponent's forced switches added
 up.
+
+### Information revealed
+
+**Decided:** log what each **Coach** revealed during a **Match**, but don't score it. Scouting, such as
+using Protect to see which move a Choice-locked Pokémon picked, earns no skill credit.
+
+**Proposed:** log each move, item, ability and Tera type with the turn it was first revealed. Take it from
+the **Spectator View**, so it holds only what was really shown. The live game state and "what the
+**Coach** could have known" both need this record, so build it once and share it. M6 already plans to
+count reveals, and can use it too.
 
 ## Tera summary per Match
 
