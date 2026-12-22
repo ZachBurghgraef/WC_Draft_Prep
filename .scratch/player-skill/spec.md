@@ -441,7 +441,7 @@ Tera score = event + later differences
   to checked. This replaces the later difference for that turn.
 - Tune the point sizes, the cut-off and the penalty later on recorded **Battles**.
 
-Made-up numbers, with 1 point per 1v1:
+Made-up numbers, with 1 point per 1v1 flipped on both metrics:
 
 | Tera | Event | Later | Score |
 | --- | --- | --- | --- |
@@ -675,8 +675,9 @@ Also tracked in `docs/research-questions.md`.
 2. **Are crits ignored, and do toss-ups count for neither side?** Both are proposed above and need
    Zach's confirmation.
 3. **How are the two 1v1 metrics used?** It is settled that they stay separate, that the **Win Bar**
-   weighs both equally, and [which metric most parts use](#which-1v1-metric-each-part-uses). So does
-   a Tera's immediate effect. Confirm the row there for the turn a survival Tera buys, and that a free-turn matchup both sides win is a toss-up.
+   and a Tera's immediate effect weigh both equally, and
+   [which metric most parts use](#which-1v1-metric-each-part-uses). Confirm the row there for the turn a
+   survival Tera buys, and that a free-turn matchup both sides win is a toss-up.
 4. **Settled: real Sets or visible information?** Live uses revealed information plus likely **Sets**.
    After the **Match** uses real **Sets**, with decisions judged on what the **Coach** could have known.
    See [When each part runs](#when-each-part-runs-and-which-sets-it-uses). Still open: which likely **Set**
