@@ -53,8 +53,8 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ### Game-state score: total health and 1v1s won
 
-- **Question:** How should a **Battle's** state be scored from each side's total health and the 1v1s its remaining Pokémon win? Open: what counts as winning a 1v1, which hit the healthy check uses, how the setup result counts, real **Sets** or visible information, how the two scores combine, and whether the **Win Bar** (HP and Pokémon remaining in v1) should use the same score.
-- **Settled so far:** total health, not Pokémon left, is the general benchmark. A healthy Pokémon with a setup move is also checked as if it had clicked that move once; healthy means it survives one hit from the Pokémon it faces in that 1v1.
+- **Question:** How should a **Battle's** state be scored from each side's total health and the 1v1s its remaining Pokémon win? Open: what counts as winning a 1v1 (a definition is proposed, including items and recovery), how soft checks feed into the scores, which hit the healthy check uses, how the setup result counts, real **Sets** or visible information, how the two scores combine, and whether the **Win Bar** (HP and Pokémon remaining in v1) should use the same score.
+- **Settled so far:** total health, not Pokémon left, is the general benchmark. A healthy Pokémon with a setup move is also checked as if it had clicked that move once; healthy means it survives one hit from the Pokémon it faces in that 1v1. Scores are recalculated every turn from current health. Soft checks have two proxies: switch-ins remaining (current health divided by damage taken switching in), and how often the 1v1 is still won at a few health levels or against a boosted threat.
 - **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
 - **Status:** open
 

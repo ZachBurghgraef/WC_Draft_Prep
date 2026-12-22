@@ -63,6 +63,38 @@ It wins one 1v1 as it stands and two with setup.
 left. If its matchups were dropped instead, the opponent would lose the 1v1s they were winning
 against it, and letting a weak Pokémon faint could raise your own score.
 
+**Proposed, winning a 1v1:** a Pokémon wins if it knocks the other out before being knocked out,
+counting speed, current health and the best damaging moves on both sides. Zach hasn't confirmed this
+definition yet.
+
+**Proposed, items and recovery** (Zach asked how to handle them; the answer came from the voice
+assistant):
+
+- Items that raise, reduce or recover damage are part of the damage calculation.
+- A Pokémon with a recovery move heals when that restores more than the opponent's hit takes away.
+  If the opponent can never break through, the healing Pokémon wins the 1v1.
+
+### Soft checks
+
+A check is a Pokémon that can come in on a threat and beat it. A soft check can do that only a
+limited number of times, or only while it is healthy enough.
+
+**Decided:** measure how soft a check is with two proxies.
+
+1. **Switch-ins remaining:** current health divided by the damage taken switching in. A Pokémon that
+   can take only one hit is a soft check. For example, one at 70% that takes 40% each time has
+   70 ÷ 40 = 1.75, so it survives one switch-in but not a second.
+2. **How often it still wins:** rerun the 1v1 at a few health levels, or with the threat boosted, and
+   count the wins.
+
+### Recalculated every turn
+
+**Decided:** recalculate the scores every turn from current health. Chip damage and hazards then wear
+a check down until the threat counts as unchecked.
+
+**Proposed:** a threat is unchecked when no Pokémon left on the other side can switch in, take the hit
+and still win the 1v1.
+
 ### Difference from the Win Bar
 
 The **Win Bar** v1 in `../auxiliary-v1/spec.md` (milestone M9) uses HP remaining and Pokémon
@@ -150,7 +182,7 @@ own **League's** results. Two limits:
 
 **Proposed.** It needs recorded **Battles** (M3) and replay parsing (M6).
 
-1. Settle open questions 1 to 4, then build the game state as one function: **Battle** state in, two
+1. Settle open questions 1 to 4 and 11, then build the game state as one function: **Battle** state in, two
    scores per side out.
 2. Run it on recorded **Battles** and check with Zach whether the swings match what he sees.
 3. Measure bad switch-ins per **Coach** and check that flagged switches really were mistakes.
@@ -165,6 +197,9 @@ own **League's** results. Two limits:
   as Reversal).
 - A Pokémon that can't survive one hit from an opponent gets no setup check against it, but still
   gets one against an opponent whose hit it survives.
+- Losing health never gives a check more switch-ins remaining.
+- A check worn down by chip damage stops counting as one, and its threat becomes unchecked if
+  nothing else can answer it.
 - For the same health lost, a Pokémon with fewer good matchups never costs more to switch in.
 - Early Tera or a sack alone never lowers the skill score.
 
@@ -179,9 +214,9 @@ own **League's** results. Two limits:
 
 Also tracked in `docs/research-questions.md`.
 
-1. **What counts as winning a 1v1?** Proposed start: both Pokémon use their strongest move every
-   turn, the faster one goes first, and the last one standing wins. Status, recovery, priority,
-   hazards and stalemates need a rule.
+1. **What counts as winning a 1v1?** Confirm the proposed definition and the rule for items and
+   recovery above. Status, priority and stalemates, where neither side can break through, still need
+   a rule.
 2. **Which hit does the healthy check use?** The opponent's strongest move or its likeliest one, and
    the lowest, average or highest damage roll?
 3. **How does the setup result count?** Take the better of the two results, average them, or show
@@ -199,3 +234,5 @@ Also tracked in `docs/research-questions.md`.
 9. **Who sees a Coach's skill score:** only them, **Admins**, or the whole **League**?
 10. **How are bad switch-ins weighted?** Is the proposed formula right, and how big is `k`? Should
     staying in count as one of the options, and how are pivot moves such as U-turn handled?
+11. **How do soft checks feed into the scores?** Which health levels and boosts are tested, and does a
+    soft check count as part of a 1v1 win or stay a separate number?
