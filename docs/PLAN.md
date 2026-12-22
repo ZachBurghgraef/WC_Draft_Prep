@@ -243,8 +243,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   times, catch-up week, automatic results from the battle server, standings, free-agent trades.
 - [ ] **M5 Prep sheet.** Pick an opponent, see their roster, threats,
   speed comparison (no likely or earlier sets), calcs prefilled from both rosters via `@smogon/calc`,
-  and a separate strong sets tab that finds pins (outcomes a certain set forces) for both rosters,
-  never from the opponent's real sets.
+  and a separate strong sets tab that finds pins (knockouts a certain set forces) and
+  STAB coverage for both rosters, never from the opponent's real sets.
 - [ ] **M6 Spectating and replays.** Live spectator view with the live calc hidden from the
   players, replay viewer with live calc afterwards, per-Pokémon battle stats (KOs, damage,
   switches, reveals), import of main Showdown replays as a secondary source.

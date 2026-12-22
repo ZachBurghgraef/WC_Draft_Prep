@@ -224,6 +224,9 @@ replay, labelled as using real **Sets**, because they can differ from what spect
 
 ### Pins
 
+**Decided, Pins are offensive only.** A wall the other Pokémon can never break is not a **Pin**: that is
+almost never really true, and it is much harder to define than a good offensive **Set**.
+
 **Decided:** Zach's example is a Choice Band Hoopa-Unbound using Knock Off on a Galarian Slowking, which
 can't survive it.
 
@@ -252,6 +255,27 @@ Both moves are legal for Hoopa-Unbound in Gen 9.
 - Show what breaks each **Pin**: the target's item (or having none), Tera, ability, or a boost. Tera counts
   only if that Pokémon is a **Tera Captain**.
 - If a **Pin** depends on the target holding an item, say so, as with Knock Off above.
+
+### STAB coverage
+
+**Decided:** the strong **Sets** tab also looks at how well each Pokémon's STAB types cover the other
+team. A Pokémon whose STAB types hit everything there for neutral or better is scary in general. Zach's
+example is Hoopa-Unbound.
+
+Checked on 2026-12-22 against the Gen 9 type chart in `@pkmn/dex`, before abilities: of 558 fully evolved
+Pokémon, counting forms, 48 resist or are immune to both of Hoopa-Unbound's STAB types (Psychic and
+Dark). They are nearly all of the Dark types, plus Steel/Fairy types such as Tinkaton. Against a
+**Roster** with none of those, it hits everything for at least neutral.
+
+**Proposed:**
+
+- Show coverage next to the **Pins**, not as a **Pin**, because it is a general threat and not a forced
+  outcome.
+- For each Pokémon, take the better of its STAB types against each opposing Pokémon. Count how many it
+  hits for neutral or better and how many for super effective, name the ones that resist both, and flag
+  a Pokémon that nothing resists.
+- Include abilities that grant an immunity or resistance, such as Levitate. If only some of a Pokémon's
+  abilities do, say which.
 
 ### Conflicts with the other specs
 
@@ -689,8 +713,9 @@ Also tracked in `docs/research-questions.md`.
     that it shows no likely **Sets**? Proposed: the calc fills in the Pokémon and leaves its **Set** for
     the **Coach** to enter or pick from the strong **Sets** tab, and the threat list uses types, base
     stats and the moves it can learn.
-21. **What counts as a Pin?** It is settled that the strong **Sets** tab exists to find them. Do they go
-    beyond one-hit knockouts, for example trapping, or always moving first and knocking out in two hits?
-    How rare or easy to break can one be before it is left off?
+21. **What counts as a Pin?** It is settled that the strong **Sets** tab exists to find them, and that they
+    are offensive only, so walls don't count. Do they go beyond one-hit knockouts, for example always
+    moving first and knocking out in two hits? How rare or easy to break can one be before it is left
+    off? For [STAB coverage](#stab-coverage), should moves outside STAB count too?
 22. **Is the usage-stats source good enough,** or should we ask Smogon for permission to use the **Sets**
     in its analyses? How many OU games does a Pokémon need before we trust its OU **Set**?
