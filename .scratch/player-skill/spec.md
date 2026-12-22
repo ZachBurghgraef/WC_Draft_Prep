@@ -218,18 +218,23 @@ turn shows potential.
 | Forced switches, trapped targets and 1v1s lost | No free turn | **Decided** |
 | Unchecked threats | With a free turn | **Decided** |
 | How valuable a Pokémon still is, for weighting switch-ins | With a free turn | **Decided** |
-| Score 2 and the **Win Bar** | With a free turn | **Decided**, with a change proposed below |
+| Score 2 and the **Win Bar** | Both, weighted equally | **Decided** |
 | The turn a survival Tera buys | No free turn | **Proposed**, so that paralyzing a sweeper earns credit when it lands |
-| Tera's immediate effect | Same as Score 2 | **Proposed** |
+| Tera's immediate effect | Both, weighted equally, same as Score 2 | **Proposed** |
 
 A check for an unchecked threat must survive the switch-in, and then the hit it takes during its free
 turn.
 
-**Proposed change: use both metrics for the Win Bar, weighted equally.** On the free-turn metric alone,
+**Decided: the Win Bar uses both metrics, weighted equally.** A matchup won only with a free turn counts
+as half a win, and it becomes a full win once the status or boost lands. On the free-turn metric alone,
 landing a Thunder Wave or a Swords Dance often wouldn't move the bar, because the win was already
-counted. It would also show a toss-up whenever one side wins outright and the other only wins if it gets
-a free turn. With both, a matchup won only with a free turn counts half, and it becomes a full win once
-the move lands.
+counted.
+
+**Live, a move counts only if spectators could expect it.** This follows from the live and
+after-**Match** split. A status or setup move counts toward the free-turn metric only once it has been
+revealed, or if it is part of the likely **Set**. If Clefable has Thunder Wave but it is neither, the
+live bar shows no half win until the move is used. The after-**Match** version uses the real **Set**, so
+it counts the move from the start.
 
 ## Skill score
 
@@ -523,7 +528,10 @@ own **League's** results. Two limits:
 - A Pokémon that wins only after one boost or status move loses with no free turn and wins with one.
 - A Pokémon that can't survive a hit gets the same result on both metrics.
 - Landing a status is credited with the 1v1s it flips, even if it already won them with a free turn.
-- If the **Win Bar** uses both 1v1 metrics, landing a status or boost that wins a matchup improves it.
+- A matchup won only with a free turn counts as half a win in the **Win Bar**, and as a full win once the
+  status or boost lands.
+- Live, a status or setup move that is neither revealed nor in the likely **Set** never changes the
+  **Win Bar**.
 - The status check never applies a status the target is immune to, and never applies sleep.
 - Hazard damage is credited to the Pokémon that set the hazards, even after it faints.
 - A knockout that depends on the damage roll never counts as a win.
@@ -567,10 +575,9 @@ Also tracked in `docs/research-questions.md`.
    toss-up?
 2. **Are crits ignored, and do toss-ups count for neither side?** Both are proposed above and need
    Zach's confirmation.
-3. **How are the two 1v1 metrics used?** It is settled that they stay separate, and
-   [which metric most parts use](#which-1v1-metric-each-part-uses). Should the **Win Bar** use both
-   instead of only the free-turn metric? Confirm the two Tera rows there, and that a free-turn matchup
-   both sides win is a toss-up.
+3. **How are the two 1v1 metrics used?** It is settled that they stay separate, that the **Win Bar**
+   weighs both equally, and [which metric most parts use](#which-1v1-metric-each-part-uses). Confirm the
+   two Tera rows there, and that a free-turn matchup both sides win is a toss-up.
 4. **Settled: real Sets or visible information?** Live uses revealed information plus likely **Sets**.
    After the **Match** uses real **Sets**, with decisions judged on what the **Coach** could have known.
    See [When each part runs](#when-each-part-runs-and-which-sets-it-uses). Still open: which likely **Set**
