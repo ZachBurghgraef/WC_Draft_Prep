@@ -69,6 +69,11 @@ speed and each side's strongest move.
 **Decided, damage rolls:** use the worst case for each side, not the average roll. A knockout counts
 only if it is guaranteed: a hit with a 10% chance not to knock out in one is not a one-hit knockout.
 
+**Decided, accuracy:** assume every move hits, until there is a stochastic version (see
+[Later experiment](#later-experiment-stochastic-1v1s)).
+
+**Proposed, crits:** ignore them too, because otherwise almost nothing is guaranteed.
+
 **Proposed, applying the worst case:**
 
 - Judge each Pokémon with its own lowest rolls against the opponent's highest rolls. It wins the 1v1
@@ -228,6 +233,13 @@ own **League's** results. Two limits:
 - For the same health lost, a Pokémon with fewer good matchups never costs more to switch in.
 - Early Tera or a sack alone never lowers the skill score.
 
+## Later experiment: stochastic 1v1s
+
+Replace the worst-case rule with probabilities: hit chance, crits and damage rolls each get their real
+odds, so a 1v1 gives a chance to win instead of win, lose or toss-up. Zach raised building something
+stochastic later; this outline is **proposed**. Compare it with the worst-case version before
+switching.
+
 ## Out of Scope
 
 - Building any of this now.
@@ -242,9 +254,8 @@ Also tracked in `docs/research-questions.md`.
 1. **How do 1v1s handle the special cases?** Confirm the proposed rules for priority moves, items and
    recovery. Status still needs a rule. Is a stalemate, where neither side can break through, also a
    toss-up?
-2. **Are crits and misses ignored?** Suggested on the call: leave crits out, because otherwise almost
-   nothing is guaranteed. Moves that can miss are undecided. Zach should also confirm the proposed
-   worst-case and toss-up rules.
+2. **Are crits ignored, and do toss-ups count for neither side?** Both are proposed above and need
+   Zach's confirmation.
 3. **How does the setup result count?** Take the better of the two results, average them, or show
    both? If both Pokémon have setup moves, does only one get the free click?
 4. **Real Sets or visible information?** 1v1s can use the real **Sets** or only what the **Coach**

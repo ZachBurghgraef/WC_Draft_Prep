@@ -53,10 +53,16 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ### Game-state score: total health and 1v1s won
 
-- **Question:** How should a **Battle's** state be scored from each side's total health and the 1v1s its remaining Pokémon win? Open: how 1v1s handle priority, items, recovery and toss-ups (rules are proposed), status and stalemates (no rule yet), whether crits and misses are ignored, how soft checks feed into the scores, how the setup result counts, real **Sets** or visible information, how the two scores combine, and whether the **Win Bar** (HP and Pokémon remaining in v1) should use the same score.
-- **Settled so far:** total health, not Pokémon left, is the general benchmark. A Pokémon wins a 1v1 if it knocks the other out first, using current health, speed and each side's strongest move. Damage rolls are worst case, not average, so a knockout counts only if it is guaranteed. A healthy Pokémon with a setup move is also checked as if it had clicked that move once; healthy means it survives one hit from the Pokémon it faces in that 1v1. Scores are recalculated every turn from current health. Soft checks have two proxies: switch-ins remaining (current health divided by damage taken switching in), and how often the 1v1 is still won at a few health levels or against a boosted threat.
+- **Question:** How should a **Battle's** state be scored from each side's total health and the 1v1s its remaining Pokémon win? Open: how 1v1s handle priority, items, recovery and toss-ups (rules are proposed), status and stalemates (no rule yet), whether crits are ignored, how soft checks feed into the scores, how the setup result counts, real **Sets** or visible information, how the two scores combine, and whether the **Win Bar** (HP and Pokémon remaining in v1) should use the same score.
+- **Settled so far:** total health, not Pokémon left, is the general benchmark. A Pokémon wins a 1v1 if it knocks the other out first, using current health, speed and each side's strongest move. Damage rolls are worst case, not average, so a knockout counts only if it is guaranteed. Every move is assumed to hit until there is a stochastic version. A healthy Pokémon with a setup move is also checked as if it had clicked that move once; healthy means it survives one hit from the Pokémon it faces in that 1v1. Scores are recalculated every turn from current health. Soft checks have two proxies: switch-ins remaining (current health divided by damage taken switching in), and how often the 1v1 is still won at a few health levels or against a boosted threat.
 - **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
 - **Status:** open
+
+### Stochastic 1v1s
+
+- **Question:** Does scoring 1v1s with real odds (hit chance, crits and damage rolls as probabilities) describe a **Battle's** state better than the worst-case rule, enough to be worth the extra computing?
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). A later experiment; the first version uses worst-case rolls and assumes every move hits.
+- **Status:** open (planned for after the first version)
 
 ### Player skill from battle decisions
 
