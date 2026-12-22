@@ -23,8 +23,10 @@ added here as Zach makes them. Each point is one of:
 
 ### Facts or a plan
 
-**Proposed, asked on the call 2026-12-22:** the page shows facts about the matchup and leaves the plan to
-the **Coach**.
+**Decided (Zach, 2026-12-22):** the facts of the matchup get their own tab. See
+[Matchup facts tab](#matchup-facts-tab).
+
+**Proposed, not answered yet:** the interface as a whole shows facts and leaves the plan to the **Coach**.
 
 ### What a Coach sees first
 
@@ -37,8 +39,16 @@ Sheets**).
 
 ### Look and feel
 
-**Decided:** the reference is the dark, dense, keyboard-friendly prep workspace of pokemondraftlab.com.
-Style only, no copying.
+**Decided:** the look follows the dark, dense, keyboard-friendly prep workspace of pokemondraftlab.com.
+
+### Draft Lab as the model
+
+**Decided (Zach, 2026-12-22):** Draft Lab is also the model for what the interface looks at and what it
+introduces to players, because Zach thinks its design philosophy is great. This goes further than the
+earlier "style only". Its code, text and artwork are still not copied.
+
+**Decided, one change from it:** Draft Lab puts a lot of matchup information in one place. Some of that
+moves to the matchup facts tab.
 
 ## What the interface holds
 
@@ -52,6 +62,17 @@ Style only, no copying.
 - Which of the opponent's Pokémon threaten the **Coach's Roster** most.
 - No **Sets**: neither likely ones, nor ones the opponent used in earlier **Matches**. Zach's reason for
   leaving out earlier ones is that every **Match** is unique, so a repeat is less likely than assumed.
+
+### Matchup facts tab
+
+**Decided (Zach, 2026-12-22):** a new tab holds the facts of the matchup, taking some of the information that
+Draft Lab puts in its main view.
+
+**Open:**
+
+- Which information moves to the tab, and which stays in the main view?
+- Is this the same tab as the strong **Sets** tab below, or a separate one? **Pins** and STAB coverage are
+  also facts of the matchup.
 
 ### Strong Sets tab
 
@@ -71,7 +92,7 @@ checked, belong to `.scratch/player-skill/spec.md` in
 Places where the points above pull against each other. All **open**.
 
 1. **Dense or welcoming?** The style reference is dense, and half the audience is new to Pokémon. Does
-   everyone get the same page?
+   everyone get the same page? Moving facts to their own tab helps, but doesn't settle it.
 2. **Is a threat ranking a fact?** Story 58 asks for the Pokémon that threaten a **Roster** most. Ranking
    them is a judgment, so if the page only shows facts, what is the ranking based on, and does the page
    show why?

@@ -160,5 +160,5 @@ The draft recommender, **CPU Sparring** and **Win Bar** are a separate, later sp
 
 ## Further Notes
 
-- Design reference: the dark, dense prep workspace of pokemondraftlab.com (style only; no copying).
+- Design reference: the dark, dense prep workspace of pokemondraftlab.com. For matchup prep it is also the model for what to show (`../matchup-prep/spec.md`). No copying.
 - Deploys of the **Battle Server** must happen only between **Battles**.
