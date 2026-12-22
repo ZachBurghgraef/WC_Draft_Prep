@@ -163,7 +163,7 @@ unchanged until Zach decides whether both should share one score.
   more damage but has worse matchups is close to a sack for the good of the **Team**, if not exactly
   one, so it should cost little.
 - Of the four blunders discussed, this is the only one with a clear signal. Wasted status moves,
-  ignoring hazards and misjudged speed are set aside.
+  ignoring hazards and misjudged speed are set aside. Removing hazards still earns credit, as below.
 
 **Proposed formula** (Zach described the idea, not the exact maths):
 
@@ -188,9 +188,38 @@ in with the one that left. This one compares it with the others that could have 
 share the same damage calcs, and count only turns where the opponent used a damaging move, as good
 switches already do.
 
+### Good play: hazard removal
+
+**Decided:** removing entry hazards with Defog or Rapid Spin raises the skill score. Leaving hazards
+up is still not penalised.
+
+**Proposed:**
+
+- Size the credit by the hazard damage it saves the **Coach's** remaining Pokémon. As a simple
+  estimate, count one more switch-in for each of them, allowing for typing, items and abilities.
+  Clearing late, with little left to protect, then earns little.
+- Defog clears hazards from both sides, so subtract the damage the **Coach's** own hazards would have
+  done to the opponent's remaining Pokémon, estimated the same way. Rapid Spin clears only the user's
+  side, so nothing is subtracted.
+- Treat the other removal moves the same way. Mortal Spin clears only the user's side. Tidy Up clears
+  both, so the subtraction applies.
+
+### Good play: Tera that flips matchups
+
+**Decided:** using Tera to flip a 1v1 matchup raises the skill score.
+
+**Proposed:**
+
+- On the turn a **Tera Captain** Terastallizes, compare its 1v1s just before and just after, using the
+  1v1 rules above, against the active opponent and the opponent's other remaining Pokémon.
+- Credit each loss or toss-up that becomes a win, and subtract each win that becomes a loss.
+- A Tera that flips nothing earns no credit. The total never goes below zero, because early Tera is
+  not a bad habit and is often used to cover a weakness.
+
 ### Things that could mislead it
 
-- **Roster strength.** A dominant Pokémon left alive may show a good **Draft**, not good play.
+- **Roster strength.** A dominant Pokémon left alive may show a good **Draft**, not good play. A
+  **Coach** also needs a Pokémon that can remove hazards to earn that credit.
   Looking at how the game state changes, as suggested above, helps but may not remove this.
 - **Luck.** Critical hits, misses and damage rolls move the game state without either **Coach**
   choosing better.
@@ -330,6 +359,9 @@ own **League's** results. Two limits:
   nothing else can answer it.
 - For the same health lost, a Pokémon with fewer good matchups never costs more to switch in.
 - Early Tera or a sack alone never lowers the skill score.
+- Clearing the same hazards never earns more with fewer Pokémon left to protect.
+- Defog earns less than Rapid Spin when it also clears the **Coach's** own useful hazards.
+- A Tera that flips no 1v1s earns no credit.
 
 ## Later experiment: stochastic 1v1s
 
@@ -364,7 +396,7 @@ Also tracked in `docs/research-questions.md`.
 5. **How do the two game-state scores combine?** Fixed weights, weights that change as Pokémon
    faint, or two separate numbers?
 6. **Should the Win Bar use this game state** in place of HP and Pokémon remaining?
-7. **Which bad habits count after bad switch-ins,** how much does each cost, and how many
+7. **Which other habits count, good or bad,** how much is each worth, and how many
    **Battles** are enough to trust the result?
 8. **How are Roster strength, luck and the opponent's choices separated from skill?**
 9. **Who sees a Coach's skill score:** only them, **Admins**, or the whole **League**?
@@ -385,3 +417,8 @@ Also tracked in `docs/research-questions.md`.
 14. **How is PP stalling credited?** The split is decided. Confirm that Pressure and Spite count
     toward it, and that 1v1s flipped are shown. Does a move that
     ran out only because its user kept clicking it count as stalled?
+15. **How is hazard removal sized?** Is one more switch-in per remaining Pokémon a fair estimate? How
+    do Toxic Spikes and Sticky Web count, since they do no direct damage? Does it matter that Defog
+    also clears the target side's screens?
+16. **How is a Tera flip counted?** Is each flip worth the same, or does the active matchup count for
+    more? Does turning a loss into a toss-up earn anything?
