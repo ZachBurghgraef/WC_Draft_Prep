@@ -1,8 +1,9 @@
-Status: draft (Zach liked topics 1 to 7; 8 to 12 are new, for Zach to check)
+Status: draft (Zach liked topics 1 to 12; 13 to 20 are new, for Zach to check)
 
-# Learn: battling fundamentals
+# Learn: battle strategy
 
-The first scenarios for the Learn section (`../site-structure/spec.md`), one for each topic (Zach, 2026-12-23).
+One of the two groups of lessons in the Learn section (`../site-structure/spec.md`); the other is `items.md`.
+Each topic gets one scenario (Zach, 2026-12-23).
 Zach chose the first four topics, said the double switching scenario is the right level, and asked for the other
 ideas to be written up too. Gen 9 6v6 singles, level 100.
 
@@ -173,3 +174,122 @@ Your fastest Pokémon is a **Choice Scarf Garchomp**. What should you plan for?
   rain last 8 turns instead of 5.
 
 **Lesson:** look for Pokémon that only make sense together. They show you the plan, and often the items.
+
+## Weather
+
+Weather changes damage for everyone on the field, so it matters even if your team wasn't built around it
+(Zach, 2026-12-23). It lasts 5 turns, or 8 if the setter holds the matching rock.
+
+| Weather | Stronger | Weaker | Also |
+| --- | --- | --- | --- |
+| **Sun** | Fire moves do 1.5 times damage | Water moves do half | Solar Beam needs no charge turn. Hurricane and Thunder drop to 50% accuracy |
+| **Rain** | Water moves do 1.5 times damage | Fire moves do half | Hurricane and Thunder can't miss. Solar Beam has half power |
+| **Sand** | Rock types get 1.5 times Special Defense | Solar Beam has half power | Everyone but Rock, Ground and Steel types loses 1/16 of their health each turn |
+| **Snow** | Ice types get 1.5 times Defense | Solar Beam has half power | Blizzard can't miss, and Aurora Veil works. Snow does no damage |
+
+Moonlight, Synthesis and Morning Sun heal two thirds in sun, but only a quarter in the other three.
+
+## 13. Sun
+
+Your opponent's **Torkoal** set the sun, then left. Your **Clefable** is facing their **Corviknight**, which is
+at half health. You have Moonblast, Flamethrower and Moonlight. What do you do?
+
+- **Moonblast.** No. It gets Clefable's STAB, but Corviknight's Steel type resists it.
+- **Moonlight.** Not now. It heals two thirds in sun, but you'd be passing up a knockout.
+- **Flamethrower.** Yes. It normally does 35 to 42% to a Corviknight with full HP EVs. In sun it does 53 to 63%,
+  which is enough.
+
+**Lesson:** the sun is yours too. Check your Fire moves before you wait for it to end.
+
+## 14. Rain
+
+Your opponent's **Pelipper** made it rain. Your **Zapdos** is facing their **Great Tusk**. What do you do?
+
+- **Thunderbolt.** No. Great Tusk is part Ground, so it's immune.
+- **Heat Wave.** No. Rain cuts Fire damage in half, so it only does about 20 to 25%.
+- **Hurricane.** Yes. It knocks out Great Tusk, and in rain it can't miss. Normally it's only 70% accurate.
+
+**Lesson:** weather changes accuracy as well as damage. Rain turns your riskiest move into your safest.
+
+## 15. Sand
+
+Your opponent's **Tyranitar** is healthy and its sand is up. Your last Pokémon just fainted, so you get a free
+switch. Who do you send in?
+
+- **Rotom-Wash.** Not the best. Hydro Pump would normally do 76 to 91% to a Tyranitar with full HP EVs. Sand
+  raises its Special Defense, so it only does 51 to 61%.
+- **Dragonite.** No. It's weak to Rock, and sand damage breaks Multiscale after one turn.
+- **Great Tusk.** Yes. Ground types take no sand damage, and Close Combat is physical, so sand doesn't weaken it.
+  It's four times effective and knocks Tyranitar out.
+
+**Lesson:** in sand, hit Rock types with physical moves and prefer Pokémon that sand doesn't hurt.
+
+## 16. Snow
+
+Your opponent's **Ninetales-Alola** set snow, then left. Your **Iron Valiant** is facing their **Kyurem**, an
+attacker with no extra bulk, at 75% health. Your Iron Valiant is mostly a special attacker. Both of its moves
+are super effective. Which do you use?
+
+- **Close Combat.** No. It's normally your stronger move here, at 91 to 107%. Snow raises Kyurem's Defense, so it
+  only does 60 to 72%.
+- **Moonblast.** Yes. It's special, so snow doesn't affect it. It does 82 to 97%, which is enough.
+
+**Lesson:** in snow, hit Ice types with special moves. It's the reverse of sand.
+
+## Terrain
+
+Terrain only affects **grounded** Pokémon. Flying types, Pokémon with Levitate and Air Balloon holders are not
+grounded. It lasts 5 turns, or 8 if the setter holds Terrain Extender.
+
+| Terrain | Stronger | Weaker | Also |
+| --- | --- | --- | --- |
+| **Electric** | Electric moves from grounded users do 1.3 times damage | | Grounded Pokémon can't fall asleep |
+| **Grassy** | Grass moves from grounded users do 1.3 times damage | Earthquake and Bulldoze do half to grounded targets | Grounded Pokémon heal 1/16 each turn |
+| **Psychic** | Psychic moves from grounded users do 1.3 times damage | | Priority moves can't hit grounded opponents |
+| **Misty** | | Dragon moves do half to grounded targets | Grounded Pokémon can't get a status condition or be confused |
+
+## 17. Electric Terrain
+
+Your opponent's **Pincurchin** set Electric Terrain, then left. Their **Corviknight** is in at full health, and you
+get a free switch. Who can knock it out in one hit?
+
+- **Zapdos.** No. It's a Flying type, so it isn't grounded and gets no boost. Thunderbolt does 83 to 98%.
+- **Rotom-Wash.** No. Levitate means it isn't grounded either. Thunderbolt does 73 to 86%.
+- **Iron Hands.** Yes. It's grounded, so Wild Charge goes from 82 to 97% up to 107 to 126%.
+
+**Lesson:** being an Electric type isn't enough. The attacker has to be on the ground.
+
+## 18. Grassy Terrain
+
+Your opponent's **Rillaboom** set Grassy Terrain, then left. Your **Great Tusk** is facing a **Heatran** at full
+health. What do you do?
+
+- **Earthquake.** No. It normally knocks out Heatran easily, but the terrain halves it. A Heatran with full HP EVs
+  survives at 82 to 97%.
+- **Headlong Rush.** Yes. It's also a Ground move, but the terrain only weakens Earthquake, Bulldoze and Magnitude.
+
+**Lesson:** Grassy Terrain weakens certain moves, not the whole Ground type. A second Ground move gets around it.
+
+## 19. Psychic Terrain
+
+Your opponent's **Indeedee** set Psychic Terrain, then left. Your healthy **Dragonite** has Multiscale and is
+facing a faster **Iron Valiant** at 20%. What do you do?
+
+- **Extreme Speed.** No. It would normally win on the spot, but the terrain blocks priority moves against
+  grounded Pokémon.
+- **Dragon Claw.** No. Iron Valiant is part Fairy, so it's immune.
+- **Earthquake.** Yes. Iron Valiant moves first, but Moonblast only does about half through Multiscale. You survive
+  and knock it out.
+
+**Lesson:** Psychic Terrain takes away your safety net. Before relying on priority, check the terrain.
+
+## 20. Misty Terrain
+
+This is the status scenario again, with one change. Your **Rotom-Wash** is facing a **Garchomp** that relies on
+physical attacks, and their **Weezing-Galar** has set Misty Terrain. What do you do?
+
+- **Will-O-Wisp.** Not this time. Garchomp is grounded, so the terrain protects it from burns.
+- **Stay in because Dragon Claw is halved.** No. That only protects grounded targets, and Rotom-Wash has Levitate.
+- **Hydro Pump.** Yes. It does 40 to 47%, and the terrain doesn't affect it.
+
+**Lesson:** the right move changes with the field. Misty Terrain protects their Pokémon from your status too.

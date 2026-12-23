@@ -101,9 +101,10 @@ or two clicks, and always see the part of the league that is theirs.
 - **Proposed:** a scenario shows one situation, asks for one choice, and explains why each choice works
   or doesn't. It takes a minute or two. For example: your Heatran is facing Great Tusk; stay in, or
   switch to Corviknight? (Ground does four times damage to Heatran and none to Corviknight.)
-- **Decided:** start with battling fundamentals: switching defensively, double switching, offensive coverage
-  and speed tiers, then hazards, sacrificing, set-up moves, win conditions, priority, Terastallizing,
-  status and reading their team. All twelve scenarios are in `../learn/fundamentals.md`.
+- **Decided:** lessons come in two groups. **Battle strategy** covers battling fundamentals (switching, coverage,
+  speed tiers and so on), then the four weathers and four terrains, including what they do for a team that
+  isn't built around them. **Item uses** explains why certain items are better at certain things. The drafts
+  are in `../learn/battle-strategy.md` and `../learn/items.md`.
 - **Decided:** each topic gets one scenario, not a set of them.
 - **Proposed:** scenarios can be taken in any order with nothing locked, each marked with who it suits (new to
   Pokémon, or new to drafting). Later topics include drafting to a budget and preparing for an opponent.
