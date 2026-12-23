@@ -107,12 +107,16 @@ graduated marks at three levels:
 - **252**: maximum Speed EVs.
 - **252+**: maximum Speed EVs with a Speed-raising nature.
 
-**Decided (Zach, 2026-12-22):** a fourth tick, in a different color, shows the speed with a Choice Scarf or a +1
-Speed boost. Both multiply Speed by 1.5, so one tick covers both.
+**Decided (Zach, 2026-12-22):** the same three levels are also marked with a Choice Scarf or a +1 Speed boost, in
+a different color: 0, 252 and 252+. Both multiply Speed by 1.5, so one set of marks covers both.
+
+**Decided (Zach, 2026-12-22):** in the app, hovering draws a vertical line down the chart, so a **Coach** can
+compare a speed against every other Pokémon.
 
 **Proposed:** 0 and 252 use a neutral nature, every level uses 31 IVs, and both **Rosters** share one chart,
-sorted by 252+. The fourth tick is 1.5 times the 252+ speed, joined to the bar by a faint dotted line
-because the speeds between them aren't part of the normal range.
+sorted by 252+. The Scarf
+marks form a second bar just under the normal one, because the two ranges overlap for slow Pokémon. The
+hover line snaps to a mark and names its Pokémon, level and speed. On a phone, a tap does the same.
 
 **Open:** where the chart goes.
 
