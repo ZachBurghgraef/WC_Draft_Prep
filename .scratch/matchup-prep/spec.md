@@ -66,6 +66,16 @@ moves to the matchup facts tab. **Open:** what else he would change.
 - No **Sets**: neither likely ones, nor ones the opponent used in earlier **Matches**. Zach's reason for
   leaving out earlier ones is that every **Match** is unique, so a repeat is less likely than assumed.
 
+### Main view
+
+**Decided (Zach, 2026-12-22):** the support move grid from Draft Lab stays on the first screen, as Draft Lab
+has it. For both **Rosters** side by side, it shows which Pokémon can learn each support move, grouped
+by job: hazards and removal, status, pivoting, setup, stopping setup, screens, trapping, healing and
+speed control.
+
+**Open:** whether the main view and the prep sheet above are the same screen, and whether to keep the
+grid's doubles-only moves, since we play singles.
+
 ### Matchup facts tab
 
 **Decided (Zach, 2026-12-22):** a new tab holds the facts of the matchup, taking some of the information that
