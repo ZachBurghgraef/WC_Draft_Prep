@@ -79,6 +79,8 @@ full. Each shows how every Pokémon takes each attacking type, with the **Roster
 **Decided (Zach, 2026-12-22):** base stats for both **Rosters** are on the first screen and on the matchup facts
 tab.
 
+**Decided (Zach, 2026-12-22):** [speed tiers](#speed-tiers) are on both as well.
+
 **Open:** whether the main view and the prep sheet above are the same screen, and whether to keep the
 grid's doubles-only moves, since we play singles.
 
@@ -87,8 +89,8 @@ grid's doubles-only moves, since we play singles.
 **Decided (Zach, 2026-12-22):** a new tab holds the facts of the matchup, taking some of the information that
 Draft Lab puts in its main view.
 
-**Decided (Zach, 2026-12-22), on the tab so far:** both type charts and base stats. Both also stay on the
-main view, so a fact can be in two places.
+**Decided (Zach, 2026-12-22), on the tab so far:** both type charts, base stats and [speed tiers](#speed-tiers).
+All three are on the main view too, so a fact can be in two places.
 
 **Open:**
 
@@ -114,12 +116,12 @@ the marks cover it too.
 **Decided (Zach, 2026-12-22):** in the app, hovering draws a vertical line down the chart, so a **Coach** can
 compare a speed against every other Pokémon.
 
+**Decided (Zach, 2026-12-22):** the chart is on both the main view and the matchup facts tab.
+
 **Proposed:** 0 and 252 use a neutral nature, every level uses 31 IVs, and both **Rosters** share one chart,
 sorted by 252+. The +1 marks form a second bar just under the normal one, because the two ranges overlap
 for slow Pokémon. The hover line snaps to a mark and names its Pokémon, level and speed. On a phone, a
 tap does the same.
-
-**Open:** where the chart goes.
 
 ### Strong Sets tab
 
