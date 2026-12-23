@@ -194,8 +194,8 @@ around. The boost only affects the chart, and assigning a speed then finds the E
 **Decided (Zach, 2026-12-22):** mimic Draft Lab's approach. As seen on its site that day, it works like this:
 
 - The calc has its own tab, with both **Rosters** down the sides in base Speed order.
-- The **Coach** picks one Pokémon from each side and gives each a **Set**: their own, a saved one, or a published
-  one from a menu.
+- The **Coach** picks one Pokémon from each side and gives each a **Set**: their own or a saved one. Draft Lab also
+  has a menu of published **Sets**, which we leave out (see below).
 - Selecting a move shows its damage against every Pokémon on the other **Roster** at once, not only the one
   picked. "Best" shows the strongest of the four entered moves against each instead.
 - A switch sets what the targets are assumed to run: maximum bulk, no bulk, enough Speed to beat the
@@ -216,8 +216,15 @@ builder's **Set** again.
 **Decided (Zach, 2026-12-23):** the calc locks for both players while their **Battle** is on. The rest of the prep
 stays open.
 
-**Open:** where the menu of published **Sets** comes from. PR 16 found that the **Sets** in Smogon's analyses are
-copyrighted and need permission, so the first version may have to do without them.
+**Decided (Zach, 2026-12-23):** no Smogon **Sets**, now or later, so the calc has no menu of published **Sets**.
+
+**Decided (Zach, 2026-12-23):** the calc has buttons that give a Pokémon max bulk or max attack in one tap.
+
+**Proposed:** the buttons work on either team's Pokémon. Max attack is 252 EVs and a boosting nature in the attacking
+stat the chosen move uses. Max bulk is 252 HP EVs, plus 252 EVs and a boosting nature in the defense that move
+hits.
+
+**Open:** whether max attack also adds a damage item, such as a Choice Band.
 
 ### Pins and STAB coverage
 
