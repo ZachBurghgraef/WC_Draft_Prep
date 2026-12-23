@@ -1,10 +1,10 @@
-Status: draft (first set, for Zach to check)
+Status: draft (Zach liked topics 1 to 7; 8 to 12 are new, for Zach to check)
 
 # Learn: battling fundamentals
 
 The first scenarios for the Learn section (`../site-structure/spec.md`), one for each topic (Zach, 2026-12-23).
-Zach chose the first four topics and said the double switching scenario is the right level. Gen 9 6v6 singles,
-level 100.
+Zach chose the first four topics, said the double switching scenario is the right level, and asked for the other
+ideas to be written up too. Gen 9 6v6 singles, level 100.
 
 Every matchup, Speed stat and damage range here was checked with `@pkmn/data` and `@smogon/calc`. When these
 are built, store the Pokémon and moves as data and let a test recompute each claim, so a Showdown update
@@ -102,10 +102,74 @@ Your **Garchomp** knows Swords Dance. It's facing a **Zapdos** whose Choice Spec
 
 **Lesson:** set up when they can't punish you: when they're locked into a weak move, or have to switch.
 
-## Ideas for more topics
+## 8. Win conditions
 
-1. **Win conditions:** which of your Pokémon can finish the game, and what has to go first.
-2. **Priority moves:** finishing off faster Pokémon.
-3. **Terastallizing:** using it to survive or to break through, and who to name as your **Tera Captains**.
-4. **Status:** what burn, paralysis and poison each shut down.
-5. **Reading their team:** guessing roles and items from the **Roster** before turn one.
+A win condition is the Pokémon that can finish the game once the right obstacle is gone.
+
+Your opponent has three left: **Corviknight** at 40%, and **Heatran** and **Gholdengo** at half health. Your
+healthy **Garchomp** is faster than the last two, and its Earthquake knocks out both. It's facing Corviknight
+now, with a healthy **Rotom-Wash** on your bench. What do you do?
+
+- **Dragon Claw.** No. Corviknight resists it, and you'd be putting your winner at risk for little damage.
+- **Swords Dance.** No. More power doesn't help Earthquake against a Pokémon that's immune to it.
+- **Switch to Rotom-Wash.** Yes. Thunderbolt knocks out Corviknight from 40%, and then nothing stops Garchomp.
+
+**Lesson:** find the Pokémon that wins the game, then ask what's in its way. Use the others to remove it.
+
+## 9. Priority moves
+
+Priority moves go before normal ones, whatever the Speed. If both players use one, the higher priority goes first.
+
+Your **Dragonite** is at 20% health, facing a faster **Weavile** at 30%. You have Extreme Speed. What do you do?
+
+- **Dragon Claw.** No. Weavile moves first, and Dragonite is four times weak to Ice.
+- **Switch out.** No. Something else takes the hit, and you give up a knockout you already have.
+- **Extreme Speed.** Yes. It knocks Weavile out first, even if Weavile uses Ice Shard. Extreme Speed has +2
+  priority and Ice Shard has +1.
+
+**Lesson:** a faster Pokémon on low health isn't safe from priority. Know which of theirs have it too.
+
+## 10. Terastallizing
+
+Terastallizing changes a Pokémon's type once per battle. In our league only your two **Tera Captains** can do it.
+
+It's the last Pokémon on each side. Your healthy **Gholdengo**, a Tera Captain with Tera Flying, is facing a
+faster **Garchomp** at 30%. You've seen its four moves: Earthquake, Dragon Claw, Swords Dance and Stealth Rock.
+What do you do?
+
+- **Make It Rain without Terastallizing.** No. It would win, but Garchomp's Earthquake knocks you out first.
+- **Nasty Plot.** No. You don't need more power, and Earthquake still comes first.
+- **Terastallize and use Make It Rain.** Yes. Flying is immune to Earthquake, and Dragon Claw does at most 57%.
+  You survive either one and knock Garchomp out.
+
+**Lesson:** Terastallize when it changes who wins the exchange. Living through a hit is often worth more than
+extra damage.
+
+## 11. Status
+
+Each status shuts down something different. Burn halves the damage of physical attacks, paralysis halves
+Speed, and bad poison wears down sturdy Pokémon.
+
+Your healthy **Rotom-Wash** is facing a healthy **Garchomp** that relies on physical attacks. What do you do?
+
+- **Thunder Wave.** No. Garchomp is part Ground, so it's immune.
+- **Hydro Pump.** Not the best. It does 40 to 47%, and Garchomp still hits your team at full strength.
+- **Will-O-Wisp.** Yes. Dragon Claw drops from about 33% to 16% on Rotom-Wash, and the burn follows Garchomp
+  for the rest of the battle. It can miss, since it's 85% accurate.
+
+**Lesson:** pick the status that takes away what that Pokémon is good at.
+
+## 12. Reading their team
+
+Your opponent's **Roster** tells you a lot before turn one.
+
+They've brought **Pelipper**, **Barraskewda**, **Kingdra**, **Corviknight**, **Great Tusk** and **Clefable**.
+Your fastest Pokémon is a **Choice Scarf Garchomp**. What should you plan for?
+
+- **Nothing special, since Garchomp outruns them all.** No. That's only true without rain.
+- **Great Tusk, because it's their strongest Pokémon.** Not first. It matters, but it isn't what ties the team together.
+- **Rain.** Yes. Pelipper's Drizzle starts it, and Swift Swim doubles Speed for Barraskewda and Kingdra. In
+  rain, Barraskewda passes even your Choice Scarf Garchomp. Expect Pelipper to hold Damp Rock, which makes
+  rain last 8 turns instead of 5.
+
+**Lesson:** look for Pokémon that only make sense together. They show you the plan, and often the items.
