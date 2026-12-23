@@ -124,14 +124,15 @@ base Speed list, the type gaps and the support move grid. The prep sheet's damag
 **Decided (Zach, 2026-12-22):** a new tab holds the facts of the matchup, taking some of the information that
 Draft Lab puts in its main view.
 
-**Decided (Zach, 2026-12-22), on the tab so far:** both type charts, base stats and [speed tiers](#speed-tiers).
+**Decided (Zach, 2026-12-22):** the tab has both type charts, base stats and [speed tiers](#speed-tiers).
 This tab has the full version, with every number, and the main view repeats only a list of speeds and the biggest
 type gaps (Zach, 2026-12-23).
 
 **Decided (Zach, 2026-12-23):** the strong **Sets** tab from PR 16 is part of this tab, not a tab of its own.
 [Pins and STAB coverage](#pins-and-stab-coverage) are facts of the matchup too.
 
-**Open:** what else goes on the tab.
+**Decided (Zach, 2026-12-23):** nothing else goes on the tab. The full type charts, base stats, the speed chart, and
+**Pins** and STAB coverage are its whole contents.
 
 ### Speed tiers
 

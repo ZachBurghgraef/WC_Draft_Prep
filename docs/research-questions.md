@@ -44,13 +44,6 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/recommender/spec.md`
 - **Status:** open
 
-### Matchup prep: what goes on the facts tab
-
-- **Question:** What else goes on the new facts tab?
-- **Settled so far:** Pokémon Draft Lab is the model for what to show, and the facts of the matchup get their own tab, which includes the strong **Sets** tab. Speed tiers come first on the main view. Prep stays open during the **Battle**, except the damage calc. Newcomers get the same dense page, with explanations on hover or tap. The main view is short (both teams ranked by base Speed, each team's biggest type gaps and the support move grid), and the facts tab has the speed chart and every number. Prep only shows facts and never suggests a plan.
-- **Source:** `.scratch/matchup-prep/spec.md` (Zach, voice call 2026-12-22). Decide before M5.
-- **Status:** open
-
 ### Battle metric design: good switches and per-Coach metrics
 
 - **Question:** How should "good switches" (% HP saved by switching out of a threatened KO or heavy damage, via the Smogon damage calc) be defined: the threat threshold, which opposing move counts? Which other per-**Coach** metrics come first?
@@ -100,4 +93,10 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** Store the recommender's edges in Postgres or a graph database?
 - **Answer (Zach, 2026-12-20):** Postgres tables, loaded into NetworkX in the Python API for loop and path computation. See `docs/adr/0009-recommender-edges-in-postgres-with-networkx.md`.
+- **Status:** closed
+
+### Matchup prep: what goes on the facts tab
+
+- **Question:** What else goes on the matchup facts tab?
+- **Answer (Zach, 2026-12-23):** Nothing more. It holds the full type charts, base stats, the speed chart, and **Pins** and STAB coverage. See `.scratch/matchup-prep/spec.md`.
 - **Status:** closed
