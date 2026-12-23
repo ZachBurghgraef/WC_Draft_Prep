@@ -5,7 +5,8 @@ Status: draft (direction from Zach, voice calls to 2026-12-22; open questions be
 A plan, not a build ticket. Three labels keep its sources apart:
 
 - **Decided**: Zach said it.
-- **Suggested**: raised by the voice assistant on the call. Zach hasn't confirmed it.
+- **Suggested**: raised by the voice assistant on the call. Zach hasn't confirmed it. None are left in the
+  skill score: Zach has accepted or rejected each one.
 - **Proposed**: added while writing this plan, to make an idea concrete. Zach hasn't confirmed it.
 
 > **Standing question: player skill in the recommender.** This plan is one possible way to measure
@@ -21,7 +22,7 @@ Wins alone are a poor measure of a **Coach's** skill: a **Season** has few **Mat
 ## Solution
 
 1. Give the state of a **Battle** a rough score at every turn, like a chess engine rating a board.
-2. Use that score, along with bad habits seen across **Battles**, to score each **Coach's** play.
+2. Use that score, along with bad habits seen in each **Battle**, to score each **Coach's** play.
 
 ## Game state
 
@@ -358,16 +359,47 @@ it counts the move from the start.
   is the sweeper is subjective, and the definition becomes circular once its checks start dropping.
 - **Rejected: credit for scouting.** What each **Coach** reveals is [logged instead](#information-revealed).
 
-**Suggested:**
+- **Rejected: waiting for many Battles before a habit counts.** One **Battle's** bad habits hurt the score
+  right away. How much they move it is set [below](#carrying-the-score-across-battles).
 
-- Count habits over many **Battles**, rather than punishing single blunders.
+### Carrying the score across Battles
+
+**Decided:** every **Battle** counts right away. After a **Coach** has played a few, their score gets harder
+to move, but never impossible to move. Zach named a Kalman filter as the way to do this.
+
+**Proposed:**
+
+- A new **Coach** starts at the **League** average with high uncertainty, so the first **Battles** move the
+  score a lot.
+- Each **Battle's** score is one noisy measurement of the **Coach's** skill.
+- A little uncertainty is added back between **Battles**. This is what keeps the score movable. Without
+  it, every new **Battle** would count for less and less, down to almost nothing.
+
+```text
+before each Battle:  uncertainty = uncertainty + drift
+weight               = uncertainty / (uncertainty + noise)
+new score            = old score + weight × (Battle score − old score)
+new uncertainty      = (1 − weight) × uncertainty
+```
+
+`noise` is how much one **Battle's** score varies by chance, and `drift` is how much skill can change
+between **Battles**. With made-up settings (starting uncertainty 1, noise 1, drift 0.05 from the second
+**Battle** on):
+
+| Battle | Share of the gap the score moves | With no drift |
+| --- | --- | --- |
+| 1st | 50% | 50% |
+| 5th | 23% | 17% |
+| 10th | 20% | 9% |
+| 30th | 20% | 3% |
 
 ### First signal: bad switch-ins
 
 **Decided:**
 
 - Record the damage a Pokémon takes on the turn it switches in. Compare it with what the others on
-  its **Team** would have taken from the same attack, over many switches.
+  its **Team** would have taken from the same attack. Each **Battle's** switches count
+  right away, and the filter above evens out single bad turns.
 - Weight that health by how many good matchups the Pokémon has. Switching in a Pokémon that takes
   more damage but has worse matchups is close to a sack for the good of the **Team**, if not exactly
   one, so it should cost little.
@@ -639,7 +671,8 @@ own **League's** results. Two limits:
    scores per side out.
 2. Run it on recorded **Battles** and check with Zach whether the swings match what he sees.
 3. Measure bad switch-ins per **Coach** and check that flagged switches really were mistakes.
-4. Only then combine the signals into a skill score.
+4. Only then combine the signals into a score for each **Battle**, and carry it across **Battles** with
+   the filter.
 
 ## Testing Decisions
 
@@ -668,6 +701,9 @@ own **League's** results. Two limits:
   wasted survival turn.
 - Attacking into an immunity or resist counts as a bad habit when that Pokémon was already in, and never
   when it switched in that turn.
+- One **Battle** with bad habits lowers a **Coach's** score right away.
+- The same **Battle** score moves a new **Coach's** score more than an experienced one's, and always moves
+  both if it differs from their current score.
 - A sack is scored on its own turn like any other loss, and is never also counted as a bad habit. The
   gains it sets up are credited on the turns when they happen.
 - A Tera that opens a hole for a setup sweeper loses points, even if a teammate takes the damage.
@@ -716,8 +752,8 @@ Also tracked in `docs/research-questions.md`.
 5. **How do the two game-state scores combine?** Fixed weights, weights that change as Pokémon
    faint, or two separate numbers?
 6. **Settled: should the Win Bar use this game state?** Yes, in place of HP and Pokémon remaining.
-7. **Which other habits count, good or bad,** how much is each worth, and how many
-   **Battles** are enough to trust the result?
+7. **Which other habits count, good or bad,** and how much is each worth? How many
+   **Battles** are enough to trust the result is part of question 23.
 8. **How are Roster strength, luck and the opponent's choices separated from skill?**
 9. **Who sees a Coach's skill score:** only them, **Admins**, or the whole **League**?
 10. **How are bad switch-ins weighted?** Is the proposed formula right, and how big is `k`? Should
@@ -764,3 +800,6 @@ Also tracked in `docs/research-questions.md`.
     way of picking each type's strongest move right?
 22. **Is the usage-stats source good enough,** or should we ask Smogon for permission to use the **Sets**
     in its analyses? How many OU games does a Pokémon need before we trust its OU **Set**?
+23. **How are the filter's noise and drift set** with so few **Matches** in a **Season**? How uncertain does a
+    new **Coach** start, does the score carry over between **Seasons**, and should the uncertainty be shown
+    beside the score?
