@@ -93,8 +93,15 @@ attacking type with the **Roster's** totals underneath, are on the matchup facts
 **Decided (Zach, 2026-12-23):** the compact type chart shows only each team's biggest gaps: the few types it handles
 worst, such as three weak and none that resist.
 
-**Proposed:** a type's gap is the number of Pokémon weak to it minus the number that resist it or are immune. The
-chart shows the three largest for each team, with those counts, so a **Coach** can see why each type is there.
+**Decided (Zach, 2026-12-23):** the main view picks gaps in three ways and shows all of them for each team:
+
+- The three largest gaps, where a gap is the number of Pokémon weak to a type minus the number that resist it or
+  are immune.
+- The three types that the most Pokémon are weak to, even if others on the team resist them.
+- Every type that nobody on the team resists or is immune to.
+
+**Proposed:** the first two share one small table with the counts, because they often name the same types, and the
+third is a line under it. Only types that somebody is weak to count for the third.
 
 **Decided (Zach, 2026-12-23):** apart from base Speed in the list below, base stats are not on the main view, only on
 the matchup facts tab. This replaces his pick from the day before to have them in both places.

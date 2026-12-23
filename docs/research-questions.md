@@ -46,7 +46,7 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ### Matchup prep: what goes on the facts tab
 
-- **Question:** What else goes on the new facts tab? How is a type gap ranked on the main view?
+- **Question:** What else goes on the new facts tab?
 - **Settled so far:** Pokémon Draft Lab is the model for what to show, and the facts of the matchup get their own tab, which includes the strong **Sets** tab. Speed tiers come first on the main view. Prep stays open during the **Battle**, except the damage calc. Newcomers get the same dense page, with explanations on hover or tap. The main view is short (both teams ranked by base Speed, each team's biggest type gaps and the support move grid), and the facts tab has the speed chart and every number. Prep only shows facts and never suggests a plan.
 - **Source:** `.scratch/matchup-prep/spec.md` (Zach, voice call 2026-12-22). Decide before M5.
 - **Status:** open
