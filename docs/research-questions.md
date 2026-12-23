@@ -51,6 +51,41 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/battle-analytics/spec.md` (Zach, 2026-12-20). Per-**Coach** metrics are the focus; league-wide is low priority.
 - **Status:** open
 
+### Game-state score: total health and 1v1s won
+
+- **Question:** How should a **Battle's** state be scored from each side's total health and the 1v1s its remaining Pokémon win? Open: how 1v1s handle priority, items, recovery and toss-ups (rules are proposed), status and stalemates (no rule yet), whether crits are ignored, how soft checks feed into the scores, how the two scores combine and become the **Win Bar's** chance to win, and which likely **Set** to assume live.
+- **Settled so far:** one calculation is used twice. Live, it uses revealed information plus likely **Sets** and drives the **Win Bar**. After the **Match**, it uses real **Sets**, but judges each decision on what the **Coach** could have known. Total health, not Pokémon left, is the general benchmark. A Pokémon wins a 1v1 if it knocks the other out first, using current health, speed and each side's strongest move. Damage rolls are worst case, not average, so a knockout counts only if it is guaranteed. Every move is assumed to hit until there is a stochastic version. A healthy Pokémon with a setup move is also checked as if it had clicked that move once; healthy means it survives one hit from the Pokémon it faces in that 1v1. Status moves other than sleep get the same one-click check, and every matchup keeps two separate results: with no free turn (both sides just attack), and with a free turn (after taking a hit and using one setup or status move). No free turn is used for status flips, forced switches, trapping and 1v1s lost. A free turn is used for unchecked threats and how valuable a Pokémon still is. The **Win Bar** weighs both equally, so a matchup won only with a free turn is half a win until the move lands. Live, a status or setup move counts only if it has been revealed or is part of the likely **Set**. Scores are recalculated every turn from current health. Soft checks have two proxies: switch-ins remaining (current health divided by damage taken switching in), and how often the 1v1 is still won at a few health levels or against a boosted threat.
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
+- **Status:** open
+
+### Stochastic 1v1s
+
+- **Question:** Does scoring 1v1s with real odds (hit chance, crits and damage rolls as probabilities) describe a **Battle's** state better than the worst-case rule, enough to be worth the extra computing?
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). A later experiment; the first version uses worst-case rolls and assumes every move hits.
+- **Status:** open (planned for after the first version)
+
+### What each Pokémon contributes to a Match
+
+- **Question:** Which contributions beyond KOs and damage should be tracked for each Pokémon, and how? Open: what else belongs in the list, whether to show how much pressure came from speed or priority (proposed), whether healing includes teammates and passive recovery, whether turning a loss into a toss-up is a flip, how to show hazard damage that sets up another Pokémon's KO, when a switch counts as forced, whether moves that trap and deal damage count as traps, and what counts as stalling out a move's PP. PP isn't in the battle log, so it comes from replaying the input log, or is estimated from moves used in public replays.
+- **Settled so far:** no value score. Show each contribution as its own number: 1v1s flipped by paralysis, burn or poison (including Toxic), turns lost to full paralysis, turns skipped to sleep or freeze (no flips, because they flip everything; a Pokémon's own Rest is logged separately), hazard damage credited to whoever set the hazards, damage burns and poison deal over time, damage a burn cuts, damage saved by good switches (credited to the Pokémon that came in), damage absorbed on switching in, forced switches as one number (times it pressured the opponent into switching out or sacking a Pokémon that is losing the 1v1, to show speed control), trapping (turns, whether the target was losing its 1v1, and the payoff, with abilities apart from moves), setup moves used while the opponent used Protect, and those used while the opponent switched (two separate numbers for now), moves stalled out of PP (credit split by how much of the PP each Pokémon used up), healing done and knockouts. Each **Match** also gets a Tera summary, as numbers only with no written interpretation: turn used, 1v1s flipped right away, 1v1s and knockouts enabled later, damage saved, and turns until it paid off.
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
+- **Status:** open
+
+### Player skill from battle decisions
+
+- **Question:** Can a **Coach's** skill be scored from how they play? Open: how to weight bad switch-ins by matchups (a formula is proposed), which other habits count and how much, how to size the credit for hazard removal, how big the parts of the Tera score are, how to value the turn a survival Tera buys, how many **Battles** are needed (see the filter question below), how to separate skill from **Roster** strength, luck and the opponent's choices, and who sees the score.
+- **Settled so far:** all signals are combined, and bad habits reduce the score significantly, starting with the first **Battle** they appear in. A Kalman filter carries the score across **Battles**: it gets harder to move after a few, but never impossible. Each decision is judged by whether it improved the game state, not by how the **Battle** ended. Kills, deaths and 1v1s lost are logged per **Coach** but don't count toward the score, because of luck. Attacking into an obvious immunity or resist is a bad habit, unless that Pokémon switched in that same turn. Early Tera and staying in on a lost matchup are not bad habits in themselves. A sack can still lower the score on the turn it happens, with no special treatment, because a game-winning one keeps earning points on the turns after. Bad switch-ins are the first signal: damage taken on switching in, compared with what the rest of the **Team** would have taken, and weighted by the Pokémon's good matchups. Wasted status moves, ignoring hazards and misjudged speed are set aside. Credit for keeping a sweeper healthy is rejected, because which Pokémon is the sweeper is subjective and the definition becomes circular as its checks drop. Scouting isn't scored either, because it can tell **Sets** apart but can also give the opponent a free turn to boost: what each **Coach** revealed is only logged. Stats based on real **Sets** and the **Full Log** are open to everyone in the **League** once a **Match** ends. Removing hazards with Defog or Rapid Spin raises the score. Tera has one score: the immediate effect of the type change (weighing both 1v1 metrics equally, so a flip in only one earns half credit) plus every later difference, good or bad, including holes it opens for a setup sweeper. It has no fixed cost. The only extra penalty is for a survival Tera that wastes its turn; one with a high-value turn helps heavily.
+- **Relates to:** "Player skill in the recommender" above. This is a possible skill measure for our own **League**; whether the recommender uses it is still open.
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
+- **Status:** open
+
+### How to tune the skill score's filter
+
+- **Question:** A Kalman filter carries each **Coach's** skill score across **Battles**. How should its noise (how much one **Battle's** score varies by chance) and drift (how much skill can change between **Battles**) be set with so few **Matches** in a **Season**? Also open: how uncertain a new **Coach** starts, and whether the score carries over between **Seasons**. Proposed: start at the **League** average with high uncertainty, and add a little uncertainty back between **Battles**.
+- **Possible experiment:** on recorded **Battles**, try several settings and see which best predicts each **Coach's** next **Battle** score.
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-23). Decide before the skill score is built.
+- **Status:** open
+
 ### Neon or Postgres on the VM
 
 - **Question:** Keep Postgres on Neon's free plan, or run it in the same Docker Compose file on the Oracle VM? Neon sleeps after 5 idle minutes, so the first request after a quiet spell waits for it to wake; Postgres on the VM avoids that and the network hop, but backups become ours to run.
@@ -97,6 +132,24 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** A custom format (for example `[Gen 9] WC Draft`) is a file in the `services/showdown` overlay, committed to git and copied into the image at build time (ADR 0003). Changing it means a rebuild and restart, which ends **Battles** in progress, or Showdown's `/hotpatch formats` on the running server (but a hotpatched file that isn't also committed is lost at the next rebuild). Which rules belong in that file (clauses, mechanics, standing bans), and which should the battle server read live from league settings so an **Admin** can change them with no deploy (**Rosters**, point values, per-league bans, a second format)? How does it read them: polling the API, or the site pushing changes?
 - **Source:** Zach, review of PR 11 (2026-12-21). Decide before M3's format and roster-only team validation.
+- **Status:** open
+
+### What the prep sheet's calcs assume without likely Sets
+
+- **Question:** The prep sheet no longer shows likely **Sets**. What should its damage calcs and threat list assume about an opponent's Pokémon? Proposed: the **Coach** enters the **Set** for a calc or picks one from the strong **Sets** tab, the threat list uses types, base stats and learnable moves, and speed tiers show each Pokémon's possible range.
+- **Source:** `.scratch/player-skill/spec.md` (Zach's decision on the prep sheet, 2026-12-22). Decide before M5.
+- **Status:** open
+
+### Where the live view's likely Sets come from
+
+- **Question:** The live view uses likely **Sets** from OU. Do **Sets** built from OU usage stats hold together, given that the stats count moves, items and spreads separately, and how many OU games are enough to trust one? If they aren't good enough, ask Smogon for permission to use the **Sets** in its analyses, which are copyrighted. Proposed fallback for a Pokémon with no OU **Sets**: its own Smogon tier.
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). Decide before M9.
+- **Status:** open
+
+### What counts as a Pin, and how coverage moves are ranked
+
+- **Question:** The strong **Sets** tab finds **Pins**: outcomes one Pokémon's **Set** forces on another. They are offensive only, so walls don't count. Do they go beyond guaranteed one-hit knockouts, and how easily broken can one be before it is left off? Zach's example, Choice Band Hoopa-Unbound's Knock Off on Galarian Slowking, always knocks out a maximum-bulk Slowking holding an ordinary item (128 to 151%), but usually not one with no item (86 to 102%). The tab also shows how well each Pokémon's STAB types cover the other team. After STAB it lists the highest-damaging move of each other type, one per type. Is power times the attacking stat used, leaving out moves that cost a turn, the right way to pick it?
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). Decide before M5.
 - **Status:** open
 
 ## Closed

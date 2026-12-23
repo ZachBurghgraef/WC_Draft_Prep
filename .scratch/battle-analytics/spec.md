@@ -54,3 +54,9 @@ Also tracked in `docs/research-questions.md`.
    data to compare.
 3. **Full metric list.** Which other per-**Coach** metrics come first (KOs, damage dealt and taken,
    reads, Tera timing, and so on).
+
+## Related
+
+- `../player-skill/spec.md`: scoring a **Battle's** state each turn, and a **Coach's** skill from how they
+  play. Draft. Its bad switch-ins signal builds on good switches above,
+  and its value tracking also shows good switches for the Pokémon that came in.
