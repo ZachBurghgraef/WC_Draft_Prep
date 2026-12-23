@@ -347,14 +347,17 @@ it counts the move from the start.
   - **Early Tera.** Only the **Tera Captains** can Terastallize, and using it early is often the
     plan, to cover a **Team's** weaknesses.
   - **Staying in on a clearly lost matchup.** Draft is very aggressive, and sacking a Pokémon is
-    sometimes the play.
+    sometimes the play. The lost health still lowers the game state on that turn, like any other
+    loss, but it isn't also penalized as a bad habit.
+- **Rejected: judging a sack by the sequence that follows** instead of the turn it happens. A sack gets
+  no special treatment and can lower the score on that turn, because a game-winning sack keeps earning
+  points on the turns after it.
 - **Rejected: credit for keeping a sweeper healthy,** or for protecting a win condition. Which Pokémon
   is the sweeper is subjective, and the definition becomes circular once its checks start dropping.
 - **Rejected: credit for scouting.** What each **Coach** reveals is [logged instead](#information-revealed).
 
 **Suggested:**
 
-- Judge a sack by the sequence that follows, not by the turn it happens.
 - Count habits over many **Battles**, rather than punishing single blunders.
 - Treat attacking into an obvious immunity or resist as a bad habit. **Proposed** limit: count it
   only when the resisting or immune Pokémon was already in when the **Coach** chose the move. If it
@@ -662,8 +665,10 @@ own **League's** results. Two limits:
 - A check worn down by chip damage stops counting as one, and its threat becomes unchecked if
   nothing else can answer it.
 - For the same health lost, a Pokémon with fewer good matchups never costs more to switch in.
-- Early Tera or a sack alone never lowers the skill score. A Tera lowers it only through harm it causes
-  or a wasted survival turn.
+- Early Tera alone never lowers the skill score. A Tera lowers it only through harm it causes or a
+  wasted survival turn.
+- A sack is scored on its own turn like any other loss, and is never also counted as a bad habit. The
+  gains it sets up are credited on the turns when they happen.
 - A Tera that opens a hole for a setup sweeper loses points, even if a teammate takes the damage.
 - A 1v1 credited when the type changes is never credited again later.
 - A Tera that only matters several turns later is shown as paying off on that turn, not as wasted.
