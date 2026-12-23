@@ -107,7 +107,7 @@ The draft recommender, **CPU Sparring** and **Win Bar** are a separate, later sp
 ### Prep sheet
 
 55. As a **Coach**, I want a prep sheet for this week's opponent with their **Roster** and speed tiers, so that I can plan the **Match**.
-55a. As a **Coach**, I want a separate strong **Sets** tab that finds the **Pins** between my **Roster** and my opponent's, never built from their real **Sets**, and shows whose STAB types cover the other team, so that I know which outcomes a certain **Set** would force and who is a general threat (`../player-skill/spec.md`).
+55a. As a **Coach**, I want the matchup facts tab to find the **Pins** between my **Roster** and my opponent's, never built from their real **Sets**, and show whose STAB types cover the other team, so that I know which outcomes a certain **Set** would force and who is a general threat (`../player-skill/spec.md`).
 56. As a **Coach**, I want my real **Sets** hidden from my opponent before and during our **Match**, so that **Closed Team Sheets** are respected.
 57. As a **Coach**, I want damage calcs prefilled from both **Rosters**, so that I don't build each matchup by hand.
 58. As a **Coach**, I want to see which of their Pokémon threaten my **Roster** most, so that I know what to plan around.
@@ -136,7 +136,7 @@ The draft recommender, **CPU Sparring** and **Win Bar** are a separate, later sp
 - **Battle Server overlay:** a custom format that validates **Teams** against the **Coach's Roster**; a login plugin that admits only roster usernames (ADR 0007); a recording plugin that saves the **Full Log**, input log and **Spectator View** and reports the result to the API.
 - **Battle page:** embedded official client with open-in-new-tab fallback (ADR 0004).
 - **Live Calc:** `@smogon/calc` in the browser, fed by the **Spectator View**, **Roster** data and likely **Sets** from OU; the site hides it from both participants while the **Battle** is live and shows it to everyone in the replay.
-- **Closed Team Sheets** (default for 6v6 singles): the site never shows a **Coach** an opponent's real **Sets** before the **Match** ends; the prep sheet shows no **Sets**, neither likely ones from usage stats nor ones used in earlier **Matches**. A separate strong **Sets** tab shows the **Pins** that possible **Sets** create for both **Rosters**, never the opponent's real ones. Once the **Match** ends, stats based on real **Sets** and the **Full Log**, with both **Coaches'** complete **Sets**, are open to everyone in the **League** (Zach, 2026-12-22).
+- **Closed Team Sheets** (default for 6v6 singles): the site never shows a **Coach** an opponent's real **Sets** before the **Match** ends; the prep sheet shows no **Sets**, neither likely ones from usage stats nor ones used in earlier **Matches**. The matchup facts tab shows the **Pins** that possible **Sets** create for both **Rosters**, never the opponent's real ones. Once the **Match** ends, stats based on real **Sets** and the **Full Log**, with both **Coaches'** complete **Sets**, are open to everyone in the **League** (Zach, 2026-12-22).
 - **Auth:** account creation only through an **Invite Link**; sign-in with Discord.
 
 ## Testing Decisions

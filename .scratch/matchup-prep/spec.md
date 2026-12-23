@@ -230,11 +230,17 @@ one off puts back the item the Pokémon had before. Like every other change in t
 team builder only through "Save to builder".
 
 **Proposed:** the item is a Choice Band for a physical move and Choice Specs for a special one. Turning a button off
-also puts back the EVs and nature from before. Max bulk leaves the item alone.
+also puts back the EVs and nature from before.
+
+**Decided (Zach, 2026-12-23):** max bulk also gives the Pokémon an Assault Vest, and turning it off puts back the item
+from before. An Assault Vest only raises Special Defense, so it doesn't change the damage of physical moves.
+
+**Proposed:** only one of the two can be on for a Pokémon, and turning one on turns the other off. A Pokémon holds one
+item, and its EVs can't cover both.
 
 ### Pins and STAB coverage
 
-**Decided** (PR 16, which calls it the strong **Sets** tab and makes it separate; it is now part of the
+**Decided** (PR 16, which planned it as a separate strong **Sets** tab; it is now part of the
 [matchup facts tab](#matchup-facts-tab)). For both **Rosters**, it shows:
 
 - **Pins**: outcomes one Pokémon's **Set** forces and the other can't get around, such as a guaranteed
@@ -246,8 +252,7 @@ also puts back the EVs and nature from before. Max bulk leaves the item alone.
 shown for both teams, say who is dangerous and why, so there is no separate threats list.
 
 Nothing here comes from the opponent's real **Sets**. The detailed rules, including how a **Pin** is
-checked, belong to `.scratch/player-skill/spec.md` in
-[PR 16](https://github.com/ZachBurghgraef/WC_Draft_Prep/pull/16) and are not repeated here.
+checked, belong to `../player-skill/spec.md` and are not repeated here.
 
 ### Notes tab
 
@@ -286,6 +291,5 @@ Places where the points above pulled against each other. All four are settled.
 
 ## Depends on
 
-PR 16 is not merged. It holds the decisions on **Sets**, the strong **Sets** tab and the glossary entry for
-**Pin**. Until it merges, `../league-platform-v1/spec.md` and `docs/PLAN.md` on `main` still say the prep
-sheet shows likely **Sets**; PR 16 corrects both.
+`../player-skill/spec.md` (PR 16, merged 2026-12-23) holds the decisions on **Sets** and the rules for **Pins** and
+STAB coverage. The glossary defines **Pin**.
