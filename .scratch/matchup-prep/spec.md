@@ -165,7 +165,9 @@ a pop-up that offers to assign that speed to that Pokémon.
 
 **Decided (Zach, 2026-12-23):** clicking an opponent's Pokémon does nothing. Their bars are only for comparing.
 
-**Open:** what assigning a +1 speed means, since a Choice Scarf and a boost both give it.
+**Decided (Zach, 2026-12-23):** when the assigned speed is in the +1 range, the pop-up asks whether it comes from a
+Choice Scarf or a boost. Both set the Speed EVs and nature. A Choice Scarf also changes the Pokémon's item, and a
+boost leaves the item alone.
 
 ### Damage calc tab
 
