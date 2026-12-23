@@ -123,6 +123,26 @@ sorted by 252+. The +1 marks form a second bar just under the normal one, becaus
 for slow Pokémon. The hover line snaps to a mark and names its Pokémon, level and speed. On a phone, a
 tap does the same.
 
+### Damage calc tab
+
+**Decided (Zach, 2026-12-22):** mimic Draft Lab's approach. As seen on its site that day, it works like this:
+
+- The calc has its own tab, with both **Rosters** down the sides in base Speed order.
+- The **Coach** picks one Pokémon from each side and gives each a **Set**: their own, a saved one, or a published
+  one from a menu.
+- Selecting a move shows its damage against every Pokémon on the other **Roster** at once, not only the one
+  picked. "Best" shows the strongest of the four entered moves against each instead.
+- A switch sets what the targets are assumed to run: maximum bulk, no bulk, enough Speed to beat the
+  closest slower Pokémon with the rest in damage, or the **Coach's** saved builds.
+- Everything about a **Set** can be edited, including EVs, nature, item, ability, boosts, status, Tera and
+  current HP.
+
+The bulk switch means no guess about the opponent's real **Set** is needed: a **Coach** can read the least and
+the most damage a move does.
+
+**Open:** where the menu of published **Sets** comes from. PR 16 found that the **Sets** in Smogon's analyses are
+copyrighted and need permission, so the first version may have to do without them.
+
 ### Strong Sets tab
 
 **Decided** (PR 16). A separate tab, covering both **Rosters**, that shows:
@@ -145,9 +165,8 @@ Places where the points above pull against each other. All **open**.
 2. **Is a threat ranking a fact?** Story 58 asks for the Pokémon that threaten a **Roster** most. Ranking
    them is a judgment, so if the page only shows facts, what is the ranking based on, and does the page
    show why?
-3. **What do calcs assume?** They are prefilled from both **Rosters**, but a **Roster** has no **Sets** and
-   the prep sheet shows none. PR 16 proposes that the **Coach** enters a **Set** or picks one from the
-   strong **Sets** tab.
+3. **What do calcs assume?** Settled (Zach, 2026-12-22): as Draft Lab does it. See
+   [Damage calc tab](#damage-calc-tab).
 4. **Is prep open during the Battle?** Story 53 puts the opponent's **Roster** beside the **Battle**, and
    `docs/PLAN.md` also mentions the prep sheet there. The **Live Calc** is hidden from both players as
    outside assistance, and prep calcs open mid-**Battle** could do the same job.
