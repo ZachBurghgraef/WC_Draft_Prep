@@ -102,7 +102,7 @@ or two clicks, and always see the part of the league that is theirs.
   or doesn't. It takes a minute or two. For example: your Heatran is facing Great Tusk; stay in, or
   switch to Corviknight? (Ground does four times damage to Heatran and none to Corviknight.)
 - **Decided:** start with battling fundamentals: switching defensively, double switching, offensive coverage
-  and speed tiers. The first scenarios and ideas for more are in `../learn/fundamentals.md`.
+  and speed tiers, then hazards, sacrificing and set-up moves. The first scenarios and ideas for more are in `../learn/fundamentals.md`.
 - **Proposed:** a small course is three to five scenarios on one topic. Later topics include drafting to a
   budget and preparing for an opponent. Any order, nothing locked, each marked
   with who it suits (new to Pokémon, or new to drafting).

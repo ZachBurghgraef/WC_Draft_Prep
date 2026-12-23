@@ -3,8 +3,9 @@ Status: draft (first set, for Zach to check)
 # Learn: battling fundamentals
 
 The first scenarios for the Learn section (`../site-structure/spec.md`). Zach chose the four topics on
-2026-12-23: switching defensively, double switching, offensive coverage and speed tiers. There are three
-scenarios for each. Gen 9 6v6 singles, level 100.
+2026-12-23: switching defensively, double switching, offensive coverage and speed tiers. Entry
+hazards, sacrificing and set-up moves followed, after Zach said 2.1 was the right level. There are three scenarios
+for each. Gen 9 6v6 singles, level 100.
 
 Every matchup, Speed stat and damage range here was checked with `@pkmn/data` and `@smogon/calc`. When these
 are built, store the Pokémon and moves as data and let a test recompute each claim, so a Showdown update
@@ -166,13 +167,114 @@ before it even at its fastest. How many Speed EVs do you need?
 **Lesson:** you know your opponent's **Roster** in a draft league, so you can invest exactly as much as you need.
 This is the biggest advantage over playing on the ladder.
 
+## 5. Entry hazards
+
+Hazards such as Stealth Rock hurt Pokémon each time they switch in.
+
+### 5.1 Set them when they have to switch
+
+Your **Garchomp** is facing **Toxapex**, which is weak to your Earthquake. Their team also has **Corviknight**,
+**Volcarona** and **Dragonite**. You expect a switch to Corviknight. What do you do?
+
+- **Earthquake.** Not here. Corviknight is immune, so if you're right the turn is wasted.
+- **Swords Dance.** Tempting, but you'd be boosting in front of a Pokémon that is immune to your main attack.
+- **Stealth Rock.** Yes. It works whoever comes in, and Volcarona now loses half its health each time it enters.
+
+**Lesson:** the best time to set hazards is when they're about to switch. You get them for free.
+
+### 5.2 Who needs the boots?
+
+Your opponent will have **Stealth Rock** up all game. **Volcarona**, **Heatran** and **Great Tusk** are all on
+your team. Who gains most from Heavy-Duty Boots?
+
+- **Great Tusk.** No. It resists Rock twice over and loses about 3% each time.
+- **Heatran.** No. It loses 12.5%, so another item usually does more for it.
+- **Volcarona.** Yes. It loses 50% each time, so without boots it can come in once and barely survive a second time.
+
+**Lesson:** boots matter most on Pokémon weak to Rock that need to come in often.
+
+### 5.3 Protect the hazards you set
+
+Your **Stealth Rock** is up. Their **Corviknight** is in and wants to use Defog to clear it. On your bench:
+**Gholdengo** and **Rotom-Wash**. Who comes in?
+
+- **Rotom-Wash.** Not this turn. It threatens Corviknight, but Defog clears your hazards as you switch.
+- **Gholdengo.** Yes. Its Good as Gold ability makes it immune to status moves, so Defog fails. It also resists Flying and Steel moves.
+
+**Lesson:** setting hazards is half the job. Know which of their Pokémon can remove them, and what stops it.
+
+## 6. Sacrificing a Pokémon
+
+Letting a Pokémon faint gives you a free switch: the next one comes in without taking a hit.
+
+### 6.1 Buy a safe entry
+
+Your **Toxapex** is at 6% health, facing a healthy **Iron Valiant** that uses Moonblast. Your **Choice Band
+Scizor** is at 25%. Its Bullet Punch moves first and knocks out Iron Valiant. How do you get Scizor in?
+
+- **Switch to Scizor now.** No. Moonblast does 26 to 31% to it on the way in, so it faints before it can attack.
+- **Leave Toxapex in to faint.** Yes. Scizor then comes in untouched and wins with Bullet Punch.
+
+**Lesson:** a Pokémon that's nearly gone can still buy a safe entry for the one that wins the game.
+
+### 6.2 Sacrifice the right one
+
+They have **Volcarona**, **Corviknight** and **Skarmory** left. You have to let one Pokémon go: a **Rillaboom** at
+full health, or a **Heatran** at 40%. Which one?
+
+- **Heatran, because it's weaker.** No. It resists Bug, threatens Corviknight and Skarmory with Fire, and is your best answer to all three.
+- **Rillaboom.** Yes. All three resist its Grass moves four times over, so its full health isn't doing anything for you.
+
+**Lesson:** judge a Pokémon by the job it has left, not by its health bar.
+
+### 6.3 Don't sacrifice out of habit
+
+Your **Gholdengo** is at 20%, facing a faster **Great Tusk**. Your **Corviknight** is healthy. Later you'll need
+Gholdengo to beat their **Clefable**. What do you do?
+
+- **Let Gholdengo faint.** No. You'd get a free switch but lose your answer to Clefable.
+- **Switch to Corviknight.** Yes. It's immune to Ground and takes Fighting and Dark neutrally, so nobody has to faint.
+
+**Lesson:** a sacrifice is worth it only if there's no safe switch, or if the fainted Pokémon had nothing left to do.
+
+## 7. Set-up moves
+
+Moves such as Swords Dance trade a turn for more power.
+
+### 7.1 Find the free turn
+
+Your **Garchomp** knows Swords Dance. It's facing a **Zapdos** whose Choice Specs lock it into Thunderbolt. What do you do?
+
+- **Earthquake.** No. Zapdos is part Flying, so it's immune.
+- **Swords Dance.** Yes. Garchomp is immune to Electric, so Zapdos can't hurt it without switching out first.
+
+**Lesson:** set up when they can't punish you: when they're locked into a weak move, or have to switch.
+
+### 7.2 Know when to stop
+
+Your **Garchomp** has used Swords Dance once. It's facing **Gholdengo**, which has lost its item and is slower than
+you. Earthquake would knock it out even at full physical bulk. What do you do?
+
+- **Swords Dance again.** No. You already have enough damage, and an extra turn is a chance to be hit or burned.
+- **Earthquake.** Yes. Take the knockout.
+
+**Lesson:** boost until you win the exchange in front of you, then attack. Extra boosts are wasted risk.
+
+### 7.3 Stop someone who already boosted
+
+Their **Volcarona** has used Quiver Dance once and has shown Fiery Dance and Giga Drain. You have **Weavile** and
+**Toxapex**, both healthy. Who comes in?
+
+- **Weavile.** No. It's normally faster, but a fast Volcarona now reaches 492 Speed against Weavile's 383, and Fiery Dance knocks it out.
+- **Toxapex.** Yes. Those moves do at most about a third of its health each, and Haze wipes out the boosts.
+
+**Lesson:** bring at least one way to stop set-up: Haze, a priority move, a Choice Scarf, or something that
+simply takes the hits. Check for it while you draft.
+
 ## Ideas for the next sets
 
-1. **Entry hazards:** when to set them, when to remove them, and who needs Heavy-Duty Boots.
-2. **Sacrificing a Pokémon:** letting a weakened one faint to bring another in safely.
-3. **Set-up moves:** when it's safe to boost, and how to stop someone who already has.
-4. **Win conditions:** which of your Pokémon can finish the game, and what has to go first.
-5. **Priority moves:** finishing off faster Pokémon.
-6. **Terastallizing:** using it to survive or to break through, and who to name as your **Tera Captains**.
-7. **Status:** what burn, paralysis and poison each shut down.
-8. **Reading their team:** guessing roles and items from the **Roster** before turn one.
+1. **Win conditions:** which of your Pokémon can finish the game, and what has to go first.
+2. **Priority moves:** finishing off faster Pokémon.
+3. **Terastallizing:** using it to survive or to break through, and who to name as your **Tera Captains**.
+4. **Status:** what burn, paralysis and poison each shut down.
+5. **Reading their team:** guessing roles and items from the **Roster** before turn one.
