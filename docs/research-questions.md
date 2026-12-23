@@ -113,6 +113,13 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** Learn section planning, `.scratch/learn/battle-strategy.md` (Zach, 2026-12-23). Come back to it when we run the knowledge graph experiments. Zach put the Learn lesson on hold until then.
 - **Status:** open
 
+### Do the Learn lessons work?
+
+- **Question:** Do **Coaches** make fewer of the mistakes a lesson covers after playing it? Possible signals: whether their first pick after the rewind is the better play, and how often the same mistake shows up in their **Battles** before and after. Nothing is recorded today.
+- **Relates to:** "Player skill from battle decisions", since a **Coach** who improves for other reasons looks the same.
+- **Source:** playable Learn lessons, `apps/web/src/lib/learn/` (2026-12-23)
+- **Status:** open
+
 ### Pools meeting each other, and playoffs
 
 - **Question:** Do **Pools** ever play each other: only in playoffs, never, or during the regular **Season**? Playoffs aren't designed yet.

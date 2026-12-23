@@ -2,6 +2,9 @@ Status: draft (Zach liked topics 1 to 12; 13 to 20 are new, for Zach to check)
 
 # Learn: battle strategy
 
+The playable versions are in `apps/web/src/lib/learn/lessons/strategy.ts`. Change a lesson there too; its tests check
+every outcome with Showdown's simulator.
+
 One of the two groups of lessons in the Learn section (`../site-structure/spec.md`); the other is `items.md`.
 Each topic gets one scenario (Zach, 2026-12-23).
 Zach chose the first four topics, said the double switching scenario is the right level, and asked for the other

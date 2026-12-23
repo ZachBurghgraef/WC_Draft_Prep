@@ -98,6 +98,9 @@ or two clicks, and always see the part of the league that is theirs.
 ## Learn
 
 - **Decided:** no set pathway. Learn is made of bite-sized scenarios.
+- **Decided:** scenarios are played, not just read. Each one is a replay that pauses on text boxes: first the
+  mistake happens, then it rewinds and the better play shows how much better the outcome is.
+- **Proposed:** after the rewind the **Coach** picks the play. Another wrong pick plays out too, then rewinds again.
 - **Proposed:** a scenario shows one situation, asks for one choice, and explains why each choice works
   or doesn't. It takes a minute or two. For example: your Heatran is facing Great Tusk; stay in, or
   switch to Corviknight? (Ground does four times damage to Heatran and none to Corviknight.)
