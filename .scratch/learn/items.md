@@ -23,7 +23,10 @@ strategy, a test should recompute each claim when these are built.
 | Punish contact | **Rocky Helmet** (attacker loses 1/6) | Does nothing to moves that don't make contact |
 | Bulk up a Pokémon that can still evolve | **Eviolite** (1.5 times both defenses) | Useless on a fully evolved Pokémon |
 | Shrug off one status | **Lum Berry** | Works once |
-| Dodge Ground moves | **Air Balloon** | Pops when any attack hits you |
+| Dodge Ground moves | **Air Balloon** | Announces itself, and pops when any attack hits you |
+| Survive your worst matchup | **Type-resist berries**, such as **Chople** for Fighting (halve one super effective hit) | One type only, and works once |
+| Boost a Paradox Pokémon | **Booster Energy** (highest stat goes up 30%, or 50% if it's Speed) | Works once, and ends when you switch out |
+| Ignore side effects | **Covert Cloak** (blocks added effects of attacks) | Doesn't reduce damage or stop status moves |
 | Longer weather or terrain | **Heat**, **Damp**, **Smooth** and **Icy Rock**, **Terrain Extender** (8 turns instead of 5) | No help to the holder itself |
 
 ## 1. Choice Scarf or Choice Specs
@@ -103,3 +106,59 @@ Which item?
   takes it out of the battle.
 
 **Lesson:** if they have to touch your Pokémon over and over, make them pay for it.
+
+## 8. Booster Energy
+
+Your **Iron Valiant** is going to finish the game. Your opponent has two left, both at half health: a **Choice Scarf
+Garchomp** with 499 Speed, and **Heatran**. Speed is Iron Valiant's highest stat, at 364. Which item?
+
+- **Life Orb.** No. You already have enough power, but Garchomp moves first.
+- **Choice Scarf.** No. You'd reach 546 Speed, but be locked into one move. Moonblast knocks out Garchomp and
+  Heatran resists it.
+- **Booster Energy.** Yes. It gives the same 546 Speed without the lock, so you can use Moonblast on Garchomp and
+  then Close Combat on Heatran.
+
+It's used up as soon as Iron Valiant comes in, and the boost ends when it leaves. Send it in when it can stay.
+
+**Lesson:** Booster Energy is for one big entrance. Check which stat is highest, because that's the one it boosts.
+
+## 9. Covert Cloak
+
+Your **Corviknight** is your answer to **Garganacl** this week. Garganacl's Salt Cure does little damage at first, but then
+takes a quarter of a Steel or Water type's health every turn. Which item?
+
+- **Leftovers.** No. Healing 1/16 a turn doesn't keep up with losing 1/4.
+- **Heavy-Duty Boots.** No. They only stop hazards.
+- **Covert Cloak.** Yes. It blocks the salt completely, leaving only the hit itself, which does about 8 to 9% to a
+  physically defensive Corviknight.
+
+It also stops the flinch from Fake Out. It doesn't stop moves like Will-O-Wisp, where the status is the whole move.
+
+**Lesson:** Covert Cloak is a pick for a particular opponent. Bring it when a side effect is what beats you.
+
+## 10. Air Balloon
+
+Your **Gholdengo** is at 70% health, facing a faster **Garchomp** at half health. Earthquake would knock you out,
+and Make It Rain would knock Garchomp out. Which item do you wish you'd brought?
+
+- **Leftovers.** No. It doesn't heal enough to survive Earthquake.
+- **Focus Sash.** No. It only works from full health.
+- **Air Balloon.** Yes. Earthquake can't hit you, so Garchomp's best option is something like Dragon Claw, which
+  does 22 to 28%. You survive and knock it out.
+
+That Dragon Claw pops the balloon, so the next Earthquake would hit.
+
+**Lesson:** Air Balloon buys one safe turn against a Ground type. They can see it, so expect them to pop it first.
+
+## 11. Type-resist berries
+
+Your **Kingambit** has full HP and Attack EVs. It's at full health, facing a faster **Iron Valiant** with Close Combat,
+which is four times effective. Your Iron Head knocks out a frail Iron Valiant in one hit. Which item?
+
+- **Assault Vest.** No. Close Combat is physical, so it doesn't help.
+- **Leftovers.** No. Close Combat does 167 to 197%, so you never get to heal.
+- **Chople Berry.** Yes. It halves that hit to 84 to 99%. You survive, and Iron Head wins.
+
+Unlike Air Balloon, they don't know about the berry until it works.
+
+**Lesson:** a resist berry turns one losing matchup into a trade you win. Pick it for the attack you know is coming.
