@@ -165,9 +165,15 @@ a pop-up that offers to assign that speed to that Pokémon.
 
 **Decided (Zach, 2026-12-23):** clicking an opponent's Pokémon does nothing. Their bars are only for comparing.
 
-**Decided (Zach, 2026-12-23):** when the assigned speed is in the +1 range, the pop-up asks whether it comes from a
-Choice Scarf or a boost. Both set the Speed EVs and nature. A Choice Scarf also changes the Pokémon's item, and a
-boost leaves the item alone.
+**Decided (Zach, 2026-12-23):** assigning a speed in the green +1 range assumes a Choice Scarf, so it also changes the
+Pokémon's item to one. The pop-up doesn't ask whether it is a Scarf or a boost.
+
+**Decided (Zach, 2026-12-23):** each Pokémon has its own boost menu at the right end of its row. The boost applies to
+that Pokémon alone and at any investment, so a **Coach** can compare a boosted Pokémon with ones that aren't.
+
+**Proposed:** the menu goes from none to +6, for both teams. Choosing a boost moves that Pokémon's whole row, green
+range included, because a Scarf multiplies on top of a boost. Rows keep their unboosted order so they don't jump
+around. The boost only affects the chart, and assigning a speed then finds the EVs that reach it with that boost.
 
 ### Damage calc tab
 
