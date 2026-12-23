@@ -26,7 +26,8 @@ added here as Zach makes them. Each point is one of:
 **Decided (Zach, 2026-12-22):** the facts of the matchup get their own tab. See
 [Matchup facts tab](#matchup-facts-tab).
 
-**Proposed, not answered yet:** the interface as a whole shows facts and leaves the plan to the **Coach**.
+**Decided (Zach, 2026-12-23):** the whole interface only shows facts. It never suggests who to bring or how to
+play the matchup. The **Coach** writes the plan, on the [notes tab](#notes-tab).
 
 ### What a Coach sees first
 

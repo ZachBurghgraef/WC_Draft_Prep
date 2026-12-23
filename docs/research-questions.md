@@ -44,10 +44,10 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/recommender/spec.md`
 - **Status:** open
 
-### Matchup prep: what goes on the facts tab, and what comes first
+### Matchup prep: what goes on the facts tab
 
-- **Question:** What else goes on the new facts tab? Should the interface as a whole leave the plan to the **Coach** (proposed, not confirmed)?
-- **Settled so far:** Pokémon Draft Lab is the model for what to show, and the facts of the matchup get their own tab, which includes the strong **Sets** tab. Speed tiers come first on the main view. Prep stays open during the **Battle**, except the damage calc. Newcomers get the same dense page, with explanations on hover or tap.
+- **Question:** What else goes on the new facts tab? Does it show the charts and stats in more depth than the main view?
+- **Settled so far:** Pokémon Draft Lab is the model for what to show, and the facts of the matchup get their own tab, which includes the strong **Sets** tab. Speed tiers come first on the main view. Prep stays open during the **Battle**, except the damage calc. Newcomers get the same dense page, with explanations on hover or tap. Prep only shows facts and never suggests a plan.
 - **Source:** `.scratch/matchup-prep/spec.md` (Zach, voice call 2026-12-22). Decide before M5.
 - **Status:** open
 
