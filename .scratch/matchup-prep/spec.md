@@ -1,4 +1,4 @@
-Status: draft (design conversation with Zach under way, started 2026-12-22; nothing is built)
+Status: agreed with Zach on 2026-12-23, except the points marked Proposed or Open; nothing is built
 
 # Matchup prep: design philosophy
 
