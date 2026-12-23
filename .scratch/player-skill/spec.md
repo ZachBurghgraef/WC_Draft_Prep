@@ -343,6 +343,8 @@ it counts the move from the start.
   zero health.
 - Bad habits common among lower-skilled players are a possible first step, and should reduce the
   score significantly.
+- **Attacking into an obvious immunity or resist is a bad habit,** unless the resisting or immune
+  Pokémon switched in that same turn. Then the opponent made a good read.
 - **Not bad habits in themselves:**
   - **Early Tera.** Only the **Tera Captains** can Terastallize, and using it early is often the
     plan, to cover a **Team's** weaknesses.
@@ -359,9 +361,6 @@ it counts the move from the start.
 **Suggested:**
 
 - Count habits over many **Battles**, rather than punishing single blunders.
-- Treat attacking into an obvious immunity or resist as a bad habit. **Proposed** limit: count it
-  only when the resisting or immune Pokémon was already in when the **Coach** chose the move. If it
-  switched in that turn, the opponent made a good read.
 
 ### First signal: bad switch-ins
 
@@ -667,6 +666,8 @@ own **League's** results. Two limits:
 - For the same health lost, a Pokémon with fewer good matchups never costs more to switch in.
 - Early Tera alone never lowers the skill score. A Tera lowers it only through harm it causes or a
   wasted survival turn.
+- Attacking into an immunity or resist counts as a bad habit when that Pokémon was already in, and never
+  when it switched in that turn.
 - A sack is scored on its own turn like any other loss, and is never also counted as a bad habit. The
   gains it sets up are credited on the turns when they happen.
 - A Tera that opens a hole for a setup sweeper loses points, even if a teammate takes the damage.
