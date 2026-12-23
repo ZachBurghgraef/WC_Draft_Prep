@@ -107,10 +107,14 @@ graduated marks at three levels:
 - **252**: maximum Speed EVs.
 - **252+**: maximum Speed EVs with a Speed-raising nature.
 
-**Proposed:** 0 and 252 use a neutral nature, every level uses 31 IVs, and both **Rosters** share one chart,
-sorted by 252+.
+**Decided (Zach, 2026-12-22):** a fourth tick, in a different color, shows the speed with a Choice Scarf or a +1
+Speed boost. Both multiply Speed by 1.5, so one tick covers both.
 
-**Open:** where the chart goes, and whether anything beyond 252+ is shown, such as Choice Scarf.
+**Proposed:** 0 and 252 use a neutral nature, every level uses 31 IVs, and both **Rosters** share one chart,
+sorted by 252+. The fourth tick is 1.5 times the 252+ speed, joined to the bar by a faint dotted line
+because the speeds between them aren't part of the normal range.
+
+**Open:** where the chart goes.
 
 ### Strong Sets tab
 
