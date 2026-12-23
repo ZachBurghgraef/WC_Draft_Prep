@@ -30,7 +30,9 @@ added here as Zach makes them. Each point is one of:
 
 ### What a Coach sees first
 
-**Open.** No proposal yet.
+**Decided (Zach, 2026-12-23):** [speed tiers](#speed-tiers) come first on the main view, then the type charts, the
+support move grid and base stats. The speed chart holds both teams at once, and who can outspeed whom is easy
+to read even for a newcomer.
 
 ### Hidden information
 
