@@ -101,8 +101,10 @@ or two clicks, and always see the part of the league that is theirs.
 - **Proposed:** a scenario shows one situation, asks for one choice, and explains why each choice works
   or doesn't. It takes a minute or two. For example: your Heatran is facing Great Tusk; stay in, or
   switch to Corviknight? (Ground does four times damage to Heatran and none to Corviknight.)
-- **Proposed:** a small course is about five scenarios on one topic: drafting to a budget, covering
-  weaknesses, speed, when to switch, preparing for an opponent. Any order, nothing locked, each marked
+- **Decided:** start with battling fundamentals: switching defensively, double switching, offensive coverage
+  and speed tiers. The first scenarios and ideas for more are in `../learn/fundamentals.md`.
+- **Proposed:** a small course is three to five scenarios on one topic. Later topics include drafting to a
+  budget and preparing for an opponent. Any order, nothing locked, each marked
   with who it suits (new to Pokémon, or new to drafting).
 - **Proposed:** other pages link to the scenario that fits, such as the planner's weakness table.
 - **Proposed:** also holds plain explanations of draft terms and the knowledge graph explorer.
@@ -121,5 +123,5 @@ or two clicks, and always see the part of the league that is theirs.
 2. Do **Pools** ever play each other? Suggested: only in playoffs at the end, which would be a new feature.
 3. How did the Excel sheets rank the MVP race, and which past stats can be imported? Waiting for Zach
    to share them.
-4. Where do scenarios come from? Suggested: a first set written by hand, then ones made from real league
-   **Battles**, which are open to everyone once the **Match** ends.
+4. After the hand-written first set, should new scenarios be made from real league **Battles**? They're open
+   to everyone once the **Match** ends.
