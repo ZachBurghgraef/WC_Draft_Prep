@@ -153,6 +153,12 @@ level uses 31 IVs. Trick Room speeds (a Speed-lowering nature and 0 IVs) are lef
 **Decided (Zach, 2026-12-23):** the vertical line follows the cursor freely and shows the speed under it, even where
 no mark sits. It does not snap to marks. On a phone, the **Coach** drags it.
 
+**Decided (Zach, 2026-12-23):** hovering is for comparing, and clicking assigns. Clicking on a Pokémon at a speed opens
+a pop-up that offers to assign that speed to that Pokémon.
+
+**Open:** what an assigned speed changes elsewhere, such as the [damage calc](#damage-calc-tab) and the
+[team builder](#team-builder-tab), and what assigning a +1 speed means, since a Choice Scarf and a boost both give it.
+
 ### Damage calc tab
 
 **Decided (Zach, 2026-12-22):** mimic Draft Lab's approach. As seen on its site that day, it works like this:
