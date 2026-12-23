@@ -32,8 +32,8 @@ play the matchup. The **Coach** writes the plan, on the [notes tab](#notes-tab).
 ### What a Coach sees first
 
 **Decided (Zach, 2026-12-23):** [speed tiers](#speed-tiers) come first on the main view, then the type gaps and
-the support move grid. The speed chart holds both teams at once, and who can outspeed whom is easy
-to read even for a newcomer.
+the support move grid. They hold both teams at once, and who can outspeed whom is easy to read even for a
+newcomer. On the main view they are a ranked list, not the chart (changed later the same day).
 
 ### Hidden information
 
@@ -99,11 +99,13 @@ chart shows the three largest for each team, with those counts, so a **Coach** c
 **Decided (Zach, 2026-12-23):** base stats are not on the main view, only on the matchup facts tab. This replaces
 his pick from the day before to have them in both places.
 
-**Decided (Zach, 2026-12-22):** [speed tiers](#speed-tiers) are on both the main view and the matchup facts tab,
-confirmed 2026-12-23.
+**Decided (Zach, 2026-12-23):** the main view lists speeds instead of showing the speed chart. Both **Rosters** are
+ranked together in one list, fastest first. The type gaps and the support move grid stay. This replaces his pick
+from earlier that day to have the same chart in both places. The [chart](#speed-tiers) stays on the matchup facts
+tab.
 
-**Decided (Zach, 2026-12-23):** the speed chart is the same in both places, because it is useful to keep in mind. The
-facts tab doesn't add a table of exact speeds.
+**Proposed:** each row of the list shows the Pokémon, its team, and its speed at 0, 252 and 252+, ranked by 252+
+like the chart. The +1 speeds stay on the chart.
 
 **Open:** whether the main view and the prep sheet above are the same screen.
 
@@ -113,7 +115,7 @@ facts tab doesn't add a table of exact speeds.
 Draft Lab puts in its main view.
 
 **Decided (Zach, 2026-12-22), on the tab so far:** both type charts, base stats and [speed tiers](#speed-tiers).
-This tab has the full version, with every number, and the main view repeats only the speed tiers and the biggest
+This tab has the full version, with every number, and the main view repeats only a list of speeds and the biggest
 type gaps (Zach, 2026-12-23).
 
 **Decided (Zach, 2026-12-23):** the strong **Sets** tab from PR 16 is part of this tab, not a tab of its own.
@@ -138,7 +140,8 @@ the marks cover it too.
 **Decided (Zach, 2026-12-22):** in the app, hovering draws a vertical line down the chart, so a **Coach** can
 compare a speed against every other Pokémon.
 
-**Decided (Zach, 2026-12-22):** the chart is on both the main view and the matchup facts tab.
+**Decided (Zach, 2026-12-23):** the chart is on the matchup facts tab only. The [main view](#main-view) has a ranked
+list of speeds in its place.
 
 **Decided (Zach, 2026-12-23):** both **Rosters** share one chart, mixed together and sorted by 252+ speed, fastest
 first, so any two Pokémon can be compared. Each team is marked.
