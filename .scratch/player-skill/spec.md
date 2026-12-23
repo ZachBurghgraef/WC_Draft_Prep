@@ -338,6 +338,9 @@ it counts the move from the start.
 
 - Judge skill from how a **Coach** plays during **Battles**, with all the signals combined as
   factors.
+- Judge each decision by whether it improved the game state. What counts is the change, not where the
+  **Battle** ended, so the losing **Coach** isn't marked down just because their **Team** finished at
+  zero health.
 - Bad habits common among lower-skilled players are a possible first step, and should reduce the
   score significantly.
 - **Not bad habits in themselves:**
@@ -351,7 +354,6 @@ it counts the move from the start.
 
 **Suggested:**
 
-- Judge each choice by whether it improved the game-state score.
 - Judge a sack by the sequence that follows, not by the turn it happens.
 - Count habits over many **Battles**, rather than punishing single blunders.
 - Treat attacking into an obvious immunity or resist as a bad habit. **Proposed** limit: count it
@@ -470,7 +472,7 @@ Made-up numbers, with 1 point per 1v1 flipped on both metrics:
 
 - **Roster strength.** A dominant Pokémon left alive may show a good **Draft**, not good play. A
   **Coach** also needs a Pokémon that can remove hazards to earn that credit.
-  Looking at how the game state changes, as suggested above, helps but may not remove this.
+  Looking at how the game state changes, as decided above, helps but may not remove this.
 - **Luck.** Critical hits, misses and damage rolls move the game state without either **Coach**
   choosing better.
 - **The opponent.** Both **Coaches** choose at once, so one turn's change belongs to both choices.
