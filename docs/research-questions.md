@@ -134,12 +134,6 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** Zach, review of PR 11 (2026-12-21). Decide before M3's format and roster-only team validation.
 - **Status:** open
 
-### What the prep sheet's calcs assume without likely Sets
-
-- **Question:** The prep sheet no longer shows likely **Sets**. What should its damage calcs and threat list assume about an opponent's Pokémon? Proposed: the **Coach** enters the **Set** for a calc or picks one from the strong **Sets** tab, the threat list uses types, base stats and learnable moves, and speed tiers show each Pokémon's possible range.
-- **Source:** `.scratch/player-skill/spec.md` (Zach's decision on the prep sheet, 2026-12-22). Decide before M5.
-- **Status:** open
-
 ### Where the live view's likely Sets come from
 
 - **Question:** The live view uses likely **Sets** from OU. Do **Sets** built from OU usage stats hold together, given that the stats count moves, items and spreads separately, and how many OU games are enough to trust one? If they aren't good enough, ask Smogon for permission to use the **Sets** in its analyses, which are copyrighted. Proposed fallback for a Pokémon with no OU **Sets**: its own Smogon tier.
@@ -164,4 +158,16 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** Store the recommender's edges in Postgres or a graph database?
 - **Answer (Zach, 2026-12-20):** Postgres tables, loaded into NetworkX in the Python API for loop and path computation. See `docs/adr/0009-recommender-edges-in-postgres-with-networkx.md`.
+- **Status:** closed
+
+### Matchup prep: what goes on the facts tab
+
+- **Question:** What else goes on the matchup facts tab?
+- **Answer (Zach, 2026-12-23):** Nothing more. It holds the full type charts, base stats, the speed chart, and **Pins** and STAB coverage. See `.scratch/matchup-prep/spec.md`.
+- **Status:** closed
+
+### What the prep sheet's calcs assume without likely Sets
+
+- **Question:** The prep sheet no longer shows likely **Sets**. What should its damage calcs and threat list assume about an opponent's Pokémon?
+- **Answer (Zach, 2026-12-22 and 2026-12-23):** The calc shows damage against maximum bulk and no bulk, and the **Coach** can edit any **Set**. There is no threat list, because **Pins** and STAB coverage do its job. See `.scratch/matchup-prep/spec.md`.
 - **Status:** closed

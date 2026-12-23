@@ -186,8 +186,9 @@ speed tiers stay.
 **Decided, the live view keeps likely Sets, and they come from OU,** because OU **Sets** are typically well
 rounded and strong. This covers the live game state, the **Win Bar** and the **Live Calc**.
 
-**Decided, a separate strong Sets tab that identifies pins:** draft prep gets its own tab for strong
-**Sets**, covering the **Coach's Roster** and the opponent's. The main prep sheet still shows no **Sets**.
+**Decided, a strong Sets tab that identifies pins:** draft prep shows strong **Sets** on the matchup facts
+tab, covering the **Coach's Roster** and the opponent's. It was first planned as a tab of its own (changed by
+Zach, 2026-12-23; see `../matchup-prep/spec.md`). The main prep sheet still shows no **Sets**.
 The tab isn't a list of standard **Sets** or a ranking by 1v1s won. Its purpose is to find **Pins**, a
 term Zach borrowed from chess: an unavoidable truth of the matchup, where one Pokémon running a certain
 **Set** forces an outcome the other can't get around. See [Pins](#pins). **Closed Team Sheets** still
@@ -207,7 +208,7 @@ dated snapshot. Checked on 2026-12-22:
 - A Pokémon with no OU **Sets**, or too few OU games to trust, falls back to its own Smogon tier.
 
 **Proposed:** without a **Set**, the speed tiers show each Pokémon's possible speed range, from slowest
-to fastest. What the prep sheet's damage calcs and threat list assume is open question 20. The `/prep`
+to fastest. What the damage calcs assume is settled in question 20. The `/prep`
 placeholder page and the planned M5 test still mention likely **Sets**, and change when M5 is built.
 
 **Proposed, in more detail:**
@@ -790,9 +791,9 @@ Also tracked in `docs/research-questions.md`.
     never meet? Proposed: yes, because the choice was good when it was made. Does never using Tera cost
     anything? Proposed: no.
 20. **What do the prep sheet's damage calcs and threat list assume** about an opponent's Pokémon, now
-    that it shows no likely **Sets**? Proposed: the calc fills in the Pokémon and leaves its **Set** for
-    the **Coach** to enter or pick from the strong **Sets** tab, and the threat list uses types, base
-    stats and the moves it can learn.
+    that it shows no likely **Sets**? Settled (Zach, 2026-12-22 and 2026-12-23): the calc shows damage
+    against maximum bulk and no bulk, and the **Coach** can edit any **Set**. There is no threat list,
+    because **Pins** and STAB coverage do its job. See `../matchup-prep/spec.md`.
 21. **What counts as a Pin?** It is settled that the strong **Sets** tab exists to find them, and that they
     are offensive only, so walls don't count. Do they go beyond one-hit knockouts, for example always
     moving first and knocking out in two hits? How rare or easy to break can one be before it is left
