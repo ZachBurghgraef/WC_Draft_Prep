@@ -202,6 +202,13 @@ around. The boost only affects the chart, and assigning a speed then finds the E
 The bulk switch means no guess about the opponent's real **Set** is needed: a **Coach** can read the least and
 the most damage a move does.
 
+**Decided (Zach, 2026-12-23):** choosing one of the **Coach's** own Pokémon in the calc loads its **Set** from the
+[team builder](#team-builder-tab) straight away. Changes made in the calc stay in the calc, so a **Coach** can
+try things out. A "Save to builder" button writes them to the team builder.
+
+**Proposed:** switching to another Pokémon without saving drops the changes, and coming back loads the team
+builder's **Set** again.
+
 **Decided (Zach, 2026-12-23):** the calc locks for both players while their **Battle** is on. The rest of the prep
 stays open.
 
@@ -238,7 +245,8 @@ edits their **Sets**, and imports or exports the team. Nothing scores the team.
 **Decided against (Zach, 2026-12-22):** Draft Lab's Squad Builder, which scores builds against the opponent's
 likely **Sets**.
 
-**Proposed:** the **Sets** a **Coach** builds here are the saved ones the [damage calc](#damage-calc-tab) offers.
+**Decided (Zach, 2026-12-23):** the [damage calc](#damage-calc-tab) starts from the **Sets** built here, and changes them
+only when the **Coach** clicks "Save to builder".
 
 ## Tensions
 
