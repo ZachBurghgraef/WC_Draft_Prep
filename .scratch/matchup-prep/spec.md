@@ -97,8 +97,7 @@ worst, such as three weak and none that resist.
 chart shows the three largest for each team, with those counts, so a **Coach** can see why each type is there.
 
 **Decided (Zach, 2026-12-23):** apart from base Speed in the list below, base stats are not on the main view, only on
-the matchup facts tab. This replaces
-his pick from the day before to have them in both places.
+the matchup facts tab. This replaces his pick from the day before to have them in both places.
 
 **Decided (Zach, 2026-12-23):** the main view lists speeds instead of showing the speed chart. Both **Rosters** are
 ranked together in one list, fastest first. The type gaps and the support move grid stay. This replaces his pick
@@ -168,6 +167,9 @@ a pop-up that offers to assign that speed to that Pokémon.
 
 **Decided (Zach, 2026-12-23):** assigning a speed in the green +1 range assumes a Choice Scarf, so it also changes the
 Pokémon's item to one. The pop-up doesn't ask whether it is a Scarf or a boost.
+
+**Decided (Zach, 2026-12-23):** where a slow Pokémon's normal and green ranges overlap, the same speed can be reached
+with or without a Choice Scarf. Clicking there asks which of the two the **Coach** means.
 
 **Decided (Zach, 2026-12-23):** each Pokémon has its own boost menu at the right end of its row. The boost applies to
 that Pokémon alone and at any investment, so a **Coach** can compare a boosted Pokémon with ones that aren't.
