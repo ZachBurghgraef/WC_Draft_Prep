@@ -232,11 +232,8 @@ team builder only through "Save to builder".
 **Proposed:** the item is a Choice Band for a physical move and Choice Specs for a special one. Turning a button off
 also puts back the EVs and nature from before.
 
-**Decided (Zach, 2026-12-23):** max bulk also gives the Pokémon an Assault Vest, and turning it off puts back the item
-from before. He said this before max bulk was split in two.
-
-**Proposed:** only max special bulk gives the Assault Vest, because it raises Special Defense and not Defense. Max
-physical bulk leaves the item alone.
+**Decided (Zach, 2026-12-23):** max special bulk also gives the Pokémon an Assault Vest, and turning it off puts back
+the item from before. Max physical bulk leaves the item alone, because an Assault Vest doesn't raise Defense.
 
 **Proposed:** only one of the three can be on for a Pokémon, and turning one on turns the others off. A Pokémon holds
 one item, and its EVs can't cover two of them.
