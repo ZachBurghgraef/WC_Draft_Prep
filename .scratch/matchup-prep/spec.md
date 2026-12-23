@@ -80,15 +80,22 @@ has it. For both **Rosters** side by side, it shows which Pokémon can learn eac
 by job: hazards and removal, status, pivoting, setup, stopping setup, screens, trapping, healing and
 speed control.
 
-**Decided (Zach, 2026-12-22):** the defensive type charts for both **Rosters** are on the first screen too, in
-full. Each shows how every Pokémon takes each attacking type, with the **Roster's** totals underneath. They are on the matchup facts tab as well.
+**Decided (Zach, 2026-12-23):** the main view is the short version. It shows compact charts and stats, and the
+[matchup facts tab](#matchup-facts-tab) shows every number behind them.
+
+**Decided (Zach, 2026-12-22, changed 2026-12-23):** the defensive type charts for both **Rosters** are on the first
+screen too, first planned in full and now compact. The full charts, which show how every Pokémon takes each
+attacking type with the **Roster's** totals underneath, are on the matchup facts tab.
 
 **Decided (Zach, 2026-12-22):** base stats for both **Rosters** are on the first screen and on the matchup facts
 tab.
 
 **Decided (Zach, 2026-12-22):** [speed tiers](#speed-tiers) are on both as well.
 
-**Open:** whether the main view and the prep sheet above are the same screen, and whether to keep the
+**Proposed:** the speed chart is the same in both places, because it leads the main view and is already one
+compact chart.
+
+**Open:** what the compact type charts and base stats show, whether the main view and the prep sheet above are the same screen, and whether to keep the
 grid's doubles-only moves, since we play singles.
 
 ### Matchup facts tab
@@ -97,15 +104,13 @@ grid's doubles-only moves, since we play singles.
 Draft Lab puts in its main view.
 
 **Decided (Zach, 2026-12-22), on the tab so far:** both type charts, base stats and [speed tiers](#speed-tiers).
-All three are on the main view too, so a fact can be in two places.
+All three are on the main view too, so a fact can be in two places. This tab has the full version, with every
+number (Zach, 2026-12-23).
 
 **Decided (Zach, 2026-12-23):** the strong **Sets** tab from PR 16 is part of this tab, not a tab of its own.
 [Pins and STAB coverage](#pins-and-stab-coverage) are facts of the matchup too.
 
-**Open:**
-
-- What else goes on the tab, and does it show the charts and stats in more depth than the main view, or
-  just repeat them?
+**Open:** what else goes on the tab.
 
 ### Speed tiers
 
