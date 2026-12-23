@@ -140,8 +140,10 @@ compare a speed against every other Pokémon.
 
 **Decided (Zach, 2026-12-22):** the chart is on both the main view and the matchup facts tab.
 
-**Proposed:** 0 and 252 use a neutral nature, every level uses 31 IVs, and both **Rosters** share one chart,
-sorted by 252+. The +1 marks form a second bar just under the normal one, because the two ranges overlap
+**Decided (Zach, 2026-12-23):** both **Rosters** share one chart, mixed together and sorted by 252+ speed, fastest
+first, so any two Pokémon can be compared. Each team is marked.
+
+**Proposed:** 0 and 252 use a neutral nature, and every level uses 31 IVs. The +1 marks form a second bar just under the normal one, because the two ranges overlap
 for slow Pokémon. The hover line snaps to a mark and names its Pokémon, level and speed. On a phone, a
 tap does the same.
 
