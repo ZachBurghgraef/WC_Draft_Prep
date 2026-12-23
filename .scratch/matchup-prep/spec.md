@@ -43,6 +43,9 @@ Sheets**).
 
 **Decided:** the look follows the dark, dense, keyboard-friendly prep workspace of pokemondraftlab.com.
 
+**Decided (Zach, 2026-12-23):** everyone gets the same dense page, and it explains itself. Hovering or tapping a
+term, mark or number explains it in plain words. There is no separate simple view.
+
 ### Draft Lab as the model
 
 **Decided (Zach, 2026-12-22):** Draft Lab is also the model for what the interface looks at and what it
@@ -182,12 +185,12 @@ likely **Sets**.
 
 **Proposed:** the **Sets** a **Coach** builds here are the saved ones the [damage calc](#damage-calc-tab) offers.
 
-## Tensions to settle
+## Tensions
 
-Places where the points above pull against each other. **Open** unless marked settled.
+Places where the points above pulled against each other. All four are settled.
 
-1. **Dense or welcoming?** The style reference is dense, and half the audience is new to Pokémon. Does
-   everyone get the same page? Moving facts to their own tab helps, but doesn't settle it.
+1. **Dense or welcoming?** Settled (Zach, 2026-12-23): one dense page for everyone, with plain-word
+   explanations on hover or tap. See [Look and feel](#look-and-feel).
 2. **Is a threat ranking a fact?** Settled (Zach, 2026-12-22): there is no separate threats list. The
    [matchup facts tab](#pins-and-stab-coverage) answers story 58 with **Pins** and STAB coverage.
 3. **What do calcs assume?** Settled (Zach, 2026-12-22): as Draft Lab does it. See
