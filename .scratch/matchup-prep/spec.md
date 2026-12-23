@@ -160,6 +160,11 @@ Nothing on the tab comes from the opponent's real **Sets**. The detailed rules, 
 checked, belong to `.scratch/player-skill/spec.md` in
 [PR 16](https://github.com/ZachBurghgraef/WC_Draft_Prep/pull/16) and are not repeated here.
 
+### Notes tab
+
+**Decided (Zach, 2026-12-22):** as on Draft Lab, one private, autosaved note per matchup, on a tab of its own, for
+the week's game plan, threats and win conditions.
+
 ## Tensions to settle
 
 Places where the points above pull against each other. **Open** unless marked settled.
