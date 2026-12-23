@@ -153,7 +153,7 @@ level uses 31 IVs. Trick Room speeds (a Speed-lowering nature and 0 IVs) are lef
 **Decided (Zach, 2026-12-23):** the vertical line follows the cursor freely and shows the speed under it, even where
 no mark sits. It does not snap to marks. On a phone, the **Coach** drags it.
 
-**Decided (Zach, 2026-12-23):** hovering is for comparing, and clicking assigns. Clicking on a Pokémon at a speed opens
+**Decided (Zach, 2026-12-23):** hovering is for comparing, and clicking assigns. Clicking one of your own Pokémon at a speed opens
 a pop-up that offers to assign that speed to that Pokémon.
 
 **Decided (Zach, 2026-12-23):** assigning a speed changes that Pokémon's **Set** in the
