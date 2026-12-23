@@ -31,8 +31,8 @@ play the matchup. The **Coach** writes the plan, on the [notes tab](#notes-tab).
 
 ### What a Coach sees first
 
-**Decided (Zach, 2026-12-23):** [speed tiers](#speed-tiers) come first on the main view, then the type charts, the
-support move grid and base stats. The speed chart holds both teams at once, and who can outspeed whom is easy
+**Decided (Zach, 2026-12-23):** [speed tiers](#speed-tiers) come first on the main view, then the type gaps and
+the support move grid. The speed chart holds both teams at once, and who can outspeed whom is easy
 to read even for a newcomer.
 
 ### Hidden information
@@ -80,7 +80,7 @@ has it. For both **Rosters** side by side, it shows which Pokémon can learn eac
 by job: hazards and removal, status, pivoting, setup, stopping setup, screens, trapping, healing and
 speed control.
 
-**Decided (Zach, 2026-12-23):** the main view is the short version. It shows compact charts and stats, and the
+**Decided (Zach, 2026-12-23):** the main view is the short version. It shows compact charts, and the
 [matchup facts tab](#matchup-facts-tab) shows every number behind them.
 
 **Decided (Zach, 2026-12-22, changed 2026-12-23):** the defensive type charts for both **Rosters** are on the first
@@ -93,15 +93,16 @@ worst, such as three weak and none that resist.
 **Proposed:** a type's gap is the number of Pokémon weak to it minus the number that resist it or are immune. The
 chart shows the three largest for each team, with those counts, so a **Coach** can see why each type is there.
 
-**Decided (Zach, 2026-12-22):** base stats for both **Rosters** are on the first screen and on the matchup facts
-tab.
+**Decided (Zach, 2026-12-23):** base stats are not on the main view, only on the matchup facts tab. This replaces
+his pick from the day before to have them in both places.
 
-**Decided (Zach, 2026-12-22):** [speed tiers](#speed-tiers) are on both as well.
+**Decided (Zach, 2026-12-22):** [speed tiers](#speed-tiers) are on both the main view and the matchup facts tab,
+confirmed 2026-12-23.
 
 **Proposed:** the speed chart is the same in both places, because it leads the main view and is already one
 compact chart.
 
-**Open:** what the compact base stats show, whether the main view and the prep sheet above are the same screen,
+**Open:** whether the main view and the prep sheet above are the same screen,
 and whether to keep the grid's doubles-only moves, since we play singles.
 
 ### Matchup facts tab
@@ -110,8 +111,8 @@ and whether to keep the grid's doubles-only moves, since we play singles.
 Draft Lab puts in its main view.
 
 **Decided (Zach, 2026-12-22), on the tab so far:** both type charts, base stats and [speed tiers](#speed-tiers).
-All three are on the main view too, so a fact can be in two places. This tab has the full version, with every
-number (Zach, 2026-12-23).
+This tab has the full version, with every number, and the main view repeats only the speed tiers and the biggest
+type gaps (Zach, 2026-12-23).
 
 **Decided (Zach, 2026-12-23):** the strong **Sets** tab from PR 16 is part of this tab, not a tab of its own.
 [Pins and STAB coverage](#pins-and-stab-coverage) are facts of the matchup too.
