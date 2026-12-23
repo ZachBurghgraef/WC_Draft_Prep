@@ -225,7 +225,11 @@ things out. The EV sliders stay: a button sets them, and the **Coach** can still
 stat the chosen move uses. Max bulk is 252 HP EVs, plus 252 EVs and a boosting nature in the defense that move
 hits.
 
-**Open:** whether max attack also adds a damage item, such as a Choice Band.
+**Decided (Zach, 2026-12-23):** max attack also gives the Pokémon a Choice item. The buttons are toggles, and turning
+one off puts back the item the Pokémon had before.
+
+**Proposed:** the item is a Choice Band for a physical move and Choice Specs for a special one. Turning a button off
+also puts back the EVs and nature from before. Max bulk leaves the item alone.
 
 ### Pins and STAB coverage
 
