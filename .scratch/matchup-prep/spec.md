@@ -80,6 +80,9 @@ has it. For both **Rosters** side by side, it shows which Pokémon can learn eac
 by job: hazards and removal, status, pivoting, setup, stopping setup, screens, trapping, healing and
 speed control.
 
+**Decided (Zach, 2026-12-23):** for now the grid keeps Draft Lab's doubles-only moves, even though we play singles,
+because doubles will be added at some point.
+
 **Decided (Zach, 2026-12-23):** the main view is the short version. It shows compact charts, and the
 [matchup facts tab](#matchup-facts-tab) shows every number behind them.
 
@@ -102,8 +105,7 @@ confirmed 2026-12-23.
 **Proposed:** the speed chart is the same in both places, because it leads the main view and is already one
 compact chart.
 
-**Open:** whether the main view and the prep sheet above are the same screen,
-and whether to keep the grid's doubles-only moves, since we play singles.
+**Open:** whether the main view and the prep sheet above are the same screen.
 
 ### Matchup facts tab
 
