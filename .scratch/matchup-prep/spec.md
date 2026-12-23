@@ -62,7 +62,8 @@ moves to the matchup facts tab. **Open:** what else he would change.
 - The opponent's **Roster**.
 - Speed tiers.
 - Damage calcs prefilled from both **Rosters**.
-- Which of the opponent's Pokémon threaten the **Coach's Roster** most.
+- Which of the opponent's Pokémon threaten the **Coach's Roster** most, answered by the
+  [strong Sets tab](#strong-sets-tab) rather than a list of its own.
 - No **Sets**: neither likely ones, nor ones the opponent used in earlier **Matches**. Zach's reason for
   leaving out earlier ones is that every **Match** is unique, so a repeat is less likely than assumed.
 
@@ -152,19 +153,21 @@ copyrighted and need permission, so the first version may have to do without the
 - **STAB coverage**: how well each Pokémon's STAB types cover the other team.
 - **Other moves**, after STAB: the single hardest-hitting move of each other type.
 
+**Decided (Zach, 2026-12-22):** this tab does the job of Draft Lab's Threats tab. **Pins** and STAB coverage,
+shown for both teams, say who is dangerous and why, so there is no separate threats list.
+
 Nothing on the tab comes from the opponent's real **Sets**. The detailed rules, including how a **Pin** is
 checked, belong to `.scratch/player-skill/spec.md` in
 [PR 16](https://github.com/ZachBurghgraef/WC_Draft_Prep/pull/16) and are not repeated here.
 
 ## Tensions to settle
 
-Places where the points above pull against each other. All **open**.
+Places where the points above pull against each other. **Open** unless marked settled.
 
 1. **Dense or welcoming?** The style reference is dense, and half the audience is new to Pokémon. Does
    everyone get the same page? Moving facts to their own tab helps, but doesn't settle it.
-2. **Is a threat ranking a fact?** Story 58 asks for the Pokémon that threaten a **Roster** most. Ranking
-   them is a judgment, so if the page only shows facts, what is the ranking based on, and does the page
-   show why?
+2. **Is a threat ranking a fact?** Settled (Zach, 2026-12-22): there is no separate threats list. The
+   [strong Sets tab](#strong-sets-tab) answers story 58 with **Pins** and STAB coverage.
 3. **What do calcs assume?** Settled (Zach, 2026-12-22): as Draft Lab does it. See
    [Damage calc tab](#damage-calc-tab).
 4. **Is prep open during the Battle?** Story 53 puts the opponent's **Roster** beside the **Battle**, and
