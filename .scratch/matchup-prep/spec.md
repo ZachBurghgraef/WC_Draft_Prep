@@ -218,12 +218,12 @@ stays open.
 
 **Decided (Zach, 2026-12-23):** no Smogon **Sets**, now or later, so the calc has no menu of published **Sets**.
 
-**Decided (Zach, 2026-12-23):** the calc has buttons that give a Pokémon max bulk or max attack in one tap, for trying
-things out. The EV sliders stay: a button sets them, and the **Coach** can still move them afterwards.
+**Decided (Zach, 2026-12-23):** the calc has buttons that give a Pokémon max attack, max physical bulk or max special
+bulk in one tap, for trying things out. The EV sliders stay: a button sets them, and the **Coach** can still move them afterwards.
 
 **Proposed:** the buttons work on either team's Pokémon. Max attack is 252 EVs and a boosting nature in the attacking
-stat the chosen move uses. Max bulk is 252 HP EVs, plus 252 EVs and a boosting nature in the defense that move
-hits.
+stat the chosen move uses. Max physical bulk is 252 HP and 252 Defense EVs with a Defense-boosting nature. Max
+special bulk is the same with Special Defense.
 
 **Decided (Zach, 2026-12-23):** max attack also gives the Pokémon a Choice item. The buttons are toggles, and turning
 one off puts back the item the Pokémon had before. Like every other change in the calc, what they set reaches the
@@ -233,10 +233,13 @@ team builder only through "Save to builder".
 also puts back the EVs and nature from before.
 
 **Decided (Zach, 2026-12-23):** max bulk also gives the Pokémon an Assault Vest, and turning it off puts back the item
-from before. An Assault Vest only raises Special Defense, so it doesn't change the damage of physical moves.
+from before. He said this before max bulk was split in two.
 
-**Proposed:** only one of the two can be on for a Pokémon, and turning one on turns the other off. A Pokémon holds one
-item, and its EVs can't cover both.
+**Proposed:** only max special bulk gives the Assault Vest, because it raises Special Defense and not Defense. Max
+physical bulk leaves the item alone.
+
+**Proposed:** only one of the three can be on for a Pokémon, and turning one on turns the others off. A Pokémon holds
+one item, and its EVs can't cover two of them.
 
 ### Pins and STAB coverage
 
