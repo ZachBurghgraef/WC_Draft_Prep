@@ -147,7 +147,10 @@ first, so any two Pokémon can be compared. Each team is marked.
 overlap for slow Pokémon, and that is fine because the color tells them apart. There is no switch to show or
 hide +1.
 
-**Proposed:** 0 and 252 use a neutral nature, and every level uses 31 IVs. The hover line snaps to a mark and names
+**Decided (Zach, 2026-12-23):** 0 and 252 assume a neutral nature, only 252+ has a Speed-raising one, and every
+level uses 31 IVs. Trick Room speeds (a Speed-lowering nature and 0 IVs) are left out for now.
+
+**Proposed:** the hover line snaps to a mark and names
 its Pokémon, level and speed. On a phone, a tap does the same.
 
 ### Damage calc tab
