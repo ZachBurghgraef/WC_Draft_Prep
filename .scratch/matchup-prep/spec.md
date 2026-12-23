@@ -97,6 +97,21 @@ main view, so a fact can be in two places.
 - Is this the same tab as the strong **Sets** tab below, or a separate one? **Pins** and STAB coverage are
   also facts of the matchup.
 
+### Speed tiers
+
+**Decided (Zach, 2026-12-22):** speed tiers look different from Draft Lab's. Each Pokémon gets a bar, like an
+error bar, across the speeds it can reach, so a **Coach** can see where two Pokémon overlap. Each bar has
+graduated marks at three levels:
+
+- **0**: no Speed EVs.
+- **252**: maximum Speed EVs.
+- **252+**: maximum Speed EVs with a Speed-raising nature.
+
+**Proposed:** 0 and 252 use a neutral nature, every level uses 31 IVs, and both **Rosters** share one chart,
+sorted by 252+.
+
+**Open:** where the chart goes, and whether anything beyond 252+ is shown, such as Choice Scarf.
+
 ### Strong Sets tab
 
 **Decided** (PR 16). A separate tab, covering both **Rosters**, that shows:
