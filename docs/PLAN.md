@@ -14,6 +14,7 @@ This is the overview. The detail lives in the files the repo's Matt Pocock skill
 | `.scratch/league-platform-v1/map.md` + `issues/` | Every product question asked so far and its answer. |
 | `.scratch/battle-analytics/spec.md` | Per-coach battle metrics, starting with good switches. Draft. |
 | `docs/research-questions.md` | Project-wide log of open experiments and research questions. |
+| `.scratch/site-structure/spec.md` | The site's sections, landing page, pools and matchup entry. Draft with open questions. |
 | `docs/pr-review.md` | How pull requests are reviewed out loud, and the evidence each one must state. |
 | `docs/agents/` | Config for the skills (local-markdown issues, default triage labels, one domain). |
 
@@ -190,6 +191,10 @@ the core spec, ADR 0008 and the question tickets.
 - **Format:** Gen 9 6v6 singles on Showdown's `[Gen 9] Draft` ruleset with Tera preview, best of
   one, no ties, closed team sheets (opponents see your Roster, not your Sets). The code supports
   several formats; only this one ships.
+- **Sets after a match:** once a match ends, both players' full sets are open to the whole league,
+  including anything never revealed in the battle.
+- **Pools:** a season can have several pools of coaches. Each drafts at its own time on its own
+  board; a coach is in one pool, and all pools share one point list and rules.
 - **Draft:** live snake draft on our site, 8 Pokémon, 90-point budget, Smogon's Gen 9 Draft
   rules. Point values come from the most recent Smogon Gen 9 draft pool. Two Tera Captains
   worth at most 25 points together. League bans on Last Respects, Shed Tail and Moody, plus
@@ -197,7 +202,8 @@ the core spec, ADR 0008 and the question tickets.
   makes a catch-up pick on their next turn. Async drafting comes later.
 - **Free agency:** up to five free-agent trades per coach in the first half of the season; no
   coach-to-coach trades.
-- **Schedule:** round robin unless an admin enters one, plus a catch-up week at the end.
+- **Schedule:** an admin enters the matchups (a round robin can be the starting point), and can
+  hide a rivalry week's matchups until that week, plus a catch-up week at the end.
 - **Matches:** coaches enter availability by a weekly deadline (set at season setup, default
   Sunday 11:59 PM Eastern) and the site matches a time, or they pick one. Agreed times are
   visible to the whole league. Coaches have ±5 hours around the agreed time. No overlap or a
@@ -243,7 +249,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   roster-only login filter (done with M1 access, ADR 0010), recording plugin that saves the full log, input log and spectator
   view and reports the result. `/battle` page embedding the official client with an
   open-in-new-tab fallback. Deployed on the free VM.
-- [ ] **M4 Scheduling and results.** Round-robin schedule, availability entry and time matching,
+- [ ] **M4 Scheduling and results.** Admin-entered matchups with an optional
+  round-robin start, hidden rivalry weeks, availability entry and time matching,
   weekly deadline, match window, postponements, forfeits, no-show alerts, league-wide match
   times, catch-up week, automatic results from the battle server, standings, free-agent trades.
 - [ ] **M5 Prep sheet.** Pick an opponent, see their roster, likely sets from usage stats,

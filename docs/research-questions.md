@@ -63,6 +63,18 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
 - **Status:** open
 
+### MVP race formula for Pokémon
+
+- **Question:** How should the season MVP race rank Pokémon? KOs minus faints is the placeholder, but it favours attackers over walls and support. Should indirect KOs credit the Pokémon that caused them, and does a second race (damage taken, healing) cover support? How did the league's old Excel sheets rank it, and which past stats can be imported?
+- **Source:** `.scratch/site-structure/spec.md` (Zach, 2026-12-23). Zach will share the sheets in a later session.
+- **Status:** open
+
+### Pools meeting each other, and playoffs
+
+- **Question:** Do **Pools** ever play each other: only in playoffs, never, or during the regular **Season**? Playoffs aren't designed yet.
+- **Source:** `.scratch/site-structure/spec.md` (2026-12-23)
+- **Status:** open
+
 ### Login inside the embedded Showdown client
 
 - **Question:** Does Showdown login work inside the iframe on the `/battle` page (ADR 0004) on Safari and strict privacy settings, or will most **Coaches** end up on the open-in-new-tab fallback? Check during the first bring-up.
