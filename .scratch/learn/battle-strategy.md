@@ -293,3 +293,8 @@ physical attacks, and their **Weezing-Galar** has set Misty Terrain. What do you
 - **Hydro Pump.** Yes. It does 40 to 47%, and the terrain doesn't affect it.
 
 **Lesson:** the right move changes with the field. Misty Terrain protects their Pokémon from your status too.
+
+## On hold
+
+- **Forcing progress**, such as Future Sight from Galarian Slowking followed by Hoopa-Unbound. Zach wants to research
+  it first (2026-12-23); see "Forcing progress against a team" in `docs/research-questions.md`.
