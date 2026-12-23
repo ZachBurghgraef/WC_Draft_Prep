@@ -97,6 +97,8 @@ Decided 2026-12-18 (full write-up: https://claude.ai/artifact/GM5MCgFjrxSoMYvAMm
     If that bites, the next step is hosting our own copy of the client on our domain. It's
     AGPL, which only requires publishing our changes, and our repo is public anyway. A fully
     custom battle screen with `@pkmn/client` / `@pkmn/view` stays a "someday".
+  - **Silent to strangers** (ADR 0011): Caddy drops any connection to the server unless a signed-in
+    coach opened it from that network with the site's "Open the battle server" button.
   - **Invite-only on the server too:** a small private login-hook plugin turns away any
     Showdown username that isn't on the league roster, which the website fills when someone
     accepts an invite. We don't register the server, so it isn't publicly listed.
@@ -233,6 +235,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     **Invite Links** per **Coach Slot**, every feature page behind sign-in, `/admin` for slots
     and invites, `/account` to link a Showdown username, proved with a one-time code typed on the
     battle server (ADR 0010).
+  - [x] The battle server gives strangers no reply (ADR 0011).
   - [ ] Admin panel: create season, format, tier list import (Smogon Gen 9 draft pool) and
     editing, budget, roster size, pick timer, weekly deadline.
 - [ ] **M2 Draft planner and live draft.** Planner with point budget and type coverage

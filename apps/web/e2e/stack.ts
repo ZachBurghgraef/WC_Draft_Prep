@@ -25,6 +25,7 @@ export const E2E = {
     DISCORD_CLIENT_SECRET: "e2e-secret",
     DISCORD_API_URL: `http://localhost:${discordPort}/api`,
     WCD_BATTLE_SERVER_KEY: "e2e-battle-server-key",
+    WCD_SHOWDOWN_CLIENT_URL: `http://localhost:${discordPort}/health`, // stands in for the client
   },
   webEnv: {
     WCD_API_URL: `http://localhost:${apiPort}`,

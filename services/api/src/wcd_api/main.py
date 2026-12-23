@@ -27,7 +27,14 @@ def cors_origins(env: str | None = None) -> list[str]:
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
-app = FastAPI(title="WC Draft League API")
+# The interactive docs list every endpoint, so they're off unless asked for (local work).
+api_docs = bool(os.environ.get("WCD_API_DOCS"))
+app = FastAPI(
+    title="WC Draft League API",
+    docs_url="/docs" if api_docs else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if api_docs else None,
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins(),

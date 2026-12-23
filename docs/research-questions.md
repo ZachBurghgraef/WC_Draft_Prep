@@ -73,6 +73,13 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** Does Showdown see each player's real IP behind Caddy (needed for its bans and rate limits)? `services/showdown/config/config.js` trusts `X-Forwarded-For` from private Docker addresses (`proxyip`), and Caddy sets that header, but it's only been checked with one local client. Confirm on the VM with two players on different networks (`/ip` as an admin).
 - **Source:** Docker and Caddy setup (2026-12-21)
+- **Update (2026-12-23):** this now also decides whether **Coaches** can reach the **Battle Server** at all (ADR 0011). If Caddy only sees a private address, "Open the battle server" sends the Coach back to `/battle` with a message.
+- **Status:** open
+
+### How often a battle pass gets in a Coach's way
+
+- **Question:** A pass covers one network for 12 hours (ADR 0011). How often do **Coaches** lose access because their address changes (phones, VPNs, iCloud Private Relay), and is 12 hours right? If it's a nuisance, hosting our own client would let a cookie replace it.
+- **Source:** ADR 0011 (2026-12-23)
 - **Status:** open
 
 ### Arm image size and build time on the VM
@@ -84,6 +91,7 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 ### Guests on the Battle Server
 
 - **Question:** Guests (connected but not logged in) can't chat, challenge or enter battle rooms, but they can still open the server and see the lobby's user list. Is that enough for ADR 0007, or should the server drop any connection that doesn't log in with a roster name within a minute?
+- **Update (2026-12-23):** strangers can no longer connect at all (ADR 0011), so this is now only about people sharing a network with a **Coach**.
 - **Source:** `services/showdown/chat-plugins/wcd-roster-login.js` (2026-12-21)
 - **Status:** open
 

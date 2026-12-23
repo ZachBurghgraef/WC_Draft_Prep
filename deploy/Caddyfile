@@ -5,23 +5,74 @@
 #   wcd-league.duckdns.org real hostname; Caddy gets and renews a Let's Encrypt certificate.
 #                          The name must point at this machine and ports 80 and 443 must be open.
 #   http://localhost       plain HTTP, no certificate at all
+{
+	# The :80 block at the end does the redirect instead, so it can leave some paths unanswered.
+	auto_https disable_redirects
+}
+
 {$SITE_ADDRESS:localhost} {
 	encode zstd gzip
 
+	# Who is really calling. This replaces any value the caller sent, so the API can trust it.
+	request_header X-WCD-Client-IP {remote_host}
+
 	# Battle Server: Showdown's SockJS and WebSocket endpoints all live under /showdown/.
-	# reverse_proxy passes WebSocket upgrades through on its own.
-	handle /showdown/* {
-		reverse_proxy showdown:8000
+	# Ask the API first whether a signed-in Coach opened the battle server from this network
+	# (ADR 0011). Everyone else gets no answer at all: `abort` closes the connection.
+	handle /showdown* {
+		reverse_proxy api:8000 {
+			method GET
+			rewrite /battle-server/gate
+			# The question itself is plain HTTP, even when the caller wants a WebSocket.
+			header_up -Upgrade
+			header_up -Connection
+			@coach status 204
+			handle_response @coach {
+				# Passes WebSocket upgrades through on its own.
+				reverse_proxy showdown:8000
+			}
+			handle_response {
+				abort
+			}
+		}
 	}
 
-	# Only the Battle Server asks this, over the Compose network. It needs a key anyway; this
-	# keeps it off the internet entirely.
-	handle /battle-server/* {
-		respond 404
+	# Where a Coach's browser swaps its one-time ticket for that permission. A bad ticket gets
+	# no answer either.
+	handle /battle-pass/* {
+		reverse_proxy api:8000 {
+			@refused status 4xx
+			handle_response @refused {
+				abort
+			}
+		}
+	}
+
+	# Only the Battle Server and the check above ask this, over the Compose network.
+	handle /battle-server* {
+		abort
 	}
 
 	# Everything else is the API (/health, /jobs, /kg/sparql, ...).
 	handle {
 		reverse_proxy api:8000
+	}
+
+	# If the API or the Battle Server is down, those paths still say nothing.
+	handle_errors {
+		@quiet path /showdown* /battle-pass* /battle-server*
+		abort @quiet
+	}
+}
+
+# Plain HTTP: send everyone to HTTPS, except on the paths above. (Let's Encrypt's own checks are
+# answered before this.)
+:80 {
+	@quiet path /showdown* /battle-pass* /battle-server*
+	handle @quiet {
+		abort
+	}
+	handle {
+		redir https://{host}{uri} 308
 	}
 }

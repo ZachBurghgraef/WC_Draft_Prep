@@ -80,3 +80,21 @@ test("an invite link creates an account and lands on the league home", async ({
   await coach.close();
   await other.close();
 });
+
+test("a coach opens the battle server from the site, and only then may their network in", async ({
+  page,
+  context,
+}) => {
+  // Caddy sets this header in production; here the browser stands in for it.
+  const headers = { "X-WCD-Client-IP": "8.8.8.8" };
+  const gate = async () =>
+    (await page.request.get(`${E2E.apiUrl}/battle-server/gate`, { headers })).status();
+  expect(await gate()).toBe(403);
+
+  await context.setExtraHTTPHeaders(headers);
+  await page.goto("/battle");
+  const opened = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Open the battle server" }).click();
+  await expect(await opened).toHaveURL(E2E.apiEnv.WCD_SHOWDOWN_CLIENT_URL);
+  expect(await gate()).toBe(204);
+});

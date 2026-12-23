@@ -38,6 +38,9 @@ services:
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
       DISCORD_API_URL: ${DISCORD_API_URL:-https://discord.com/api}
       WCD_BATTLE_SERVER_KEY: ${WCD_BATTLE_SERVER_KEY:?set WCD_BATTLE_SERVER_KEY in deploy/.env}
+      # The official Showdown client, pointed at this Battle Server (ADR 0004).
+      WCD_SHOWDOWN_CLIENT_URL: ${WCD_SHOWDOWN_CLIENT_URL:-https://play.pokemonshowdown.com/~~${SITE_ADDRESS:-localhost}:${HTTPS_PORT:-443}}
+      WCD_API_DOCS: ${WCD_API_DOCS:-}
     volumes:
       - api_data:/var/lib/wcd
     # No ports: only Caddy reaches it, over the Compose network.

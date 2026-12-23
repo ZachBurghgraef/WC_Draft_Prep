@@ -12,6 +12,7 @@ database can't be used to sign in or claim a slot.
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import re
 import secrets
 from collections.abc import Callable
@@ -43,6 +44,8 @@ INVITE_LIFETIME = timedelta(days=7)
 SESSION_LIFETIME = timedelta(days=30)
 LINK_CODE_LIFETIME = timedelta(minutes=30)
 LINK_CODE_LENGTH = 6
+BATTLE_TICKET_LIFETIME = timedelta(minutes=1)  # only has to survive one redirect
+BATTLE_PASS_LIFETIME = timedelta(hours=12)
 LINK_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I to misread
 
 
@@ -132,6 +135,26 @@ sessions = Table(
     Column("expires_at", UtcDateTime, nullable=False),
 )
 
+# How a Coach's browser gets through to the Battle Server (ADR 0011). The site hands it a ticket;
+# presenting the ticket lets in the network it came from. Both die with the session.
+battle_tickets = Table(
+    "battle_ticket",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("session_id", ForeignKey("session.id"), nullable=False),
+    Column("token_hash", String(64), nullable=False, unique=True),
+    Column("expires_at", UtcDateTime, nullable=False),
+)
+
+battle_passes = Table(
+    "battle_pass",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("session_id", ForeignKey("session.id"), nullable=False),
+    Column("network", String(64), nullable=False, index=True),
+    Column("expires_at", UtcDateTime, nullable=False),
+)
+
 
 def _new_id(key: Any) -> int:
     """The id of a just-inserted row."""
@@ -146,6 +169,22 @@ def _hash(token: str) -> str:
 def showdown_id(name: str) -> str:
     """Showdown's `toID`: lowercase, letters and digits only."""
     return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+def client_network(address: str, *, allow_private: bool = False) -> str | None:
+    """The network a battle pass covers: one IPv4 address, or an IPv6 /64 (one household; devices
+    change address within it). None for anything that isn't a public address: seeing one means a
+    proxy or Docker is hiding the real client, and a pass for it would let everyone in."""
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return None
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    if not (ip.is_global or allow_private):
+        return None
+    prefix = 32 if ip.version == 4 else 64
+    return str(ipaddress.ip_network((ip, prefix), strict=False))
 
 
 class AccessError(Exception):
@@ -442,7 +481,78 @@ class AccessStore:
 
     def sign_out(self, token: str) -> None:
         with self._engine.begin() as db:
+            mine = select(sessions.c.id).where(sessions.c.token_hash == _hash(token))
+            db.execute(battle_tickets.delete().where(battle_tickets.c.session_id.in_(mine)))
+            db.execute(battle_passes.delete().where(battle_passes.c.session_id.in_(mine)))
             db.execute(sessions.delete().where(sessions.c.token_hash == _hash(token)))
+
+    # --- Reaching the Battle Server (ADR 0011) -------------------------------------------------
+
+    def create_battle_ticket(self, session_token: str) -> str:
+        """A one-time ticket the Coach's browser swaps for a battle pass."""
+        ticket = secrets.token_urlsafe(32)
+        now = self._now()
+        with self._engine.begin() as db:
+            session_id = db.execute(
+                select(sessions.c.id)
+                .where(sessions.c.token_hash == _hash(session_token))
+                .where(sessions.c.expires_at > now)
+            ).scalar_one_or_none()
+            if session_id is None:
+                raise AccessError("signed-out", "Sign in first.")
+            db.execute(battle_tickets.delete().where(battle_tickets.c.expires_at <= now))
+            db.execute(
+                insert(battle_tickets).values(
+                    session_id=session_id,
+                    token_hash=_hash(ticket),
+                    expires_at=now + BATTLE_TICKET_LIFETIME,
+                )
+            )
+        return ticket
+
+    def use_battle_ticket(self, ticket: str, network: str | None) -> None:
+        """Spend a ticket and let its Coach's network reach the Battle Server for a while."""
+        now = self._now()
+        with self._engine.begin() as db:
+            row = db.execute(
+                select(battle_tickets.c.id, battle_tickets.c.session_id)
+                .where(battle_tickets.c.token_hash == _hash(ticket))
+                .where(battle_tickets.c.expires_at > now)
+            ).first()
+            # One-time: only the request that deletes the ticket may use it.
+            if (
+                row is None
+                or db.execute(battle_tickets.delete().where(battle_tickets.c.id == row.id)).rowcount
+                != 1
+            ):
+                raise AccessError("bad-battle-ticket", "This ticket was used or has expired.")
+            if network is not None:
+                db.execute(battle_passes.delete().where(battle_passes.c.expires_at <= now))
+                db.execute(
+                    insert(battle_passes).values(
+                        session_id=row.session_id,
+                        network=network,
+                        expires_at=now + BATTLE_PASS_LIFETIME,
+                    )
+                )
+        if network is None:
+            raise AccessError("hidden-address", "The server can't see this browser's address.")
+
+    def may_reach_battle_server(self, network: str | None) -> bool:
+        """Whether a signed-in Coach who still holds a Coach Slot has a pass for this network."""
+        if network is None:
+            return False
+        now = self._now()
+        with self._engine.connect() as db:
+            row = db.execute(
+                select(battle_passes.c.id)
+                .join(sessions, sessions.c.id == battle_passes.c.session_id)
+                .join(slots, slots.c.coach_id == sessions.c.coach_id)
+                .where(battle_passes.c.network == network)
+                .where(battle_passes.c.expires_at > now)
+                .where(sessions.c.expires_at > now)
+            ).first()
+        return row is not None
 
     # --- Showdown username and the Battle Server -----------------------------------------------
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { BattleServerLink } from "@/components/battle-server-link";
 import { requestShowdownLink, type FormState } from "./actions";
 
 export function ShowdownNameForm({
@@ -49,7 +50,7 @@ export function ShowdownNameForm({
           </p>
           <ol className="list-decimal space-y-1 pl-5 text-muted">
             <li>
-              Log in to the league battle server as{" "}
+              Open the battle server with the button below, and log in as{" "}
               <strong className="text-foreground">{state.request.showdown_userid}</strong> with its
               Showdown password.
             </li>
@@ -58,6 +59,7 @@ export function ShowdownNameForm({
               chat.
             </li>
           </ol>
+          <BattleServerLink />
           <p className="text-muted">
             The code works once, until {until(state.request.expires_at)}. This proves the name is
             yours, so nobody else can link it.
