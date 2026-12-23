@@ -102,8 +102,8 @@ his pick from the day before to have them in both places.
 **Decided (Zach, 2026-12-22):** [speed tiers](#speed-tiers) are on both the main view and the matchup facts tab,
 confirmed 2026-12-23.
 
-**Proposed:** the speed chart is the same in both places, because it leads the main view and is already one
-compact chart.
+**Proposed:** the speed chart itself is the same in both places, and the facts tab adds a table of all six speeds for
+every Pokémon, because exact speeds are hard to read off the chart.
 
 **Open:** whether the main view and the prep sheet above are the same screen.
 
@@ -150,8 +150,8 @@ hide +1.
 **Decided (Zach, 2026-12-23):** 0 and 252 assume a neutral nature, only 252+ has a Speed-raising one, and every
 level uses 31 IVs. Trick Room speeds (a Speed-lowering nature and 0 IVs) are left out for now.
 
-**Proposed:** the hover line snaps to a mark and names
-its Pokémon, level and speed. On a phone, a tap does the same.
+**Decided (Zach, 2026-12-23):** the vertical line follows the cursor freely and shows the speed under it, even where
+no mark sits. It does not snap to marks. On a phone, the **Coach** drags it.
 
 ### Damage calc tab
 
