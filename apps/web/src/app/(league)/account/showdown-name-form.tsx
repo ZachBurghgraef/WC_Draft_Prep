@@ -54,10 +54,7 @@ export function ShowdownNameForm({
               <strong className="text-foreground">{state.request.showdown_userid}</strong> with its
               Showdown password.
             </li>
-            <li>
-              Type <code className="text-foreground">/leaguelink {state.request.code}</code> in any
-              chat.
-            </li>
+            <li>Type the code in the &quot;Link your name&quot; chat that opens there.</li>
           </ol>
           <BattleServerLink />
           <p className="text-muted">

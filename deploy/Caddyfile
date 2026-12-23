@@ -8,6 +8,18 @@
 {
 	# The :80 block at the end does the redirect instead, so it can leave some paths unanswered.
 	auto_https disable_redirects
+	# Warning and error lines can otherwise include the visitor's network address.
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>headers delete
+			}
+		}
+	}
 }
 
 {$SITE_ADDRESS:localhost} {

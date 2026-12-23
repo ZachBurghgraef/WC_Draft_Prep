@@ -85,27 +85,30 @@ check "Battle Server WebSocket upgrade through Caddy" "101" -o /dev/null -w '%{h
 # SockJS's fallback when WebSockets are blocked: the POST must reach Showdown, not the API.
 check "Battle Server XHR fallback through Caddy" $'o\n|200' -w '|%{http_code}' -X POST "$base/showdown/000/smoketest/xhr"
 
-# Someone on another address (another container) still gets nothing, even claiming the Coach's.
-coach_ip="$("${compose[@]}" exec -T api python -c "
-import sqlite3
-db = sqlite3.connect('/var/lib/wcd/wcd.sqlite3')
-print(db.execute('select network from battle_pass').fetchone()[0].split('/')[0])")"
+# The address comes from Caddy, never from the caller: a Coach who claims another address is still
+# let in, and someone on another address (another container) still gets nothing.
+check "a forged address header changes nothing" '"websocket":true' "$base/showdown/info" \
+  -H 'X-WCD-Client-IP: 8.8.8.8'
 got="$("${compose[@]}" exec -T fake-discord python -c "
 import httpx
 def get(path):
     return httpx.Client(verify=False).get(
-        'https://caddy' + path, extensions={'sni_hostname': 'localhost'},
-        headers={'Host': 'localhost', 'X-WCD-Client-IP': '$coach_ip'})
+        'https://caddy' + path, extensions={'sni_hostname': 'localhost'}, headers={'Host': 'localhost'})
 print(get('/health').status_code)
 try:
     print('answered', get('/showdown/info').status_code)
 except httpx.RemoteProtocolError:
     print('silent')")"
-[[ "$got" == $'200\nsilent' ]] || fail "another address with a forged header: got '$got'"
-echo "ok: another address gets nothing, even with a forged header"
+[[ "$got" == $'200\nsilent' ]] || fail "another address: got '$got'"
+echo "ok: another address gets nothing while a Coach is in"
 
 "${compose[@]}" stop api >/dev/null
 silent "nothing leaks while the API is down" "$base/showdown/info"
+# Coaches' network addresses stay out of the logs, even in Caddy's error lines from just now.
+logs="$("${compose[@]}" logs --no-log-prefix api caddy)"
+[[ "$logs" != *'/battle-pass/'*'HTTP/1.1"'* && "$logs" != *'"remote_ip"'* && "$logs" != *'"client_ip"'* ]] ||
+  fail "a visitor's address is in the logs"
+echo "ok: no visitor addresses in the API's or Caddy's logs"
 check "plain HTTP redirects to HTTPS" "308" -o /dev/null -w '%{http_code}' \
   "http://localhost:$HTTP_PORT/health"
 

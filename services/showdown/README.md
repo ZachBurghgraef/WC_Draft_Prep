@@ -11,9 +11,10 @@ What's here today:
   no backdoor, no REPL).
 - `chat-plugins/wcd-roster-login.js`: the roster login filter (ADR 0007, ADR 0010). A login is
   admitted only if the name is registered on Showdown and the API says it's linked to a Coach
-  who holds a Coach Slot; anyone else is turned back into a guest, and guests can't enter
-  battle rooms. A name the Coach has asked to link stays logged in, outside battles, until its
-  owner types `/leaguelink CODE` (the code from the site's Account page), which makes the link.
+  who holds a Coach Slot; anyone else is turned back into a guest. Until someone
+  is admitted they see nothing, and after 2 minutes they're disconnected (ADR 0012). A name the
+  Coach has asked to link gets 10 minutes and a tab to type the code from the site's Account page,
+  which makes the link.
   Settings: `WCD_API_URL`, `WCD_BATTLE_SERVER_KEY`. Fails closed.
 - `Dockerfile`: installs the pinned package and copies the overlay in. `deploy/compose.yaml`
   runs it behind Caddy; see `deploy/README.md` to try it locally.

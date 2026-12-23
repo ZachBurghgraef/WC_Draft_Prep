@@ -2,10 +2,17 @@
 Seam: the HTTP API, called the way Caddy calls it (it sets X-WCD-Client-IP).
 """
 
+import time
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from access_fixtures import League
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from wcd_api import main
+from wcd_api.access.store import battle_tickets
 
 HOME = "8.8.8.8"
 STRANGER = "1.1.1.1"
@@ -86,6 +93,33 @@ def test_a_hidden_address_never_gets_a_pass(league: League, ip: str) -> None:
     status, location = open_from(league, ticket(league, league.admin()), ip)
     assert (status, location) == (303, "http://localhost:3000/battle?problem=hidden-address")
     assert gate(league, ip) == 403
+
+
+def test_a_coachs_address_is_never_written_down(league: League, tmp_path: Path) -> None:
+    open_from(league, ticket(league, league.admin()), HOME)
+    assert gate(league, HOME) == 204
+    for file in tmp_path.iterdir():
+        assert HOME.encode() not in file.read_bytes(), file.name
+    assert HOME not in repr(vars(league.store._passes))
+
+
+def test_expired_passes_and_tickets_are_deleted_on_a_timer(
+    league: League, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_from(league, ticket(league, league.admin()), HOME)
+    ticket(league, league.admin())
+    league.store.purge_expired()
+    assert gate(league, HOME) == 204
+
+    league.clock.advance(timedelta(hours=12))
+    monkeypatch.setattr(main, "get_store", lambda: league.store)
+    with TestClient(main.app):  # starting the API runs the timer's first round
+        deadline = time.monotonic() + 5
+        while league.store._passes._expiry and time.monotonic() < deadline:
+            time.sleep(0.01)
+    assert not league.store._passes._expiry
+    with league.store._engine.connect() as db:
+        assert db.execute(select(battle_tickets)).all() == []
 
 
 def test_the_api_does_not_publish_its_endpoint_list(league: League) -> None:

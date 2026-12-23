@@ -237,7 +237,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     **Invite Links** per **Coach Slot**, every feature page behind sign-in, `/admin` for slots
     and invites, `/account` to link a Showdown username, proved with a one-time code typed on the
     battle server (ADR 0010).
-  - [x] The battle server gives strangers no reply (ADR 0011).
+  - [x] The battle server gives strangers no reply (ADR 0011), and shows nothing to anyone who
+    isn't logged in as a coach (ADR 0012).
   - [ ] Admin panel: create season, format, tier list import (Smogon Gen 9 draft pool) and
     editing, budget, roster size, pick timer, weekly deadline.
 - [ ] **M2 Draft planner and live draft.** Planner with point budget and type coverage

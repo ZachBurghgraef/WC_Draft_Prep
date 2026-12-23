@@ -18,6 +18,7 @@ import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from threading import Lock
 from typing import Any
 
 from sqlalchemy import (
@@ -136,22 +137,14 @@ sessions = Table(
 )
 
 # How a Coach's browser gets through to the Battle Server (ADR 0011). The site hands it a ticket;
-# presenting the ticket lets in the network it came from. Both die with the session.
+# presenting the ticket lets in the network it came from. Passes are not a table: they say where a
+# Coach is, so they live only in memory (see BattlePasses).
 battle_tickets = Table(
     "battle_ticket",
     metadata,
     Column("id", Integer, primary_key=True),
     Column("session_id", ForeignKey("session.id"), nullable=False),
     Column("token_hash", String(64), nullable=False, unique=True),
-    Column("expires_at", UtcDateTime, nullable=False),
-)
-
-battle_passes = Table(
-    "battle_pass",
-    metadata,
-    Column("id", Integer, primary_key=True),
-    Column("session_id", ForeignKey("session.id"), nullable=False),
-    Column("network", String(64), nullable=False, index=True),
     Column("expires_at", UtcDateTime, nullable=False),
 )
 
@@ -185,6 +178,39 @@ def client_network(address: str, *, allow_private: bool = False) -> str | None:
         return None
     prefix = 32 if ip.version == 4 else 64
     return str(ipaddress.ip_network((ip, prefix), strict=False))
+
+
+class BattlePasses:
+    """Which networks may reach the Battle Server, and through which sign-in session.
+
+    A Coach's address is personal, so it's never written down: only a keyed hash is kept, only in
+    this process's memory, and the key is made at startup. A restart ends every pass."""
+
+    def __init__(self) -> None:
+        self._key = secrets.token_bytes(32)
+        self._lock = Lock()
+        self._expiry: dict[tuple[bytes, int], datetime] = {}
+
+    def _digest(self, network: str) -> bytes:
+        return hashlib.blake2b(network.encode(), key=self._key).digest()
+
+    def add(self, network: str, session_id: int, expires_at: datetime) -> None:
+        with self._lock:
+            self._expiry[self._digest(network), session_id] = expires_at
+
+    def sessions_for(self, network: str, now: datetime) -> list[int]:
+        """Sessions with a live pass for this network."""
+        digest = self._digest(network)
+        with self._lock:
+            return [s for (d, s), end in self._expiry.items() if d == digest and end > now]
+
+    def forget_expired(self, now: datetime) -> None:
+        with self._lock:
+            self._expiry = {k: end for k, end in self._expiry.items() if end > now}
+
+    def end(self, session_id: int) -> None:
+        with self._lock:
+            self._expiry = {k: end for k, end in self._expiry.items() if k[1] != session_id}
 
 
 class AccessError(Exception):
@@ -268,6 +294,7 @@ class AccessStore:
     def __init__(self, engine: Engine, clock: Clock = utc_now) -> None:
         self._engine = engine
         self._now = clock
+        self._passes = BattlePasses()
         metadata.create_all(engine)
 
     # --- Admin setup -------------------------------------------------------------------------
@@ -481,10 +508,14 @@ class AccessStore:
 
     def sign_out(self, token: str) -> None:
         with self._engine.begin() as db:
-            mine = select(sessions.c.id).where(sessions.c.token_hash == _hash(token))
-            db.execute(battle_tickets.delete().where(battle_tickets.c.session_id.in_(mine)))
-            db.execute(battle_passes.delete().where(battle_passes.c.session_id.in_(mine)))
-            db.execute(sessions.delete().where(sessions.c.token_hash == _hash(token)))
+            session_id = db.execute(
+                select(sessions.c.id).where(sessions.c.token_hash == _hash(token))
+            ).scalar_one_or_none()
+            if session_id is None:
+                return
+            db.execute(battle_tickets.delete().where(battle_tickets.c.session_id == session_id))
+            db.execute(sessions.delete().where(sessions.c.id == session_id))
+        self._passes.end(session_id)  # the database may give this id to a later session
 
     # --- Reaching the Battle Server (ADR 0011) -------------------------------------------------
 
@@ -500,7 +531,6 @@ class AccessStore:
             ).scalar_one_or_none()
             if session_id is None:
                 raise AccessError("signed-out", "Sign in first.")
-            db.execute(battle_tickets.delete().where(battle_tickets.c.expires_at <= now))
             db.execute(
                 insert(battle_tickets).values(
                     session_id=session_id,
@@ -526,30 +556,30 @@ class AccessStore:
                 != 1
             ):
                 raise AccessError("bad-battle-ticket", "This ticket was used or has expired.")
-            if network is not None:
-                db.execute(battle_passes.delete().where(battle_passes.c.expires_at <= now))
-                db.execute(
-                    insert(battle_passes).values(
-                        session_id=row.session_id,
-                        network=network,
-                        expires_at=now + BATTLE_PASS_LIFETIME,
-                    )
-                )
         if network is None:
             raise AccessError("hidden-address", "The server can't see this browser's address.")
+        self._passes.add(network, row.session_id, now + BATTLE_PASS_LIFETIME)
+
+    def purge_expired(self) -> None:
+        """Delete what has run out and is no use any more. The API runs it on a timer."""
+        now = self._now()
+        self._passes.forget_expired(now)
+        with self._engine.begin() as db:
+            db.execute(battle_tickets.delete().where(battle_tickets.c.expires_at <= now))
 
     def may_reach_battle_server(self, network: str | None) -> bool:
         """Whether a signed-in Coach who still holds a Coach Slot has a pass for this network."""
         if network is None:
             return False
         now = self._now()
+        session_ids = self._passes.sessions_for(network, now)
+        if not session_ids:
+            return False
         with self._engine.connect() as db:
             row = db.execute(
-                select(battle_passes.c.id)
-                .join(sessions, sessions.c.id == battle_passes.c.session_id)
+                select(sessions.c.id)
                 .join(slots, slots.c.coach_id == sessions.c.coach_id)
-                .where(battle_passes.c.network == network)
-                .where(battle_passes.c.expires_at > now)
+                .where(sessions.c.id.in_(session_ids))
                 .where(sessions.c.expires_at > now)
             ).first()
         return row is not None

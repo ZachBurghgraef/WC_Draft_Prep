@@ -56,7 +56,7 @@ test("an invite link creates an account and lands on the league home", async ({
   await coachPage.getByRole("link", { name: "Misty" }).click();
   await coachPage.getByLabel("Showdown username").fill("Misty Waterflower");
   await coachPage.getByRole("button", { name: "Link" }).click();
-  await expect(coachPage.getByText("/leaguelink ")).toBeVisible();
+  await expect(coachPage.getByText("Your code:")).toBeVisible();
   const code = (await coachPage.locator("code").first().innerText()).trim();
   expect(code).toMatch(/^[A-Z2-9]{6}$/);
   // The battle server confirms it once the name's owner types the code there.

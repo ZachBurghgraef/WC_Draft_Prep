@@ -123,13 +123,6 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** Docker and Caddy setup (2026-12-21)
 - **Status:** open
 
-### Guests on the Battle Server
-
-- **Question:** Guests (connected but not logged in) can't chat, challenge or enter battle rooms, but they can still open the server and see the lobby's user list. Is that enough for ADR 0007, or should the server drop any connection that doesn't log in with a roster name within a minute?
-- **Update (2026-12-23):** strangers can no longer connect at all (ADR 0011), so this is now only about people sharing a network with a **Coach**.
-- **Source:** `services/showdown/chat-plugins/wcd-roster-login.js` (2026-12-21)
-- **Status:** open
-
 ### SQLite or Postgres for league data
 
 - **Question:** League access data (slots, invites, sessions) runs on SQLite through SQLAlchemy on the API's volume. Keep it there for 12 to 30 users (backups are one file), or move it to Postgres with the job queue? This feeds the "Neon or Postgres on the VM" question above. Switching is a `WCD_DATABASE_URL` change plus a driver; schema migrations (Alembic) come with the first schema change after launch.
@@ -155,6 +148,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Status:** open
 
 ## Closed
+
+### Guests on the Battle Server
+
+- **Question:** Guests could still open the server and see the lobby's user list. Is that enough for ADR 0007, or should the server drop any connection that doesn't log in?
+- **Answer (Zach, 2026-12-23):** No guests: someone is logged in as a **Coach** or not on the server. Until they log in they see nothing, and they're disconnected after 2 minutes. See ADR 0012.
+- **Status:** closed
 
 ### Proving a Coach owns the Showdown name they link
 
