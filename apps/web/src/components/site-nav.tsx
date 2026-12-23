@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { currentCoach } from "@/lib/access/session";
 
 export const NAV_ITEMS = [
   {
@@ -32,7 +34,35 @@ export function SiteNav() {
             </li>
           ))}
         </ul>
+        <div className="ml-auto">
+          <Suspense>
+            <SessionLinks />
+          </Suspense>
+        </div>
       </nav>
     </header>
+  );
+}
+
+async function SessionLinks() {
+  const coach = await currentCoach().catch(() => null);
+  if (!coach) {
+    return (
+      <Link href="/sign-in" className="text-muted hover:text-foreground">
+        Sign in
+      </Link>
+    );
+  }
+  return (
+    <div className="flex gap-4 text-muted">
+      {coach.slots.some((s) => s.is_admin) && (
+        <Link href="/admin" className="hover:text-foreground">
+          Admin
+        </Link>
+      )}
+      <Link href="/account" className="hover:text-foreground">
+        {coach.display_name}
+      </Link>
+    </div>
   );
 }

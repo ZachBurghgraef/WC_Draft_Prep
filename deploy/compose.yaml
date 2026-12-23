@@ -30,17 +30,32 @@ services:
     restart: unless-stopped
     environment:
       WCD_CORS_ORIGINS: ${WCD_CORS_ORIGINS:-http://localhost:3000}
+      # League access data (Coach Slots, invites, sessions). SQLite on a volume until Postgres
+      # is chosen (docs/research-questions.md); set a postgresql+psycopg:// URL to switch.
+      WCD_DATABASE_URL: ${WCD_DATABASE_URL:-sqlite:////var/lib/wcd/wcd.sqlite3}
+      WCD_SITE_URL: ${WCD_SITE_URL:-http://localhost:3000}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      DISCORD_API_URL: ${DISCORD_API_URL:-https://discord.com/api}
+      WCD_BATTLE_SERVER_KEY: ${WCD_BATTLE_SERVER_KEY:?set WCD_BATTLE_SERVER_KEY in deploy/.env}
+    volumes:
+      - api_data:/var/lib/wcd
     # No ports: only Caddy reaches it, over the Compose network.
 
   showdown:
     build: ../services/showdown
     restart: unless-stopped
+    environment:
+      # The roster login filter asks the API whether each login holds a Coach Slot.
+      WCD_API_URL: http://api:8000
+      WCD_BATTLE_SERVER_KEY: ${WCD_BATTLE_SERVER_KEY:?set WCD_BATTLE_SERVER_KEY in deploy/.env}
     volumes:
       # Battle logs and chat logs. Survives rebuilds; back it up off the VM.
       - showdown_logs:/srv/wcd-showdown/node_modules/pokemon-showdown/logs
     # No ports: players connect through Caddy at /showdown/.
 
 volumes:
+  api_data:
   caddy_data:
   caddy_config:
   showdown_logs:

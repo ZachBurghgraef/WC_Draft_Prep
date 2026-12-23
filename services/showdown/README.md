@@ -1,18 +1,25 @@
 # services/showdown
 
 Our overlay on the pinned, MIT-licensed `pokemon-showdown` package (ADR 0003): league formats
-and chat plugins, copied into the installed server at build time. The formats and plugins
-arrive in M3; for now this folder holds the planned tests so the contract is written down.
+and chat plugins, copied into the installed server at build time. The league format and the
+recording plugin arrive in M3.
 
 What's here today:
 
 - `package.json` pins `pokemon-showdown` exactly. Upgrading Showdown is a version bump here.
 - `config/config.js`: our settings, merged over Showdown's defaults (port, trusted proxy,
   no backdoor, no REPL).
+- `chat-plugins/wcd-roster-login.js`: the roster login filter (ADR 0007, ADR 0010). A login is
+  admitted only if the name is registered on Showdown and the API says it's linked to a Coach
+  who holds a Coach Slot; anyone else is turned back into a guest, and guests can't enter
+  battle rooms. A name the Coach has asked to link stays logged in, outside battles, until its
+  owner types `/leaguelink CODE` (the code from the site's Account page), which makes the link.
+  Settings: `WCD_API_URL`, `WCD_BATTLE_SERVER_KEY`. Fails closed.
 - `Dockerfile`: installs the pinned package and copies the overlay in. `deploy/compose.yaml`
   runs it behind Caddy; see `deploy/README.md` to try it locally.
 
 ```sh
 npm ci
-npm test
+npm test   # unit tests, plus tests/end-to-end.test.ts, which starts the real server with our
+           # overlay and logs in with assertions signed by a test key
 ```

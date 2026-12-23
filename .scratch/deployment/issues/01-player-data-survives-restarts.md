@@ -1,5 +1,5 @@
 Type: task
-Status: in progress (battle logs and certificates done in PR 11; account data waits for PR 13)
+Status: done (battle logs and certificates in PR 11, account data in PR 13)
 
 # Regression test: player data survives restarts and rebuilds
 
@@ -67,3 +67,10 @@ scenarios catch a missing volume.)
 
 Left for PR 13: add a `seed_`/`snapshot_` pair for the API database (Coach Slot, Invite Link,
 account, session still valid, linked Showdown name still admitted) and its name to `STORES`.
+
+### 2026-12-21: account data added in PR 13
+
+`deploy/restart-test.sh` gained an `account_data` store. Its seed signs a Coach in through the
+real path (admin CLI invite, the Discord stand-in from `deploy/compose.test.yaml`, a Showdown name
+linked with its one-time code); its snapshot reads back the Coach with their old session, their
+Coach Slot, the linked name the Battle Server still admits, and the invite still marked used.

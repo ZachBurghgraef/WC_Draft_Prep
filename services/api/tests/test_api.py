@@ -1,4 +1,5 @@
 import pytest
+from access_fixtures import League
 from fastapi.testclient import TestClient
 from fixtures_dex import DEX
 
@@ -6,25 +7,26 @@ from wcd_api import main
 from wcd_api.kg import build_graph
 
 
-def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
+def client(monkeypatch: pytest.MonkeyPatch, league: League) -> TestClient:
+    """A signed-in client: everything but /health needs a session (ADR 0007)."""
     main.graph.cache_clear()
     monkeypatch.setattr(main, "load_dex", lambda: DEX)
     monkeypatch.setattr(main, "graph", lambda: build_graph(DEX))
-    return TestClient(main.app)
+    return TestClient(main.app, headers=league.admin())
 
 
-def test_health(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert client(monkeypatch).get("/health").json() == {"status": "ok"}
+def test_health(monkeypatch: pytest.MonkeyPatch, league: League) -> None:
+    assert client(monkeypatch, league).get("/health").json() == {"status": "ok"}
 
 
-def test_unknown_job_kind_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
-    r = client(monkeypatch).post("/jobs", json={"kind": "nope"})
+def test_unknown_job_kind_is_rejected(monkeypatch: pytest.MonkeyPatch, league: League) -> None:
+    r = client(monkeypatch, league).post("/jobs", json={"kind": "nope"})
     assert r.status_code == 400
 
 
-def test_sparql_select(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_sparql_select(monkeypatch: pytest.MonkeyPatch, league: League) -> None:
     q = "SELECT ?s WHERE { ?s <https://pokemonkg.org/ontology#evolvesTo> ?o }"
-    rows = client(monkeypatch).post("/kg/sparql", json={"query": q}).json()
+    rows = client(monkeypatch, league).post("/kg/sparql", json={"query": q}).json()
     assert rows == [{"s": "https://wc-draft-league.example/id/species/charmander"}]
 
 

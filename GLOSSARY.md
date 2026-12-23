@@ -21,8 +21,12 @@ _Avoid_: Player (reserve for the two sides of a single **Battle**), user, manage
 A **Coach** who can change **League** settings, the **Tier List**, the **Schedule** and invites.
 _Avoid_: Commissioner, mod, host
 
+**Coach Slot**:
+A place for one **Coach** in a **League**, created by an **Admin**. Claimed by whoever signs in with Discord through its **Invite Link**; an Admin slot makes its holder an **Admin**.
+_Avoid_: Seat, roster slot (a **Roster** holds Pokémon, not people), spot
+
 **Invite Link**:
-A link from an **Admin** that is the only way to create an account and join a **League**.
+A one-time link from an **Admin**, tied to one **Coach Slot**, that is the only way to create an account and join a **League**. Expires after 7 days.
 _Avoid_: Referral, signup code
 
 **Format**:
@@ -152,6 +156,10 @@ _Avoid_: Roster, lineup, squad
 **Set**:
 One Pokémon's moves, item, ability, EVs, nature and Tera type.
 _Avoid_: Build, spread (a spread is only the EVs)
+
+**Pin**:
+An offensive matchup outcome, such as a guaranteed knockout, that one Pokémon's **Set** forces and the other can't get around; borrowed from chess.
+_Avoid_: Trap (trapping stops a switch), hard counter, wall (a **Pin** is never defensive)
 
 **Closed Team Sheet**:
 The rule that a **Coach** sees an opponent's **Roster** before a **Match** but not their **Sets**; the default for 6v6 singles.

@@ -3,9 +3,9 @@
 # Build context: services/showdown. Base images are multi-arch, so building on the Arm VM gives
 # a linux/arm64 image.
 #
-# Until M3 adds the league format, login filter and recording plugin, this runs plain Showdown
-# with only config/config.js changed. Don't expose it publicly before the login filter exists
-# (ADR 0007).
+# The overlay so far: config/config.js and the roster login filter (ADR 0007), which asks the API
+# at WCD_API_URL, with WCD_BATTLE_SERVER_KEY, whether each login holds a Coach Slot. The league
+# format and recording plugin come with M3.
 
 FROM node:22-slim
 
@@ -15,8 +15,10 @@ WORKDIR /srv/wcd-showdown
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-# The overlay: copy our files into the installed server. M3 adds formats and chat plugins here.
+# The overlay: copy our files into the installed server. Showdown loads every .js file in
+# dist/server/chat-plugins/ as a chat plugin. M3 adds the format and recording plugin here.
 COPY config/config.js node_modules/pokemon-showdown/config/config.js
+COPY chat-plugins/wcd-roster-login.js node_modules/pokemon-showdown/dist/server/chat-plugins/
 
 WORKDIR /srv/wcd-showdown/node_modules/pokemon-showdown
 # Showdown writes chat-plugin state here and logs under logs/ (a volume in deploy/compose.yaml).
