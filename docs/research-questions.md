@@ -81,6 +81,18 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** Docker and Caddy setup (2026-12-21)
 - **Status:** open
 
+### Guests on the Battle Server
+
+- **Question:** Guests (connected but not logged in) can't chat, challenge or enter battle rooms, but they can still open the server and see the lobby's user list. Is that enough for ADR 0007, or should the server drop any connection that doesn't log in with a roster name within a minute?
+- **Source:** `services/showdown/chat-plugins/wcd-roster-login.js` (2026-12-21)
+- **Status:** open
+
+### SQLite or Postgres for league data
+
+- **Question:** League access data (slots, invites, sessions) runs on SQLite through SQLAlchemy on the API's volume. Keep it there for 12 to 30 users (backups are one file), or move it to Postgres with the job queue? This feeds the "Neon or Postgres on the VM" question above. Switching is a `WCD_DATABASE_URL` change plus a driver; schema migrations (Alembic) come with the first schema change after launch.
+- **Source:** `services/api/src/wcd_api/access/` (2026-12-21)
+- **Status:** open
+
 ### Which league rules live in the battle server's format file, and which are looked up live
 
 - **Question:** A custom format (for example `[Gen 9] WC Draft`) is a file in the `services/showdown` overlay, committed to git and copied into the image at build time (ADR 0003). Changing it means a rebuild and restart, which ends **Battles** in progress, or Showdown's `/hotpatch formats` on the running server (but a hotpatched file that isn't also committed is lost at the next rebuild). Which rules belong in that file (clauses, mechanics, standing bans), and which should the battle server read live from league settings so an **Admin** can change them with no deploy (**Rosters**, point values, per-league bans, a second format)? How does it read them: polling the API, or the site pushing changes?
@@ -88,6 +100,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Status:** open
 
 ## Closed
+
+### Proving a Coach owns the Showdown name they link
+
+- **Question:** Should the site prove a **Coach** owns the Showdown username they link, so nobody can claim another Coach's name and lock them out?
+- **Answer (Zach, 2026-12-21):** Yes, with a quick check at linking rather than Admin approval: a one-time code from `/account`, typed as `/leaguelink CODE` on the Battle Server while logged in as that name. See ADR 0010.
+- **Status:** closed
 
 ### Recommender graph storage
 

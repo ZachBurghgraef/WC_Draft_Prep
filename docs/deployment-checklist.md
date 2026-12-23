@@ -77,13 +77,15 @@ Caddy needs a hostname, not a bare IP, to get a free Let's Encrypt certificate.
 ## 5. Discord and Vercel
 
 - [ ] 👤 Create a Discord application in the Discord Developer Portal for sign-in (OAuth2).
-  Note the client ID and secret; add the redirect URL once the Vercel URL is known.
+  Note the client ID and secret; add the redirect URL `https://<site>/auth/discord/callback`
+  once the Vercel URL is known. Until then, everything runs against the local stand-in
+  (`services/api/src/wcd_api/dev/fake_discord.py`); switching is configuration only.
 - [ ] 👤 Create a Vercel account on the **Hobby** plan, import
   `ZachBurghgraef/WC_Draft_Prep`, and set the project's **Root Directory** to `apps/web`.
   Every push to `main` then deploys the site, and every PR gets a preview URL. Website deploys
   don't touch the battle server, so they're safe at any time.
-- [ ] 👤 Add the site's environment variables in Vercel (the setup PR lists them): the API URL,
-  the Neon connection string, and the Discord client ID and secret.
+- [ ] 👤 Add the site's environment variables in Vercel: `WCD_API_URL` (the VM's HTTPS URL)
+  and `DISCORD_CLIENT_ID`. The Discord secret goes only to the API (`deploy/.env`), not Vercel.
 - [ ] 👤 Leave the production URL unshared until invite links work (M1). ADR 0007 keeps every
   feature behind sign-in; a preview URL is fine to look at before then.
 
@@ -93,11 +95,13 @@ These are what's missing from the repo today. Most belong to milestones M1 and M
 `docs/PLAN.md`; the rest is deployment plumbing.
 
 - [ ] 🛠️ **Battle Server** (M3): `services/showdown` overlay on the pinned `pokemon-showdown`
-  package, with the `[Gen 9] WC Draft` format, roster-only login filter and recording plugin
-  (ADR 0003, ADR 0007).
-- [ ] 🛠️ **Sign-in and invite links** (M1): Discord sign-in, invite links from an **Admin**, every
-  feature page behind sign-in, and the site filling the league **Roster** that the battle
-  server's login filter reads.
+  package, with the `[Gen 9] WC Draft` format and recording plugin (ADR 0003). The roster-only
+  login filter is done (ADR 0007, ADR 0010).
+- [x] 🛠️ **Sign-in and invite links** (M1): Discord sign-in, one-time invite links tied to a
+  **Coach Slot**, every feature page behind sign-in, and the battle server's roster login filter
+  (ADR 0010). Built and tested against a Discord stand-in.
+- [ ] 👤 Make the first Admin on the VM: `docker compose -f deploy/compose.yaml exec api python
+  -m wcd_api.access.cli create-league "WC Draft League"`, then open the printed link.
 - [ ] 🛠️ **Postgres** in the API: replace the in-memory job runner with a Postgres table as the
   job queue, with migrations.
 - [x] 🛠️ **Dockerfiles** for `services/api` and `services/showdown`, built for `linux/arm64`.
@@ -115,8 +119,9 @@ These are what's missing from the repo today. Most belong to milestones M1 and M
   `.gitignore`. The public repo must never hold a secret.
 - [x] 🛠️ **`deploy/smoke-test.sh`**: builds and starts the stack locally and checks the API,
   the knowledge graph and a Showdown WebSocket through Caddy. Runs in CI.
-- [x] 🛠️ **`deploy/restart-test.sh`**: Showdown's logs and Caddy's certificates survive a restart,
-  `down`/`up`, a rebuild and a Docker restart. Runs in CI. The API database joins it with PR 13.
+- [x] 🛠️ **`deploy/restart-test.sh`**: Coach accounts, slots, invites, sessions and linked Showdown
+  names (API database), Showdown's logs and Caddy's certificates survive a restart, `down`/`up`,
+  a rebuild and a Docker restart. Runs in CI.
 - [ ] 🛠️ **`deploy/setup-vm.sh`**: one-time VM setup. Docker Engine and the Compose plugin,
   the iptables rules for 80 and 443, unattended security upgrades, and a `deploy` user.
 - [ ] 🛠️ **Deploy workflow** (`.github/workflows/deploy.yml`), see section 8.

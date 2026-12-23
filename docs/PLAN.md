@@ -211,7 +211,9 @@ the core spec, ADR 0008 and the question tickets.
 
 ## League data
 
-Relational data (lives in Postgres, not the graph): `League`, `Season`, `Coach`, `Invite`,
+Relational data (lives in Postgres, not the graph; until Postgres is wired in, the access tables
+`league`, `coach`, `coach_slot`, `invite`, `session` use SQLite through SQLAlchemy and move with a
+`WCD_DATABASE_URL` change): `League`, `Season`, `Coach`, `CoachSlot`, `Invite`,
 `TierList` (point values and bans), `DraftPick` (species, cost, round, skipped/catch-up),
 `FreeAgentTrade`, `Week`, `Match`, `Availability`, `Postponement`, `Battle` (full log,
 spectator view), `BattleStat`. The graph links to
@@ -226,15 +228,19 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 - [x] **M0.5 Testing structure.** Linters (ESLint, Prettier, tsc; Ruff, mypy), Vitest and
   Playwright for the site, planned tests for every milestone, all in CI (`docs/testing.md`).
   The game format is injected as a `GameFormat` (Gen 9 6v6 singles is the only one).
-- [ ] **M1 Access and league setup.** Discord sign-in, invite links, every feature page behind
-  sign-in, admin panel: create league and season, format, tier list import (Smogon Gen 9 draft
-  pool) and editing, budget, roster size, pick timer, weekly deadline.
+- [ ] **M1 Access and league setup.**
+  - [x] Discord sign-in (tested against a local stand-in until the Discord app exists), one-time
+    **Invite Links** per **Coach Slot**, every feature page behind sign-in, `/admin` for slots
+    and invites, `/account` to link a Showdown username, proved with a one-time code typed on the
+    battle server (ADR 0010).
+  - [ ] Admin panel: create season, format, tier list import (Smogon Gen 9 draft pool) and
+    editing, budget, roster size, pick timer, weekly deadline.
 - [ ] **M2 Draft planner and live draft.** Planner with point budget and type coverage
   (coverage started in M0), saved boards. Live snake draft room with the 5-minute pick timer,
   skipped and catch-up picks, admin pause and undo, Tera Captains after the draft.
 - [ ] **M3 Battle server.** `services/showdown` overlay on the pinned `pokemon-showdown`
   package (confirmed to work on 0.11.11): `[Gen 9] WC Draft` format, roster-only team validation,
-  roster-only login filter, recording plugin that saves the full log, input log and spectator
+  roster-only login filter (done with M1 access, ADR 0010), recording plugin that saves the full log, input log and spectator
   view and reports the result. `/battle` page embedding the official client with an
   open-in-new-tab fallback. Deployed on the free VM.
 - [ ] **M4 Scheduling and results.** Round-robin schedule, availability entry and time matching,

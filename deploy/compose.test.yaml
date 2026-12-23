@@ -1,0 +1,20 @@
+# Test-only additions to compose.yaml: the local Discord stand-in, so tests can sign a Coach in
+# through the real sign-in path. NEVER use this file on the VM: with it, anyone can sign in as
+# anyone. Used by deploy/restart-test.sh.
+services:
+  api:
+    environment:
+      DISCORD_CLIENT_ID: test-client
+      DISCORD_CLIENT_SECRET: test-secret
+      DISCORD_API_URL: http://fake-discord:8099/api
+
+  fake-discord:
+    build:
+      context: ..
+      dockerfile: services/api/Dockerfile
+    command: ["uvicorn", "wcd_api.dev.fake_discord:app", "--host", "0.0.0.0", "--port", "8099"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8099/health', timeout=4)"]
+      interval: 5s
+      retries: 10
+    # No ports: only the API (and this test, through `docker compose exec`) reaches it.
