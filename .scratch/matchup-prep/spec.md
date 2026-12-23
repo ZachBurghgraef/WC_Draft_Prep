@@ -160,8 +160,9 @@ a pop-up that offers to assign that speed to that Pokémon.
 [team builder](#team-builder-tab). The chart also marks the speed the team builder currently gives each of the
 **Coach's** Pokémon.
 
-**Open:** what assigning a speed to an opponent's Pokémon does, since the team builder only holds the **Coach's**
-own, and what assigning a +1 speed means, since a Choice Scarf and a boost both give it.
+**Decided (Zach, 2026-12-23):** clicking an opponent's Pokémon does nothing. Their bars are only for comparing.
+
+**Open:** what assigning a +1 speed means, since a Choice Scarf and a boost both give it.
 
 ### Damage calc tab
 
