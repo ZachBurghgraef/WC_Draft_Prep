@@ -74,7 +74,10 @@ by job: hazards and removal, status, pivoting, setup, stopping setup, screens, t
 speed control.
 
 **Decided (Zach, 2026-12-22):** the defensive type charts for both **Rosters** are on the first screen too, in
-full. Each shows how every Pokémon takes each attacking type, with the **Roster's** totals underneath.
+full. Each shows how every Pokémon takes each attacking type, with the **Roster's** totals underneath. They are on the matchup facts tab as well.
+
+**Decided (Zach, 2026-12-22):** base stats for both **Rosters** are on the first screen and on the matchup facts
+tab.
 
 **Open:** whether the main view and the prep sheet above are the same screen, and whether to keep the
 grid's doubles-only moves, since we play singles.
@@ -84,9 +87,13 @@ grid's doubles-only moves, since we play singles.
 **Decided (Zach, 2026-12-22):** a new tab holds the facts of the matchup, taking some of the information that
 Draft Lab puts in its main view.
 
+**Decided (Zach, 2026-12-22), on the tab so far:** both type charts and base stats. Both also stay on the
+main view, so a fact can be in two places.
+
 **Open:**
 
-- Which information moves to the tab, and which stays in the main view?
+- What else goes on the tab, and does it show the charts and stats in more depth than the main view, or
+  just repeat them?
 - Is this the same tab as the strong **Sets** tab below, or a separate one? **Pins** and STAB coverage are
   also facts of the matchup.
 
