@@ -102,8 +102,8 @@ his pick from the day before to have them in both places.
 **Decided (Zach, 2026-12-22):** [speed tiers](#speed-tiers) are on both the main view and the matchup facts tab,
 confirmed 2026-12-23.
 
-**Proposed:** the speed chart itself is the same in both places, and the facts tab adds a table of all six speeds for
-every Pokémon, because exact speeds are hard to read off the chart.
+**Decided (Zach, 2026-12-23):** the speed chart is the same in both places, because it is useful to keep in mind. The
+facts tab doesn't add a table of exact speeds.
 
 **Open:** whether the main view and the prep sheet above are the same screen.
 
