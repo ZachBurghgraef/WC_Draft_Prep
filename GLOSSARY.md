@@ -161,6 +161,10 @@ _Avoid_: Roster, lineup, squad
 One Pokémon's moves, item, ability, EVs, nature and Tera type.
 _Avoid_: Build, spread (a spread is only the EVs)
 
+**Pin**:
+An offensive matchup outcome, such as a guaranteed knockout, that one Pokémon's **Set** forces and the other can't get around; borrowed from chess.
+_Avoid_: Trap (trapping stops a switch), hard counter, wall (a **Pin** is never defensive)
+
 **Closed Team Sheet**:
 The rule that a **Coach** sees an opponent's **Roster** before a **Match** but not their **Sets**; the default for 6v6 singles.
 _Avoid_: Hidden team, closed sheets (as a verb phrase)
