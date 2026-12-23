@@ -73,6 +73,9 @@ has it. For both **Rosters** side by side, it shows which Pokémon can learn eac
 by job: hazards and removal, status, pivoting, setup, stopping setup, screens, trapping, healing and
 speed control.
 
+**Decided (Zach, 2026-12-22):** the defensive type charts for both **Rosters** are on the first screen too, in
+full. Each shows how every Pokémon takes each attacking type, with the **Roster's** totals underneath.
+
 **Open:** whether the main view and the prep sheet above are the same screen, and whether to keep the
 grid's doubles-only moves, since we play singles.
 
