@@ -114,7 +114,10 @@ tab.
 **Decided (Zach, 2026-12-23):** the list shows one number for each Pokémon, its base Speed, and is ranked by it. Speeds
 at 0, 252, 252+ and +1 stay on the chart.
 
-**Open:** whether the main view and the prep sheet above are the same screen.
+**Decided (Zach, 2026-12-23), to start with:** the main view is the prep sheet above, on one screen. It holds the
+base Speed list, the type gaps and the support move grid. The prep sheet's damage calcs are on the
+[damage calc tab](#damage-calc-tab), and its threats are answered by the
+[Pins and STAB coverage](#pins-and-stab-coverage) on the matchup facts tab.
 
 ### Matchup facts tab
 
@@ -163,8 +166,8 @@ level uses 31 IVs. Trick Room speeds (a Speed-lowering nature and 0 IVs) are lef
 **Decided (Zach, 2026-12-23):** the vertical line follows the cursor freely and shows the speed under it, even where
 no mark sits. It does not snap to marks. On a phone, the **Coach** drags it.
 
-**Decided (Zach, 2026-12-23):** hovering is for comparing, and clicking assigns. Clicking one of your own Pokémon at a speed opens
-a pop-up that offers to assign that speed to that Pokémon.
+**Decided (Zach, 2026-12-23):** hovering is for comparing, and clicking assigns. Clicking one of the
+**Coach's** own Pokémon at a speed opens a pop-up that offers to assign that speed to that Pokémon.
 
 **Decided (Zach, 2026-12-23):** assigning a speed changes that Pokémon's **Set** in the
 [team builder](#team-builder-tab). The chart also marks the speed the team builder currently gives each of the
