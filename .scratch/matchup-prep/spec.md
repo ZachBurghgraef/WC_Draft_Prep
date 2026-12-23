@@ -63,7 +63,7 @@ moves to the matchup facts tab. **Open:** what else he would change.
 - Speed tiers.
 - Damage calcs prefilled from both **Rosters**.
 - Which of the opponent's Pokémon threaten the **Coach's Roster** most, answered by the
-  [strong Sets tab](#strong-sets-tab) rather than a list of its own.
+  [Pins and STAB coverage](#pins-and-stab-coverage) rather than a list of its own.
 - No **Sets**: neither likely ones, nor ones the opponent used in earlier **Matches**. Zach's reason for
   leaving out earlier ones is that every **Match** is unique, so a repeat is less likely than assumed.
 
@@ -93,12 +93,13 @@ Draft Lab puts in its main view.
 **Decided (Zach, 2026-12-22), on the tab so far:** both type charts, base stats and [speed tiers](#speed-tiers).
 All three are on the main view too, so a fact can be in two places.
 
+**Decided (Zach, 2026-12-23):** the strong **Sets** tab from PR 16 is part of this tab, not a tab of its own.
+[Pins and STAB coverage](#pins-and-stab-coverage) are facts of the matchup too.
+
 **Open:**
 
 - What else goes on the tab, and does it show the charts and stats in more depth than the main view, or
   just repeat them?
-- Is this the same tab as the strong **Sets** tab below, or a separate one? **Pins** and STAB coverage are
-  also facts of the matchup.
 
 ### Speed tiers
 
@@ -144,19 +145,20 @@ the most damage a move does.
 **Open:** where the menu of published **Sets** comes from. PR 16 found that the **Sets** in Smogon's analyses are
 copyrighted and need permission, so the first version may have to do without them.
 
-### Strong Sets tab
+### Pins and STAB coverage
 
-**Decided** (PR 16). A separate tab, covering both **Rosters**, that shows:
+**Decided** (PR 16, which calls it the strong **Sets** tab and makes it separate; it is now part of the
+[matchup facts tab](#matchup-facts-tab)). For both **Rosters**, it shows:
 
 - **Pins**: outcomes one Pokémon's **Set** forces and the other can't get around, such as a guaranteed
   knockout. Offensive only, so a wall is not a **Pin**.
 - **STAB coverage**: how well each Pokémon's STAB types cover the other team.
 - **Other moves**, after STAB: the single hardest-hitting move of each other type.
 
-**Decided (Zach, 2026-12-22):** this tab does the job of Draft Lab's Threats tab. **Pins** and STAB coverage,
+**Decided (Zach, 2026-12-22):** this part does the job of Draft Lab's Threats tab. **Pins** and STAB coverage,
 shown for both teams, say who is dangerous and why, so there is no separate threats list.
 
-Nothing on the tab comes from the opponent's real **Sets**. The detailed rules, including how a **Pin** is
+Nothing here comes from the opponent's real **Sets**. The detailed rules, including how a **Pin** is
 checked, belong to `.scratch/player-skill/spec.md` in
 [PR 16](https://github.com/ZachBurghgraef/WC_Draft_Prep/pull/16) and are not repeated here.
 
@@ -182,7 +184,7 @@ Places where the points above pull against each other. **Open** unless marked se
 1. **Dense or welcoming?** The style reference is dense, and half the audience is new to Pokémon. Does
    everyone get the same page? Moving facts to their own tab helps, but doesn't settle it.
 2. **Is a threat ranking a fact?** Settled (Zach, 2026-12-22): there is no separate threats list. The
-   [strong Sets tab](#strong-sets-tab) answers story 58 with **Pins** and STAB coverage.
+   [matchup facts tab](#pins-and-stab-coverage) answers story 58 with **Pins** and STAB coverage.
 3. **What do calcs assume?** Settled (Zach, 2026-12-22): as Draft Lab does it. See
    [Damage calc tab](#damage-calc-tab).
 4. **Is prep open during the Battle?** Story 53 puts the opponent's **Roster** beside the **Battle**, and

@@ -46,8 +46,8 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ### Matchup prep: what goes on the facts tab, and what comes first
 
-- **Question:** Which matchup information moves to the new facts tab, and is that the same tab as the strong **Sets** tab? Should the interface as a whole leave the plan to the **Coach** (proposed, not confirmed)? What should a **Coach** see first? Can one dense page also work for newcomers, and can players keep their prep open during the **Battle**?
-- **Settled so far:** Pokémon Draft Lab is the model for what to show, and the facts of the matchup get their own tab.
+- **Question:** What else goes on the new facts tab? Should the interface as a whole leave the plan to the **Coach** (proposed, not confirmed)? What should a **Coach** see first? Can one dense page also work for newcomers, and can players keep their prep open during the **Battle**?
+- **Settled so far:** Pokémon Draft Lab is the model for what to show, and the facts of the matchup get their own tab, which includes the strong **Sets** tab.
 - **Source:** `.scratch/matchup-prep/spec.md` (Zach, voice call 2026-12-22). Decide before M5.
 - **Status:** open
 
