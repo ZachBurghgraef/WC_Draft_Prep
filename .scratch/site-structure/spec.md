@@ -97,15 +97,15 @@ or two clicks, and always see the part of the league that is theirs.
 
 ## Learn
 
-- **Decided:** no set pathway. Learn is made of small courses or bite-sized scenarios.
+- **Decided:** no set pathway. Learn is made of bite-sized scenarios.
 - **Proposed:** a scenario shows one situation, asks for one choice, and explains why each choice works
   or doesn't. It takes a minute or two. For example: your Heatran is facing Great Tusk; stay in, or
   switch to Corviknight? (Ground does four times damage to Heatran and none to Corviknight.)
 - **Decided:** start with battling fundamentals: switching defensively, double switching, offensive coverage
   and speed tiers, then hazards, sacrificing and set-up moves. The first scenarios and ideas for more are in `../learn/fundamentals.md`.
-- **Proposed:** a small course is three to five scenarios on one topic. Later topics include drafting to a
-  budget and preparing for an opponent. Any order, nothing locked, each marked
-  with who it suits (new to Pokémon, or new to drafting).
+- **Decided:** each topic gets one scenario, not a set of them.
+- **Proposed:** scenarios can be taken in any order with nothing locked, each marked with who it suits (new to
+  Pokémon, or new to drafting). Later topics include drafting to a budget and preparing for an opponent.
 - **Proposed:** other pages link to the scenario that fits, such as the planner's weakness table.
 - **Proposed:** also holds plain explanations of draft terms and the knowledge graph explorer.
 
