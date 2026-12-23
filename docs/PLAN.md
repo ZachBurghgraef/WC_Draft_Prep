@@ -9,10 +9,12 @@ This is the overview. The detail lives in the files the repo's Matt Pocock skill
 | `GLOSSARY.md` | The league's vocabulary (Coach, Roster, Team, Match, Postponement, …). Use these words. |
 | `docs/adr/` | Decisions that are hard to reverse, each with its why. |
 | `.scratch/league-platform-v1/spec.md` | Core launch spec: user stories, implementation and testing decisions. |
+| `.scratch/matchup-prep/spec.md` | Design philosophy for the matchup prep interface (M5). |
 | `.scratch/auxiliary-v1/spec.md` | Later spec: draft recommender, CPU sparring, win bar. |
 | `.scratch/recommender/spec.md` | Recommender scoring design: synergy metrics, the graph they read, back-testing. Draft with open questions. |
 | `.scratch/league-platform-v1/map.md` + `issues/` | Every product question asked so far and its answer. |
 | `.scratch/battle-analytics/spec.md` | Per-coach battle metrics, starting with good switches. Draft. |
+| `.scratch/player-skill/spec.md` | Scoring a **Battle's** state and a coach's skill from how they play. Draft with open questions. |
 | `docs/research-questions.md` | Project-wide log of open experiments and research questions. |
 | `.scratch/site-structure/spec.md` | The site's sections, landing page, pools and matchup entry. Draft with open questions. |
 | `docs/pr-review.md` | How pull requests are reviewed out loud, and the evidence each one must state. |
@@ -157,7 +159,7 @@ metrics come from the gap between them:
 | **Spectator View** | What an opponent or spectator could see at each turn: revealed moves, HP %, items only once revealed. | Showdown already splits each battle message into private and public lines; the plugin keeps the public stream alongside. |
 
 Both are stored per battle (raw logs in object storage, parsed turns in Postgres) and parsed by
-the Python service.
+the Python service. The full log opens to the whole league once the match ends.
 
 **What this enables**
 
@@ -175,9 +177,9 @@ the Python service.
 
 **Live calc panel (spectators only).** While a league battle runs, spectators and casters on
 our site see a live panel: current HP and boosts from the public stream, damage ranges from
-`@smogon/calc` prefilled with sets from the draft rosters. It is never shown to the two players
-while their battle is live: the site checks the viewer isn't a participant, and the panel can
-run on a short delay. Once the battle ends, its replay shows everyone the same live calc and
+`@smogon/calc` using revealed information plus likely sets from OU, never the real ones. It is never
+shown to the two players while their battle is live: the site checks the viewer isn't a
+participant, and the panel can run on a short delay. Once the battle ends, its replay shows everyone the same live calc and
 win bar. Players get the same calc for prep before the match.
 
 **Replays from main Showdown** only carry the spectator view. For those we merge in the team
@@ -253,8 +255,10 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   round-robin start, hidden rivalry weeks, availability entry and time matching,
   weekly deadline, match window, postponements, forfeits, no-show alerts, league-wide match
   times, catch-up week, automatic results from the battle server, standings, free-agent trades.
-- [ ] **M5 Prep sheet.** Pick an opponent, see their roster, likely sets from usage stats,
-  threats, speed comparison, calcs prefilled from both rosters via `@smogon/calc`.
+- [ ] **M5 Prep sheet.** Pick an opponent, see their roster, threats,
+  speed comparison (no likely or earlier sets), calcs prefilled from both rosters via `@smogon/calc`,
+  and a matchup facts tab that finds pins (knockouts a certain set forces) and
+  STAB coverage for both rosters, never from the opponent's real sets.
 - [ ] **M6 Spectating and replays.** Live spectator view with the live calc hidden from the
   players, replay viewer with live calc afterwards, per-Pokémon battle stats (KOs, damage,
   switches, reveals), import of main Showdown replays as a secondary source.
@@ -264,11 +268,13 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 - [ ] **M8 CPU sparring v1.** Spar against any coach's roster (default this week's opponent):
   their 6 highest-point Pokémon with Showdown's most common sets, against a max-damage bot that
   never switches.
-- [ ] **M9 Win bar v1** for spectators and replays, from HP and Pokémon remaining.
+- [ ] **M9 Win bar v1** for spectators and replays, from the shared game state (total health and
+  1v1s won, `.scratch/player-skill/spec.md`), using revealed information plus likely sets.
 - [ ] **M10 Knowledge graph explorer.** Browse entities, canned SPARQL ("what resists Fire and
   Ice?"), inferred species weaknesses, moves and learnsets; feeds beginner explainers.
 - [ ] **Later:** a defined synergy metric (design in `.scratch/recommender/spec.md`) and glossary pass, several recommendation styles,
-  team building from 8 or 9 picks, a model-driven battler, a trained win model, bluff scoring,
+  team building from 8 or 9 picks, a model-driven battler, a trained win model, a player skill score
+  (design in `.scratch/player-skill/spec.md`), bluff scoring,
   counterfactual sims, team-vs-team strength, async drafting.
 
 ## Deployment
