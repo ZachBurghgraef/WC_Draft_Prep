@@ -156,8 +156,12 @@ no mark sits. It does not snap to marks. On a phone, the **Coach** drags it.
 **Decided (Zach, 2026-12-23):** hovering is for comparing, and clicking assigns. Clicking on a Pokémon at a speed opens
 a pop-up that offers to assign that speed to that Pokémon.
 
-**Open:** what an assigned speed changes elsewhere, such as the [damage calc](#damage-calc-tab) and the
-[team builder](#team-builder-tab), and what assigning a +1 speed means, since a Choice Scarf and a boost both give it.
+**Decided (Zach, 2026-12-23):** assigning a speed changes that Pokémon's **Set** in the
+[team builder](#team-builder-tab). The chart also marks the speed the team builder currently gives each of the
+**Coach's** Pokémon.
+
+**Open:** what assigning a speed to an opponent's Pokémon does, since the team builder only holds the **Coach's**
+own, and what assigning a +1 speed means, since a Choice Scarf and a boost both give it.
 
 ### Damage calc tab
 
