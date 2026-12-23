@@ -255,7 +255,8 @@ get a free switch. Who can knock it out in one hit?
 
 - **Zapdos.** No. It's a Flying type, so it isn't grounded and gets no boost. Thunderbolt does 83 to 98%.
 - **Rotom-Wash.** No. Levitate means it isn't grounded either. Thunderbolt does 73 to 86%.
-- **Iron Hands.** Yes. It's grounded, so Wild Charge goes from 82 to 97% up to 107 to 126%.
+- **Iron Hands.** Yes. It's grounded, so Wild Charge goes from 82 to 97% up to 107 to 126%. The terrain
+  also sets off its Quark Drive, which raises that to 139 to 164%.
 
 **Lesson:** being an Electric type isn't enough. The attacker has to be on the ground.
 

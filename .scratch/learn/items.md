@@ -45,8 +45,8 @@ this week's **Iron Valiant** or **Zapdos**. Which item?
 Your **Garchomp** wants to use Swords Dance and then attack. Which item?
 
 - **Choice Band.** No. It gives the bigger boost, but using Swords Dance would lock you into Swords Dance.
-- **Leftovers.** Not here. After one Swords Dance, Earthquake does 73 to 86% to a sturdy Magic Guard Clefable, so
-  it survives and hits back.
+- **Leftovers.** Not here. After one Swords Dance, Earthquake does 73 to 86% to a sturdy Magic Guard Clefable. Yours
+  is facing one at 90% health, so it survives and hits back.
 - **Life Orb.** Yes. The same Earthquake now does 95 to 112%, and you can still change moves.
 
 **Lesson:** Choice items suit Pokémon that attack right away. Life Orb suits those that need more than one move.
@@ -109,10 +109,10 @@ Which item?
 
 ## 8. Booster Energy
 
-Your **Iron Valiant** is going to finish the game. Your opponent has two left, both at half health: a **Choice Scarf
+Your **Iron Valiant**, at 60% health, is going to finish the game. Your opponent has two left, both at half health: a **Choice Scarf
 Garchomp** with 499 Speed, and **Heatran**. Speed is Iron Valiant's highest stat, at 364. Which item?
 
-- **Life Orb.** No. You already have enough power, but Garchomp moves first.
+- **Life Orb.** No. You already have enough power, but Garchomp moves first and Earthquake does at least 61%.
 - **Choice Scarf.** No. You'd reach 546 Speed, but be locked into one move. Moonblast knocks out Garchomp and
   Heatran resists it.
 - **Booster Energy.** Yes. It gives the same 546 Speed without the lock, so you can use Moonblast on Garchomp and
