@@ -22,7 +22,7 @@ or two clicks, and always see the part of the league that is theirs.
 | **Prep** | This week's opponent | The matchup screen, team builder (`../matchup-prep/spec.md`, PR 17) |
 | **Battles** | The coach's own **Match** this week | Live **Battles**, replays |
 | **History** | Past **Seasons** | Players across seasons, all-time records |
-| **Learn** | A "new here?" path | Draft terms, knowledge graph explorer |
+| **Learn** | Bite-sized scenarios by topic | Draft terms, knowledge graph explorer |
 
 **Admin** stays a separate link that only **Admins** see.
 
@@ -97,8 +97,15 @@ or two clicks, and always see the part of the league that is theirs.
 
 ## Learn
 
-- **Proposed:** a "new here? start with this" path, plain explanations of draft terms, and the knowledge
-  graph explorer. Not discussed in detail yet.
+- **Decided:** no set pathway. Learn is made of small courses or bite-sized scenarios.
+- **Proposed:** a scenario shows one situation, asks for one choice, and explains why each choice works
+  or doesn't. It takes a minute or two. For example: your Heatran is facing Great Tusk; stay in, or
+  switch to Corviknight? (Ground does four times damage to Heatran and none to Corviknight.)
+- **Proposed:** a small course is about five scenarios on one topic: drafting to a budget, covering
+  weaknesses, speed, when to switch, preparing for an opponent. Any order, nothing locked, each marked
+  with who it suits (new to Pokémon, or new to drafting).
+- **Proposed:** other pages link to the scenario that fits, such as the planner's weakness table.
+- **Proposed:** also holds plain explanations of draft terms and the knowledge graph explorer.
 
 ## Testing Decisions
 
@@ -114,4 +121,5 @@ or two clicks, and always see the part of the league that is theirs.
 2. Do **Pools** ever play each other? Suggested: only in playoffs at the end, which would be a new feature.
 3. How did the Excel sheets rank the MVP race, and which past stats can be imported? Waiting for Zach
    to share them.
-4. What does Learn contain, and what does a newcomer see first?
+4. Where do scenarios come from? Suggested: a first set written by hand, then ones made from real league
+   **Battles**, which are open to everyone once the **Match** ends.
