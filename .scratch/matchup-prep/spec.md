@@ -144,6 +144,9 @@ tap does the same.
 The bulk switch means no guess about the opponent's real **Set** is needed: a **Coach** can read the least and
 the most damage a move does.
 
+**Decided (Zach, 2026-12-23):** the calc locks for both players while their **Battle** is on. The rest of the prep
+stays open.
+
 **Open:** where the menu of published **Sets** comes from. PR 16 found that the **Sets** in Smogon's analyses are
 copyrighted and need permission, so the first version may have to do without them.
 
@@ -189,9 +192,9 @@ Places where the points above pull against each other. **Open** unless marked se
    [matchup facts tab](#pins-and-stab-coverage) answers story 58 with **Pins** and STAB coverage.
 3. **What do calcs assume?** Settled (Zach, 2026-12-22): as Draft Lab does it. See
    [Damage calc tab](#damage-calc-tab).
-4. **Is prep open during the Battle?** Story 53 puts the opponent's **Roster** beside the **Battle**, and
-   `docs/PLAN.md` also mentions the prep sheet there. The **Live Calc** is hidden from both players as
-   outside assistance, and prep calcs open mid-**Battle** could do the same job.
+4. **Is prep open during the Battle?** Settled (Zach, 2026-12-23): yes, except the damage calc, which locks
+   until the **Battle** ends. That matches the **Live Calc**, which is hidden from both players as outside
+   assistance. The lock only covers this site, so a player could still use another calc.
 
 ## Out of Scope
 
