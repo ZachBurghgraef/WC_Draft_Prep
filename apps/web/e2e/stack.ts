@@ -24,6 +24,7 @@ export const E2E = {
     DISCORD_CLIENT_ID: "e2e-client",
     DISCORD_CLIENT_SECRET: "e2e-secret",
     DISCORD_API_URL: `http://localhost:${discordPort}/api`,
+    WCD_ID_KEY: "e2e-id-key",
     WCD_BATTLE_SERVER_KEY: "e2e-battle-server-key",
   },
   webEnv: {

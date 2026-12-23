@@ -235,6 +235,9 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     **Invite Links** per **Coach Slot**, every feature page behind sign-in, `/admin` for slots
     and invites, `/account` to link a Showdown username, proved with a one-time code typed on the
     battle server (ADR 0010).
+  - [x] Little kept about people (ADR 0013): scrambled Discord IDs, expired records deleted,
+    Coaches can delete their account and Admins can remove a Coach, and the battle server learns no
+    addresses and sends nothing to the main Showdown site.
   - [ ] Admin panel: create season, format, tier list import (Smogon Gen 9 draft pool) and
     editing, budget, roster size, pick timer, weekly deadline.
 - [ ] **M2 Draft planner and live draft.** Planner with point budget and type coverage
@@ -282,7 +285,7 @@ stack (Caddy, API, Battle Server) is in `deploy/`, with a local smoke test: `dep
 | `apps/web` (Next.js, invite-gated) | **Vercel Hobby** (non-commercial fits) | $0 |
 | `services/showdown` + `services/api` + light worker | **One Oracle Cloud Always Free Arm VM** (2 cores, 12 GB), Docker Compose with Caddy for HTTPS | $0 |
 | Postgres | **Neon free plan** (or Postgres in the same VM) | $0 |
-| Heavy, occasional jobs (season-wide sims, graph rebuilds) | **GitHub Actions** on the public repo | $0 |
+| Heavy, occasional jobs (season-wide sims, graph rebuilds) | **GitHub Actions** on the public repo, never with player data (ADR 0013) | $0 |
 | Knowledge graph | pyoxigraph file inside the API container | $0 |
 
 A real VM keeps WebSockets open with no platform proxy in between, and Showdown runs as the

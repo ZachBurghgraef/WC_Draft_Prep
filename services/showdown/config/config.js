@@ -6,12 +6,16 @@
 exports.port = 8000;
 exports.bindaddress = '0.0.0.0';
 
-// Trust X-Forwarded-For from Caddy, so bans and rate limits see the player's real IP.
-// Only private (Docker network) addresses can be the proxy.
-exports.proxyip = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'];
+// Never read players' addresses from Caddy's X-Forwarded-For (ADR 0013). Who may play is decided
+// by the league login, not by address; chat-plugins/wcd-privacy.js handles the rest.
+exports.proxyip = false;
 
 // Main Showdown's staff get no admin access here (the default would grant it).
 exports.backdoor = false;
 
 // No REPL sockets inside the container.
 exports.repl = false;
+
+// Load our plugins before anyone can connect. By default Showdown waits a few seconds, and people
+// reconnecting after a restart would get in before the plugins are there.
+exports.startuphook = () => Chat.loadPlugins();

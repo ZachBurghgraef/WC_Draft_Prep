@@ -71,8 +71,9 @@ filter asks the API at `http://api:8000/battle-server/admission/<name>` (and pas
 404 for `/battle-server/*` from outside. Every API route except
 `/health`, sign-in and invite previews needs a session.
 
-Set `WCD_BATTLE_SERVER_KEY` in `deploy/.env` (`openssl rand -hex 32`); Compose refuses to start
-without it. Make the first Admin from the API container:
+Set `WCD_BATTLE_SERVER_KEY` and `WCD_ID_KEY` in `deploy/.env` (`openssl rand -hex 32` for each);
+Compose refuses to start without them. `WCD_ID_KEY` scrambles Discord IDs (ADR 0013): keep a copy
+away from the database's backups, because without it every coach needs a new invite. Make the first Admin from the API container:
 
 ```sh
 docker compose -f deploy/compose.yaml exec api python -m wcd_api.access.cli create-league "WC Draft League"

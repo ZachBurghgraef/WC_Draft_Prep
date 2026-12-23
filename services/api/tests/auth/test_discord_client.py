@@ -4,6 +4,7 @@ endpoints. Proves the stand-in and the client agree, so swapping in real Discord
 
 from urllib.parse import parse_qs, urlparse
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -49,6 +50,26 @@ def test_a_code_works_once_and_only_for_its_redirect_uri() -> None:
     discord.identify(code, REDIRECT)
     with pytest.raises(AccessError):
         discord.identify(code, REDIRECT)
+
+
+def test_the_access_token_is_cancelled_once_we_know_who_signed_in() -> None:
+    http, discord = client()
+    fake_discord._tokens.clear()
+    discord.identify(authorize(http, "misty"), REDIRECT)
+    assert fake_discord._tokens == {}
+
+
+def test_sign_in_still_works_when_cancelling_the_token_fails() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/revoke"):
+            raise httpx.ConnectError("down")
+        if request.url.path.endswith("/token"):
+            return httpx.Response(200, json={"access_token": "t"})
+        return httpx.Response(200, json={"id": "1", "username": "misty", "global_name": None})
+
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    settings = DiscordSettings("id", "secret", api_url="http://discord.test/api")
+    assert HttpDiscordClient(settings, http=http).identify("c", REDIRECT).display_name == "misty"
 
 
 def test_cancel_returns_access_denied() -> None:

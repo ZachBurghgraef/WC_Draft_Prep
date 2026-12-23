@@ -39,6 +39,16 @@ export async function createInvite(slotId: number, origin: string): Promise<Invi
   }
 }
 
+export async function removeCoach(slotId: number): Promise<string | null> {
+  try {
+    await api(`/admin/slots/${slotId}/coach`, { method: "DELETE", token: await sessionToken() });
+  } catch (err) {
+    return message(err);
+  }
+  refresh();
+  return null;
+}
+
 export async function revokeInvite(slotId: number): Promise<InviteState> {
   try {
     await api(`/admin/slots/${slotId}/invite`, { method: "DELETE", token: await sessionToken() });

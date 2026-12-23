@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import Engine, create_engine
 
 from wcd_api import main
 from wcd_api.access import routes
@@ -46,6 +46,7 @@ class League:
     clock: Clock
     league_id: int
     admin_slot_id: int
+    engine: Engine
     _admin: dict[str, str] | None = None
 
     def sign_in(self, username: str, invite: str | None = None) -> tuple[int, dict[str, object]]:
@@ -78,12 +79,13 @@ class League:
 
 def make_league(tmp_path: Path) -> Iterator[League]:
     clock = Clock()
-    store = AccessStore(create_engine(f"sqlite:///{tmp_path / 'wcd.sqlite3'}"), clock=clock)
+    engine = create_engine(f"sqlite:///{tmp_path / 'wcd.sqlite3'}")
+    store = AccessStore(engine, id_key="test-id-key", clock=clock)
     league_id, admin_slot = store.create_league("WC Draft League")
     main.app.dependency_overrides[routes.get_store] = lambda: store
     main.app.dependency_overrides[routes.get_discord] = FakeDiscord
     main.app.dependency_overrides[routes.battle_server_key] = lambda: BATTLE_SERVER_KEY
     try:
-        yield League(TestClient(main.app), store, clock, league_id, admin_slot)
+        yield League(TestClient(main.app), store, clock, league_id, admin_slot, engine)
     finally:
         main.app.dependency_overrides.clear()
