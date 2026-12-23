@@ -218,7 +218,8 @@ stays open.
 
 **Decided (Zach, 2026-12-23):** no Smogon **Sets**, now or later, so the calc has no menu of published **Sets**.
 
-**Decided (Zach, 2026-12-23):** the calc has buttons that give a Pokémon max bulk or max attack in one tap.
+**Decided (Zach, 2026-12-23):** the calc has buttons that give a Pokémon max bulk or max attack in one tap, for trying
+things out. The EV sliders stay: a button sets them, and the **Coach** can still move them afterwards.
 
 **Proposed:** the buttons work on either team's Pokémon. Max attack is 252 EVs and a boosting nature in the attacking
 stat the chosen move uses. Max bulk is 252 HP EVs, plus 252 EVs and a boosting nature in the defense that move
