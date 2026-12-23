@@ -165,6 +165,16 @@ checked, belong to `.scratch/player-skill/spec.md` in
 **Decided (Zach, 2026-12-22):** as on Draft Lab, one private, autosaved note per matchup, on a tab of its own, for
 the week's game plan, threats and win conditions.
 
+### Team builder tab
+
+**Decided (Zach, 2026-12-22):** a tab, as on Draft Lab, where a **Coach** picks six Pokémon from their **Roster**,
+edits their **Sets**, and imports or exports the team. Nothing scores the team.
+
+**Decided against (Zach, 2026-12-22):** Draft Lab's Squad Builder, which scores builds against the opponent's
+likely **Sets**.
+
+**Proposed:** the **Sets** a **Coach** builds here are the saved ones the [damage calc](#damage-calc-tab) offers.
+
 ## Tensions to settle
 
 Places where the points above pull against each other. **Open** unless marked settled.
