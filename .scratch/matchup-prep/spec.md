@@ -96,7 +96,8 @@ worst, such as three weak and none that resist.
 **Proposed:** a type's gap is the number of Pokémon weak to it minus the number that resist it or are immune. The
 chart shows the three largest for each team, with those counts, so a **Coach** can see why each type is there.
 
-**Decided (Zach, 2026-12-23):** base stats are not on the main view, only on the matchup facts tab. This replaces
+**Decided (Zach, 2026-12-23):** apart from base Speed in the list below, base stats are not on the main view, only on
+the matchup facts tab. This replaces
 his pick from the day before to have them in both places.
 
 **Decided (Zach, 2026-12-23):** the main view lists speeds instead of showing the speed chart. Both **Rosters** are
@@ -104,8 +105,8 @@ ranked together in one list, fastest first. The type gaps and the support move g
 from earlier that day to have the same chart in both places. The [chart](#speed-tiers) stays on the matchup facts
 tab.
 
-**Proposed:** each row of the list shows the Pokémon, its team, and its speed at 0, 252 and 252+, ranked by 252+
-like the chart. The +1 speeds stay on the chart.
+**Decided (Zach, 2026-12-23):** the list shows one number for each Pokémon, its base Speed, and is ranked by it. Speeds
+at 0, 252, 252+ and +1 stay on the chart.
 
 **Open:** whether the main view and the prep sheet above are the same screen.
 
