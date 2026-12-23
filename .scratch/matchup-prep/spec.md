@@ -87,6 +87,12 @@ speed control.
 screen too, first planned in full and now compact. The full charts, which show how every Pokémon takes each
 attacking type with the **Roster's** totals underneath, are on the matchup facts tab.
 
+**Decided (Zach, 2026-12-23):** the compact type chart shows only each team's biggest gaps: the few types it handles
+worst, such as three weak and none that resist.
+
+**Proposed:** a type's gap is the number of Pokémon weak to it minus the number that resist it or are immune. The
+chart shows the three largest for each team, with those counts, so a **Coach** can see why each type is there.
+
 **Decided (Zach, 2026-12-22):** base stats for both **Rosters** are on the first screen and on the matchup facts
 tab.
 
@@ -95,8 +101,8 @@ tab.
 **Proposed:** the speed chart is the same in both places, because it leads the main view and is already one
 compact chart.
 
-**Open:** what the compact type charts and base stats show, whether the main view and the prep sheet above are the same screen, and whether to keep the
-grid's doubles-only moves, since we play singles.
+**Open:** what the compact base stats show, whether the main view and the prep sheet above are the same screen,
+and whether to keep the grid's doubles-only moves, since we play singles.
 
 ### Matchup facts tab
 
