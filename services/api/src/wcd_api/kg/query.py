@@ -6,7 +6,8 @@ from collections.abc import Iterator
 from typing import Any
 
 from rdflib import Graph
-from rdflib.plugins.sparql import prepareQuery
+from rdflib.plugins.sparql.algebra import translateQuery
+from rdflib.plugins.sparql.parser import parseQuery
 from rdflib.query import Result
 
 
@@ -21,8 +22,10 @@ def query_local(graph: Graph, query: str) -> Result:
     a URL or a local file when the graph is a dataset. Either would let whoever wrote the query
     reach addresses only this server can.
     """
-    prepared = prepareQuery(query)
-    for part in _parts(prepared.algebra):
+    parsed = parseQuery(query)
+    # Check the raw parse, not the prepared query: RDFLib drops nested EXISTS from the places a
+    # walk of the prepared query can see, but still runs them.
+    for part in _parts(parsed):
         # Not .get(): RDFLib's own version of it returns the key when it's missing.
         if "datasetClause" in part and part["datasetClause"]:  # noqa: RUF019
             raise RemoteQueryError("FROM isn't supported: queries run over the Pokémon graph only")
@@ -30,7 +33,8 @@ def query_local(graph: Graph, query: str) -> Result:
             raise RemoteQueryError(
                 "SERVICE isn't supported: queries run over the Pokémon graph only"
             )
-    return graph.query(prepared)
+    # Graph.query() lets a query use the graph's own prefixes undeclared, so keep that.
+    return graph.query(translateQuery(parsed, initNs=dict(graph.namespaces())))
 
 
 def _parts(node: Any) -> Iterator[dict[str, Any]]:

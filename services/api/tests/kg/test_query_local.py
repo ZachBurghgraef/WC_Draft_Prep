@@ -53,6 +53,10 @@ REMOTE_QUERIES = {
     "minus": "SELECT * WHERE { ?s ?p ?o MINUS { SERVICE <URL> { ?s ?p ?o } } }",
     "subquery": "SELECT * WHERE { { SELECT ?s WHERE { SERVICE <URL> { ?s ?p ?o } } } }",
     "exists": "SELECT * WHERE { ?s ?p ?o FILTER EXISTS { SERVICE <URL> { ?s ?p ?o } } }",
+    "nested exists": (
+        "SELECT * WHERE { ?s ?p ?o FILTER EXISTS { ?s ?p ?o "
+        "FILTER NOT EXISTS { SERVICE <URL> { ?s ?p ?o } } } }"
+    ),
     "not exists in or": (
         "SELECT * WHERE { ?s ?p ?o FILTER (false || NOT EXISTS { SERVICE <URL> { ?s ?p ?o } }) }"
     ),
@@ -83,6 +87,12 @@ def test_remote_queries_are_refused_and_send_nothing(
 def test_the_word_service_in_a_string_is_fine() -> None:
     query = 'SELECT ?x WHERE { BIND("SERVICE <http://example.com> FROM" AS ?x) }'
     assert len(list(query_local(build_graph(DEX), query))) == 1
+
+
+def test_the_graphs_own_prefixes_work_undeclared() -> None:
+    query = "SELECT ?s WHERE { ?s a poke:Species }"
+    graph = build_graph(DEX)
+    assert len(list(query_local(graph, query))) == len(list(graph.query(query))) > 0
 
 
 def test_the_api_answers_400(monkeypatch: pytest.MonkeyPatch, listener: Listener) -> None:
