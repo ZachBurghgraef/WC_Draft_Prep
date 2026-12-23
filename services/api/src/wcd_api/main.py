@@ -12,6 +12,7 @@ from rdflib.query import ResultRow
 
 from wcd_api.jobs import JobRegistry
 from wcd_api.kg import build_graph, load_dex
+from wcd_api.kg.query import query_local
 
 DEFAULT_CORS_ORIGINS = "http://localhost:3000"
 
@@ -94,7 +95,7 @@ def get_job(job_id: str) -> dict[str, Any]:
 def sparql(req: SparqlRequest) -> list[dict[str, str]]:
     """Read-only SPARQL SELECT over the Pokémon graph."""
     try:
-        result = graph().query(req.query)
+        result = query_local(graph(), req.query)
     except Exception as exc:  # noqa: BLE001 - surface parse errors to the caller
         raise HTTPException(400, str(exc)) from None
     if result.type != "SELECT":
