@@ -226,7 +226,8 @@ stat the chosen move uses. Max bulk is 252 HP EVs, plus 252 EVs and a boosting n
 hits.
 
 **Decided (Zach, 2026-12-23):** max attack also gives the Pokémon a Choice item. The buttons are toggles, and turning
-one off puts back the item the Pokémon had before.
+one off puts back the item the Pokémon had before. Like every other change in the calc, what they set reaches the
+team builder only through "Save to builder".
 
 **Proposed:** the item is a Choice Band for a physical move and Choice Specs for a special one. Turning a button off
 also puts back the EVs and nature from before. Max bulk leaves the item alone.
