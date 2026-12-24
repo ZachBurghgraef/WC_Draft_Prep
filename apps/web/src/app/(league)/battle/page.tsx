@@ -1,16 +1,46 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/coming-soon";
+import { Suspense } from "react";
+import { BattleServerLink } from "@/components/battle-server-link";
 
 export const metadata: Metadata = { title: "Battle" };
 
-export default function BattlePage() {
+const PROBLEMS: Record<string, string> = {
+  "hidden-address":
+    "The league server couldn't tell which network you're on, so it couldn't let you in. Tell a league admin.",
+  "api-unavailable": "The league server didn't answer. Try again in a minute.",
+};
+
+export default function BattlePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ problem?: string }>;
+}) {
   return (
-    <ComingSoon title="Battle">
-      League matches will run on our own Pokémon Showdown server, played from the official{" "}
-      <a href="https://play.pokemonshowdown.com" className="text-accent underline">
-        Showdown client
-      </a>
-      . Spectators will get a live calc panel here. See <code>docs/PLAN.md</code>, milestone 3.
-    </ComingSoon>
+    <section className="max-w-xl space-y-4">
+      <h1 className="text-2xl font-semibold">Battle</h1>
+      <Suspense>
+        <Problem searchParams={searchParams} />
+      </Suspense>
+      <p className="text-sm text-muted">
+        League matches run on our own Pokémon Showdown server, played in the official Showdown
+        client. The server only answers coaches who open it from here.
+      </p>
+      <BattleServerLink />
+      <p className="text-sm text-muted">
+        It stays open to the network you&apos;re on for 12 hours. If Showdown can&apos;t connect, or
+        you change networks (say, from Wi-Fi to phone data), open it from here again.
+      </p>
+    </section>
+  );
+}
+
+async function Problem({ searchParams }: { searchParams: Promise<{ problem?: string }> }) {
+  const { problem } = await searchParams;
+  const text = problem ? PROBLEMS[problem] : undefined;
+  if (!text) return null;
+  return (
+    <p role="alert" className="text-sm text-red-400">
+      {text}
+    </p>
   );
 }

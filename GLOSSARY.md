@@ -14,7 +14,7 @@ One run of a **League**: each **Pool** has a **Draft**, then a **Schedule** of *
 _Avoid_: Split, split season
 
 **Pool**:
-A group of **Coaches** within a **Season** who draft together on one board; the same Pokémon can be drafted once in each **Pool**. A **Coach** is in one **Pool** per **Season**, and all **Pools** share the **Tier List** and rules.
+A group of **Coaches** within a **Season** who draft together on one board; the same Pokémon can be drafted once in each **Pool**. A **Coach** is in one **Pool** per **Season**, and all **Pools** share the **Tier List** and rules. **Coaches** from different **Pools** can still meet in a **Match** if the **Schedule** says so.
 _Avoid_: Division, conference, bracket
 
 **Coach**:
@@ -32,6 +32,10 @@ _Avoid_: Seat, roster slot (a **Roster** holds Pokémon, not people), spot
 **Invite Link**:
 A one-time link from an **Admin**, tied to one **Coach Slot**, that is the only way to create an account and join a **League**. Expires after 7 days.
 _Avoid_: Referral, signup code
+
+**Battle Pass**:
+Permission for the network a **Coach** is on to reach the **Battle Server** for 12 hours, given when they open it from the site.
+_Avoid_: Allowlist entry, IP ban/unban
 
 **Format**:
 The battle ruleset a **Season** is played in; the default is Gen 9 6v6 singles.

@@ -2,6 +2,9 @@ Status: draft (for Zach to check)
 
 # Learn: item uses
 
+The playable versions are in `apps/web/src/lib/learn/lessons/items.ts`. Change a lesson there too; its tests check
+every outcome with Showdown's simulator.
+
 One of the two groups of lessons in the Learn section (`../site-structure/spec.md`); the other is
 `battle-strategy.md`. Zach asked for it on 2026-12-23, to explain why certain items are better at certain
 things. Each topic gets one scenario. Gen 9 6v6 singles, level 100.

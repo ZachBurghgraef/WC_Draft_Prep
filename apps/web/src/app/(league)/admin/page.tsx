@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ConfirmButton } from "@/components/confirm-button";
 import { api, type Slot } from "@/lib/access/api";
 import { adminLeagues, requireCoach, sessionToken } from "@/lib/access/session";
-import { addSlot } from "./actions";
+import { addSlot, removeCoach } from "./actions";
 import { InviteControls } from "./invite-controls";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -50,7 +51,17 @@ async function Leagues() {
                   {s.is_admin && <span className="ml-2 text-accent">Admin</span>}
                 </td>
                 <td>{s.coach_name ?? <span className="text-muted">open</span>}</td>
-                <td>{s.coach_name ? null : <InviteControls slotId={s.id} label={s.label} />}</td>
+                <td>
+                  {s.coach_name ? (
+                    <ConfirmButton
+                      action={removeCoach.bind(null, s.id)}
+                      label={`Remove ${s.coach_name}`}
+                      warning="This opens the slot and deletes their account, unless they're in another league."
+                    />
+                  ) : (
+                    <InviteControls slotId={s.id} label={s.label} />
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

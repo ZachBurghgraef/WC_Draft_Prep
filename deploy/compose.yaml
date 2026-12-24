@@ -34,10 +34,14 @@ services:
       # is chosen (docs/research-questions.md); set a postgresql+psycopg:// URL to switch.
       WCD_DATABASE_URL: ${WCD_DATABASE_URL:-sqlite:////var/lib/wcd/wcd.sqlite3}
       WCD_SITE_URL: ${WCD_SITE_URL:-http://localhost:3000}
+      WCD_ID_KEY: ${WCD_ID_KEY:?set WCD_ID_KEY in deploy/.env}
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
       DISCORD_API_URL: ${DISCORD_API_URL:-https://discord.com/api}
       WCD_BATTLE_SERVER_KEY: ${WCD_BATTLE_SERVER_KEY:?set WCD_BATTLE_SERVER_KEY in deploy/.env}
+      # The official Showdown client, pointed at this Battle Server (ADR 0004).
+      WCD_SHOWDOWN_CLIENT_URL: ${WCD_SHOWDOWN_CLIENT_URL:-https://play.pokemonshowdown.com/~~${SITE_ADDRESS:-localhost}:${HTTPS_PORT:-443}}
+      WCD_API_DOCS: ${WCD_API_DOCS:-}
     volumes:
       - api_data:/var/lib/wcd
     # No ports: only Caddy reaches it, over the Compose network.

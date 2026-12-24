@@ -1,7 +1,10 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { api, ApiError, type LinkRequest } from "@/lib/access/api";
+import { SESSION_COOKIE } from "@/lib/access/routes";
 import { sessionToken } from "@/lib/access/session";
 
 export interface FormState {
@@ -24,4 +27,15 @@ export async function requestShowdownLink(_: FormState, form: FormData): Promise
   } catch (err) {
     return { error: err instanceof ApiError ? err.message : "Couldn't start linking that name." };
   }
+}
+
+/** Deletes the signed-in Coach's account. Answers an error to show, or goes to the front page. */
+export async function deleteAccount(): Promise<string | null> {
+  try {
+    await api("/me", { method: "DELETE", token: await sessionToken() });
+  } catch (err) {
+    return err instanceof ApiError ? err.message : "Couldn't delete your account.";
+  }
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect("/");
 }

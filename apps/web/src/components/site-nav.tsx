@@ -15,6 +15,11 @@ export const NAV_ITEMS = [
     label: "Knowledge Graph",
     blurb: "Explore Pokémon data as entities and relationships.",
   },
+  {
+    href: "/learn",
+    label: "Learn",
+    blurb: "Play short battles that show a mistake, then the better play.",
+  },
   { href: "/battle", label: "Battle", blurb: "Play league matches on the Showdown client." },
 ] as const;
 
@@ -25,44 +30,45 @@ export function SiteNav() {
         <Link href="/" className="font-semibold tracking-tight text-accent">
           WC Draft League
         </Link>
-        <ul className="flex flex-wrap gap-4 text-muted">
-          {NAV_ITEMS.map((item) => (
-            <li key={item.href}>
-              <Link href={item.href} className="hover:text-foreground">
-                {item.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <div className="ml-auto">
-          <Suspense>
-            <SessionLinks />
-          </Suspense>
-        </div>
+        <Suspense>
+          <SessionLinks />
+        </Suspense>
       </nav>
     </header>
   );
 }
 
+// The sections show only once a Coach is signed in; everyone else gets a sign-in link.
 async function SessionLinks() {
   const coach = await currentCoach().catch(() => null);
   if (!coach) {
     return (
-      <Link href="/sign-in" className="text-muted hover:text-foreground">
+      <Link href="/sign-in" className="ml-auto text-muted hover:text-foreground">
         Sign in
       </Link>
     );
   }
   return (
-    <div className="flex gap-4 text-muted">
-      {coach.slots.some((s) => s.is_admin) && (
-        <Link href="/admin" className="hover:text-foreground">
-          Admin
+    <>
+      <ul className="flex flex-wrap gap-4 text-muted">
+        {NAV_ITEMS.map((item) => (
+          <li key={item.href}>
+            <Link href={item.href} className="hover:text-foreground">
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <div className="ml-auto flex gap-4 text-muted">
+        {coach.slots.some((s) => s.is_admin) && (
+          <Link href="/admin" className="hover:text-foreground">
+            Admin
+          </Link>
+        )}
+        <Link href="/account" className="hover:text-foreground">
+          {coach.display_name}
         </Link>
-      )}
-      <Link href="/account" className="hover:text-foreground">
-        {coach.display_name}
-      </Link>
-    </div>
+      </div>
+    </>
   );
 }

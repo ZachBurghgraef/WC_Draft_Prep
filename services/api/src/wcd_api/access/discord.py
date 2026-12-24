@@ -7,6 +7,7 @@ how local development and tests point at the stand-in in `wcd_api.dev.fake_disco
 
 from __future__ import annotations
 
+import contextlib
 import os
 from dataclasses import dataclass
 from typing import Protocol
@@ -56,9 +57,12 @@ class HttpDiscordClient:
         if token.status_code != 200:
             raise AccessError("discord-refused", "Discord didn't accept the sign-in. Try again.")
         access_token = token.json()["access_token"]
-        me = self._http.get(
-            f"{base}/users/@me", headers={"Authorization": f"Bearer {access_token}"}
-        )
+        try:
+            me = self._http.get(
+                f"{base}/users/@me", headers={"Authorization": f"Bearer {access_token}"}
+            )
+        finally:
+            self._revoke(access_token)
         if me.status_code != 200:
             raise AccessError("discord-refused", "Discord didn't return your account. Try again.")
         user = me.json()
@@ -67,3 +71,13 @@ class HttpDiscordClient:
             username=str(user["username"]),
             display_name=str(user.get("global_name") or user["username"]),
         )
+
+    def _revoke(self, access_token: str) -> None:
+        """We only need to know who signed in, once. Otherwise Discord would keep honouring the
+        token for about a week. Failing to cancel it doesn't undo the sign-in."""
+        with contextlib.suppress(httpx.HTTPError):
+            self._http.post(
+                f"{self._settings.api_url.rstrip('/')}/oauth2/token/revoke",
+                data={"token": access_token, "token_type_hint": "access_token"},
+                auth=(self._settings.client_id, self._settings.client_secret),
+            )

@@ -1,15 +1,21 @@
-"""HTTP routes for league access. The web app's server calls these; browsers never do.
+"""HTTP routes for league access. The web app's server calls these; browsers never do, except to
+open `/battle-pass/{ticket}`.
 
 - `POST /auth/discord`        Discord code (+ optional invite) -> session token
 - `POST /auth/sign-out`       end the session
 - `GET  /me`                  the signed-in Coach
+- `DELETE /me`                delete the signed-in Coach's account
 - `POST /me/showdown-link`     start linking a Showdown name: returns a one-time code
+- `POST /me/battle-ticket`    a one-time ticket for `/battle-pass/{ticket}`
+- `GET  /battle-pass/{ticket}` the Coach's browser: lets its network reach the Battle Server, then
+  sends it to the Showdown client (ADR 0011)
 - `GET  /invites/{token}`     what an Invite Link page may show before sign-in
 - `GET/POST /admin/leagues/{id}/slots`, `POST /admin/slots/{id}/invite`,
-  `DELETE /admin/slots/{id}/invite`                                         Admins only
+  `DELETE /admin/slots/{id}/invite`, `DELETE /admin/slots/{id}/coach`       Admins only
 - `GET  /battle-server/admission/{name}`  the Battle Server's login filter (shared key)
 - `POST /battle-server/showdown-link`     the Battle Server confirms a code typed by the name's
   owner (shared key)
+- `GET  /battle-server/gate`  Caddy, before every Battle Server request: may this network in?
 """
 
 from __future__ import annotations
@@ -20,14 +26,17 @@ from datetime import datetime
 from functools import lru_cache
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import create_engine
 
 from wcd_api.access.discord import DiscordClient, DiscordSettings, HttpDiscordClient
-from wcd_api.access.store import AccessError, AccessStore, Coach, SlotInfo
+from wcd_api.access.store import AccessError, AccessStore, Coach, SlotInfo, client_network
 
 DEFAULT_DATABASE_URL = "sqlite:///wcd.sqlite3"
+DEFAULT_SITE_URL = "http://localhost:3000"
+DEFAULT_SHOWDOWN_CLIENT_URL = "https://play.pokemonshowdown.com/~~localhost:8000"
 
 router = APIRouter()
 
@@ -35,7 +44,10 @@ router = APIRouter()
 @lru_cache(maxsize=1)
 def get_store() -> AccessStore:
     url = os.environ.get("WCD_DATABASE_URL", DEFAULT_DATABASE_URL)
-    return AccessStore(create_engine(url))
+    id_key = os.environ.get("WCD_ID_KEY")
+    if not id_key:
+        raise RuntimeError("Set WCD_ID_KEY, the key that scrambles Discord IDs (deploy/README.md).")
+    return AccessStore(create_engine(url), id_key=id_key)
 
 
 def get_discord() -> DiscordClient:
@@ -213,6 +225,14 @@ def me(coach: CurrentCoach, store: Store) -> CoachOut:
     return CoachOut.of(coach, store)
 
 
+@router.delete("/me", status_code=204)
+def delete_me(coach: CurrentCoach, store: Store) -> None:
+    try:
+        store.delete_account(coach.id)
+    except AccessError as err:
+        raise refuse(err, 409) from None
+
+
 @router.post("/me/showdown-link", status_code=201)
 def request_showdown_link(body: ShowdownName, coach: CurrentCoach, store: Store) -> LinkRequestOut:
     """Nothing is linked yet: the code proves ownership once typed on the Battle Server."""
@@ -223,6 +243,54 @@ def request_showdown_link(body: ShowdownName, coach: CurrentCoach, store: Store)
     return LinkRequestOut(
         showdown_userid=req.showdown_userid, code=req.code, expires_at=req.expires_at
     )
+
+
+# --- Reaching the Battle Server (ADR 0011) --------------------------------------------------
+
+
+def request_network(x_wcd_client_ip: Annotated[str | None, Header()] = None) -> str | None:
+    """The caller's network. Caddy sets the header on every request, replacing any the caller
+    sent. WCD_ALLOW_PRIVATE_CLIENTS is for local testing only, where every address is private."""
+    allow_private = bool(os.environ.get("WCD_ALLOW_PRIVATE_CLIENTS"))
+    return client_network(x_wcd_client_ip or "", allow_private=allow_private)
+
+
+Network = Annotated[str | None, Depends(request_network)]
+
+
+class BattleTicketOut(BaseModel):
+    ticket: str
+
+
+@router.post("/me/battle-ticket", status_code=201)
+def create_battle_ticket(
+    _: CurrentCoach, store: Store, authorization: Annotated[str | None, Header()] = None
+) -> BattleTicketOut:
+    try:
+        return BattleTicketOut(ticket=store.create_battle_ticket(_bearer(authorization) or ""))
+    except AccessError as err:
+        raise refuse(err, 401) from None
+
+
+@router.get("/battle-pass/{ticket}")
+def open_battle_server(ticket: str, store: Store, network: Network) -> Response:
+    """A bad ticket gets a 404, which Caddy turns into a dropped connection."""
+    target = os.environ.get("WCD_SHOWDOWN_CLIENT_URL") or DEFAULT_SHOWDOWN_CLIENT_URL
+    try:
+        store.use_battle_ticket(ticket, network)
+    except AccessError as err:
+        if err.code != "hidden-address":
+            raise refuse(err, 404) from None
+        site = (os.environ.get("WCD_SITE_URL") or DEFAULT_SITE_URL).rstrip("/")
+        target = f"{site}/battle?problem=hidden-address"
+    return RedirectResponse(target, 303, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/battle-server/gate", status_code=204)
+def battle_server_gate(store: Store, network: Network) -> None:
+    """No key: Caddy asks this itself and never forwards `/battle-server/*` from outside."""
+    if not store.may_reach_battle_server(network):
+        raise HTTPException(403)
 
 
 # --- Invite Links ---------------------------------------------------------------------------
@@ -280,6 +348,16 @@ def create_invite(slot_id: int, coach: CurrentCoach, store: Store) -> InviteOut:
 def revoke_invite(slot_id: int, coach: CurrentCoach, store: Store) -> dict[str, int]:
     _admin_slot(slot_id, coach, store)
     return {"revoked": store.revoke_invites(slot_id)}
+
+
+@router.delete("/admin/slots/{slot_id}/coach", status_code=204)
+def remove_coach(slot_id: int, coach: CurrentCoach, store: Store) -> None:
+    """Deletes the account too, unless the Coach holds a slot in another League."""
+    _admin_slot(slot_id, coach, store)
+    try:
+        store.remove_from_slot(slot_id)
+    except AccessError as err:
+        raise refuse(err, 409) from None
 
 
 # --- Battle Server --------------------------------------------------------------------------

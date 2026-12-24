@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import logging
 import os
+from collections.abc import AsyncIterator
 from functools import lru_cache
 from typing import Any
 
@@ -9,14 +13,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from rdflib import Graph
 from rdflib.query import ResultRow
+from sqlalchemy.exc import SQLAlchemyError
 
-from wcd_api.access.routes import current_coach
+from wcd_api.access.routes import current_coach, get_store
 from wcd_api.access.routes import router as access_router
 from wcd_api.jobs import JobRegistry
 from wcd_api.kg import build_graph, load_dex
 from wcd_api.kg.query import query_local
 
 DEFAULT_CORS_ORIGINS = "http://localhost:3000"
+PURGE_SECONDS = 10 * 60
+
+logger = logging.getLogger(__name__)
 
 
 def cors_origins(env: str | None = None) -> list[str]:
@@ -28,7 +36,36 @@ def cors_origins(env: str | None = None) -> list[str]:
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
-app = FastAPI(title="WC Draft League API")
+async def purge_forever() -> None:
+    while True:
+        await asyncio.sleep(PURGE_SECONDS)
+        try:
+            await asyncio.to_thread(get_store().purge_expired)
+        except SQLAlchemyError:
+            logger.exception("Couldn't clear out expired records; trying again next time.")
+
+
+@contextlib.asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Clears out expired sessions, battle passes and the like at startup, then every few minutes
+    (ADR 0011, ADR 0013)."""
+    await asyncio.to_thread(get_store().purge_expired)
+    timer = asyncio.create_task(purge_forever())
+    try:
+        yield
+    finally:
+        timer.cancel()
+
+
+# The interactive docs list every endpoint, so they're off unless asked for (local work).
+api_docs = bool(os.environ.get("WCD_API_DOCS"))
+app = FastAPI(
+    title="WC Draft League API",
+    lifespan=lifespan,
+    docs_url="/docs" if api_docs else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if api_docs else None,
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins(),
