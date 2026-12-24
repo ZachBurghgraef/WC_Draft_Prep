@@ -25,3 +25,5 @@ Can Coaches trade Pokémon with each other or swap with undrafted ones during a 
 - Dropping a Tera Captain opens that place, and the Coach can name another.
 - The draft board keeps showing the Draft. An Admin can't undo a Pick once the Pool has a trade.
 - A trade takes effect at once and can't be undone.
+- A Tera Captain counts at its captain price. Dropping one gives that price back, the new Pokémon
+  comes in at its normal price, and naming a new captain has to fit the Point Budget.
