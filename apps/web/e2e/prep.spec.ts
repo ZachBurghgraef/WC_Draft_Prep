@@ -201,3 +201,37 @@ test("the Tera menus change Pins and STAB coverage, and the address keeps them",
   await expect(clefable).not.toContainText("was 5");
   await expect(page).toHaveURL(/facts\?you=Weavile%3AFighting&opponent=Tyranitar%3AGhost$/);
 });
+
+test("the boost menu adds Pins and names the moves behind them", async ({ page }) => {
+  const menu = page.getByLabel("Boost first");
+  const garchomp = page.getByRole("button", { name: /^Garchomp, has a Pin/ }).first();
+  await expect(async () => {
+    await garchomp.click();
+    await expect(page.getByRole("table", { name: "Garchomp's Pins" })).toBeVisible({
+      timeout: 500,
+    });
+  }).toPass();
+  await menu.selectOption("+2");
+  await expect(garchomp).toHaveAccessibleName(/[1-9]\d* new after the boost/);
+  await expect(page.getByText(/^\+2 adds \d+ Pins?\.$/)).toBeVisible();
+  await expect(page.getByRole("table", { name: "Garchomp's Pins" })).toContainText("New at +2");
+
+  // The setup move goes in the week's set like any other.
+  await page.getByRole("button", { name: "Swords Dance" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Add Swords Dance" }).click();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: /Swords Dance.*in this week's set/ }),
+  ).toBeVisible();
+
+  // It stays when a Tera is picked and after a reload.
+  const yours = page.getByRole("group", { name: "Your Roster Tera" });
+  await yours.getByLabel("Tera Pokémon 1").selectOption("Garchomp");
+  await yours.getByLabel("Tera type 1").selectOption("Fire");
+  await expect(page).toHaveURL(/you=Garchomp%3AFire&boost=2$/);
+  await page.reload();
+  await expect(menu).toHaveValue("2");
+  await menu.selectOption("No boost");
+  await expect(page).toHaveURL(/facts\?you=Garchomp%3AFire$/);
+  await expect(garchomp).not.toHaveAccessibleName(/after the boost/);
+});

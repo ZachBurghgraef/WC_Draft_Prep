@@ -318,6 +318,15 @@ Ivy Cudgel has the mask's type. Terastallizing gives Ogerpon its +1 stat and rep
 Terastal Form, where Tera Shell resists everything from full health, and in its Stellar Form once it Terastallizes. Both
 can only pick their own Tera type.
 
+**Decided (Zach, 2026-12-24):** a menu in the **Pins** section boosts first, by +1 or +2, to show whether a setup move such
+as Swords Dance or Dragon Dance adds many **Pins**.
+
+**Proposed (built 2026-12-24):** the boost covers both teams, and only raises a stat if the Pokémon has a move that raises
+it. Those moves are named, with how many uses each takes, and can be added to the week's **Set**. At +1, a Pokémon that
+only has Swords Dance still counts, because it gets at least that far. A boosted **Set** never holds a Choice item, which
+would lock it into the setup move. New **Pins** are marked and counted. Boosts from abilities, such as Moxie or Contrary,
+aren't counted.
+
 ### Notes tab
 
 **Decided (Zach, 2026-12-22):** as on Draft Lab, one private, autosaved note per matchup, on a tab of its own, for
