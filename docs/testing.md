@@ -4,8 +4,9 @@
 `scripts/verify.sh` runs everything except the browser tests; `scripts/verify.sh web`, `api`,
 `showdown`, `dex-export`, `web-e2e` or `deploy` runs one part. `deploy` needs Docker: it builds
 the images and checks the API and Battle Server through Caddy (`deploy/smoke-test.sh`), then
-checks that kept data survives restarts and rebuilds (`deploy/restart-test.sh`). A new store of
-player data gets a seed and snapshot pair in that script. Install dependencies first (`npm ci`,
+checks that kept data survives restarts and rebuilds (`deploy/restart-test.sh`) and that a lost
+server can be restored from a backup (`deploy/backup-test.sh`). A new store of player data gets a
+seed and snapshot pair in the restart test. Install dependencies first (`npm ci`,
 `uv sync`).
 
 | Package | Lint and types | Tests |

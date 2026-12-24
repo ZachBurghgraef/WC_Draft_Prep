@@ -319,6 +319,8 @@ Things to handle:
   account to pay-as-you-go (still $0 inside the free limits) avoids it.
 - **We run the box:** OS updates, and deploys via a GitHub Action over SSH
   (`git pull && docker compose up -d`).
+- **Backups:** encrypted copies of the league data in private Oracle storage, kept 30 days
+  (ADR 0014). `deploy/backup-test.sh` rehearses losing the server and restoring it.
 - **Deploys end in-progress battles.** Deploy only between league games, and drain battles
   first with Showdown's lockdown command.
 
