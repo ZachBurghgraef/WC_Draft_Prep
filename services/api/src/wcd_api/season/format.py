@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
@@ -20,8 +21,8 @@ TIER_LISTS = Path(__file__).parent / "tier_lists"
 
 
 def species_key(name: str) -> str:
-    """Showdown's id for a Pokémon: lowercase letters and digits."""
-    return re.sub(r"[^a-z0-9]", "", name.lower())
+    """Showdown's id for a Pokémon: lowercase letters and digits, accents dropped (Flabébé)."""
+    return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", name).lower())
 
 
 @dataclass(frozen=True)
@@ -52,7 +53,8 @@ def format_from_dex(dex: Mapping[str, Any], tier_list: DefaultTierList) -> Forma
 
 
 def load_default_tier_list(format_id: str) -> DefaultTierList:
-    """The point values a League's first Season starts from. Empty until a snapshot is added."""
+    """The point values a League's first Season starts from. Empty for a format without a snapshot;
+    `wcd_api.dev.smogon_tier_list` makes one."""
     path = TIER_LISTS / f"{format_id}.json"
     if not path.exists():
         return DefaultTierList("", {})

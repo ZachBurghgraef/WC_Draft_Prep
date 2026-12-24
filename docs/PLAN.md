@@ -252,8 +252,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     addresses and sends nothing to the main Showdown site.
   - [x] Season setup at `/admin/season`: rules, **Pools**, draft order and time, and the **Tier List**,
     edited one by one or pasted from a spreadsheet. Schema migrations (`docs/migrations.md`).
-  - [ ] Ship Smogon's latest Gen 9 draft point values as the default **Tier List**. Until then an
-    **Admin** pastes a list in.
+  - [x] Smogon's latest Gen 9 draft point values (Autumn Seasonal 2026) as the default
+    **Tier List**. `wcd_api.dev.smogon_tier_list` makes a new snapshot from a newer sheet.
 - [x] **M2 Draft planner and live draft.** Planner with point budget, type coverage and saved
   boards. Live snake draft room with the pick timer, skipped and catch-up picks, admin pause and
   undo, Tera Captains after the draft (ADR 0015).

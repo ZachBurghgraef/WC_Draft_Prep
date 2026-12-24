@@ -184,8 +184,8 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ### Follow Smogon's newer Gen 9 draft rules?
 
-- **Question:** Smogon's 2026 draft tours no longer match our defaults (ADR 0008). They allow 2 or 3 **Tera Captains** worth 28 points together, where we allow 2 worth 25. They also ban about 20 Pokémon from being **Tera Captains** (Garchomp, Dragonite and Kyurem among them), and ban sleep moves other than Yawn, Shadow Tag, Quick Claw, King's Rock and Razor Claw. Which of these does the **League** want? The numbers and the ban list are already settings; a list of Pokémon that can't be **Tera Captains** would be new.
-- **Source:** sign-up post for Smogon's Autumn Seasonal 2026 (2026-12-24)
+- **Question:** Smogon's 2026 draft tours no longer match our defaults (ADR 0008). They allow 2 or 3 **Tera Captains** worth 28 points together, where we allow 2 worth 25. Their point sheet bars 20 Pokémon from being **Tera Captains** (Garchomp, Dragonite and Kyurem among them) and prices 58 others higher as a **Tera Captain** (Kingambit is 9 points, or 13), where we use one price for both. They also ban sleep moves other than Yawn, Shadow Tag, Quick Claw, King's Rock and Razor Claw. Which of these does the **League** want? The numbers and the ban list are already settings; a list of Pokémon that can't be **Tera Captains**, and a separate **Tera Captain** price, would be new.
+- **Source:** sign-up post and point sheet for Smogon's Autumn Seasonal 2026 (2026-12-24)
 - **Status:** open
 
 ### When Tera Captains lock
