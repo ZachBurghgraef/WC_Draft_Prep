@@ -40,7 +40,7 @@ export function stabCoverage(
   attacker: FormatSpecies,
   attacks: readonly AttackMove[],
   team: readonly FormatSpecies[],
-  teras: { attacker?: string; team?: Tera } = {},
+  teras: { attacker?: string; team?: readonly Tera[] } = {},
 ): StabCoverage {
   const { chart } = typeChart(format);
   const { stab } = format.typesWithTera(attacker, teras.attacker);

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BOTH_SIDES, type Side } from "@/components/team-label";
 import { currentMatchup } from "@/lib/prep/matchup";
-import { parseTera, type Tera } from "@/lib/prep/tera";
+import { parseTeras, type Tera } from "@/lib/prep/tera";
 import { rosterThreats, teraEffect, type ShownThreat } from "@/lib/prep/threats";
 import { speedRow } from "@/lib/speed";
 import { Card } from "../card";
@@ -34,9 +34,9 @@ async function threatsOfBoth(): Promise<Threats> {
 /** The threats once a Pokémon has Terastallized, and what that changed. */
 async function threatsWithTera(
   before: Threats,
-  teras: Partial<Record<Side, Tera>>,
+  teras: Record<Side, readonly Tera[]>,
 ): Promise<Threats> {
-  if (!teras.you && !teras.opponent) return before;
+  if (teras.you.length + teras.opponent.length === 0) return before;
   const matchup = currentMatchup();
   const threatsOf = async (side: Side) => {
     const threats = await rosterThreats(
@@ -65,7 +65,7 @@ const pinsOf = ({ name, sprite, tera, targets, pinless, effect }: ShownThreat): 
   effect,
 });
 
-/** Pins and STAB coverage, with the Tera from the page's address. */
+/** Pins and STAB coverage, with the Teras from the page's address. */
 async function ThreatSections({
   before,
   searchParams,
@@ -73,8 +73,8 @@ async function ThreatSections({
   const params = await searchParams;
   const { format, you, opponent } = currentMatchup();
   const teras = {
-    you: parseTera(format, you.species, params.you),
-    opponent: parseTera(format, opponent.species, params.opponent),
+    you: parseTeras(format, you.species, params.you),
+    opponent: parseTeras(format, opponent.species, params.opponent),
   };
   const threats = await threatsWithTera(before, teras);
   const choicesOf = (side: Side) =>

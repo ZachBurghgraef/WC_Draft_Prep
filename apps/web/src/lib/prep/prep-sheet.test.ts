@@ -5,7 +5,7 @@ import { dependableAttacks } from "./attacks";
 import { averageStats, sortByStat, statLevel } from "./base-stats";
 import { currentMatchup } from "./matchup";
 import { findPins, type HitTera } from "./pins";
-import { parseTera } from "./tera";
+import { parseTeras } from "./tera";
 import { rosterThreats, teraEffect } from "./threats";
 import { stabCoverage } from "./stab-coverage";
 import { HAZARDS, JOBS, REMOVAL, STATUS, supportRows, type Tool } from "./support-moves";
@@ -299,8 +299,8 @@ describe("Tera", () => {
     const [from, to] = [species(format, attacker), species(format, target)];
     const before = await rosterThreats(format, [from], [to]);
     const changed = {
-      roster: teras.roster ? { pokemon: attacker, type: teras.roster } : undefined,
-      targets: teras.targets ? { pokemon: target, type: teras.targets } : undefined,
+      roster: teras.roster ? [{ pokemon: attacker, type: teras.roster }] : [],
+      targets: teras.targets ? [{ pokemon: target, type: teras.targets }] : [],
     };
     const after = await rosterThreats(format, [from], [to], changed, before);
     return { threat: after[0]!, effect: teraEffect(before[0]!, after[0]!) };
@@ -336,12 +336,18 @@ describe("Tera", () => {
   it("only accepts a Tera that a Pokémon on the Roster could have", () => {
     const format = getFormat();
     const roster = [species(format, "Weavile"), species(format, "Ogerpon-Wellspring")];
-    expect(parseTera(format, roster, "Weavile:Ice")).toEqual({ pokemon: "Weavile", type: "Ice" });
-    expect(parseTera(format, roster, "Ogerpon-Wellspring:Water")).toBeDefined();
-    for (const wrong of [undefined, "", "Weavile", "Weavile:Cheese", "Garchomp:Ice"]) {
-      expect(parseTera(format, roster, wrong)).toBeUndefined();
-    }
-    expect(parseTera(format, roster, "Ogerpon-Wellspring:Fire")).toBeUndefined();
+    const ice = { pokemon: "Weavile", type: "Ice" };
+    const water = { pokemon: "Ogerpon-Wellspring", type: "Water" };
+    expect(parseTeras(format, roster, "Weavile:Ice")).toEqual([ice]);
+    expect(parseTeras(format, roster, ["Weavile:Ice", "Ogerpon-Wellspring:Water"])).toEqual([
+      ice,
+      water,
+    ]);
+    // Ogerpon only has one type to pick, and a Pokémon can't have two.
+    const wrong = ["", "Weavile", "Weavile:Cheese", "Garchomp:Ice", "Ogerpon-Wellspring:Fire"];
+    expect(parseTeras(format, roster, wrong)).toEqual([]);
+    expect(parseTeras(format, roster, undefined)).toEqual([]);
+    expect(parseTeras(format, roster, ["Weavile:Ice", "Weavile:Fire"])).toEqual([ice]);
   });
 });
 
@@ -397,7 +403,7 @@ describe("Pokémon that change form in battle", () => {
     expect(format.battleForm(terapagos).abilities).toEqual(["Tera Shell"]);
     const cover = async (tera?: string) => {
       const from = species(format, "Iron Valiant");
-      const team = tera ? { pokemon: "Terapagos", type: tera } : undefined;
+      const team = tera ? [{ pokemon: "Terapagos", type: tera }] : [];
       const attacks = await dependableAttacks(format, from);
       return stabCoverage(format, from, attacks, [terapagos], { team });
     };

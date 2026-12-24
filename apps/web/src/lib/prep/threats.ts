@@ -27,7 +27,7 @@ export function rosterThreats(
   format: GameFormat,
   roster: readonly FormatSpecies[],
   targets: readonly FormatSpecies[],
-  teras: { roster?: Tera; targets?: Tera } = {},
+  teras: { roster?: readonly Tera[]; targets?: readonly Tera[] } = {},
   before: readonly Threat[] = [],
 ): Promise<Threat[]> {
   return Promise.all(

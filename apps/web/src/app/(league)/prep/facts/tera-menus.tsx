@@ -2,17 +2,22 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { BOTH_SIDES, SideLabel, type Side } from "@/components/team-label";
-import { teraParam, type Tera } from "@/lib/prep/tera";
+import { BOTH_SIDES, SideLabel, SIDES, type Side } from "@/components/team-label";
+import { teraParam, TERAS_PER_TEAM, type Tera } from "@/lib/prep/tera";
 
 type Choice = { name: string; types: readonly string[] };
-type Teras = Partial<Record<Side, Tera>>;
+
+/** One for each row of a team's column. A Tera's type is empty until one is picked. */
+type Slots = readonly (Tera | undefined)[];
+
+const slotsOf = (teras: readonly Tera[]): Slots =>
+  Array.from({ length: TERAS_PER_TEAM }, (_, i) => teras[i]);
 
 const SELECT =
   "h-8 min-w-0 rounded-md border border-border bg-surface-2 px-2 text-sm text-foreground disabled:opacity-50";
 
 /**
- * A menu for each team, to Terastallize one of its Pokémon. The choice goes in the page's address,
+ * A column of menus for each team, to Terastallize its Pokémon. The choice goes in the page's address,
  * and what is inside the menus follows it.
  */
 export function TeraMenus({
@@ -21,18 +26,23 @@ export function TeraMenus({
   children,
 }: {
   choices: Record<Side, readonly Choice[]>;
-  teras: Teras;
+  teras: Record<Side, readonly Tera[]>;
   children: React.ReactNode;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [chosen, setChosen] = useState<Teras>(teras);
-  const choose = (side: Side, tera: Tera | undefined) => {
-    const next = { ...chosen, [side]: tera };
+  const [chosen, setChosen] = useState<Record<Side, Slots>>({
+    you: slotsOf(teras.you),
+    opponent: slotsOf(teras.opponent),
+  });
+  const choose = (side: Side, slot: number, tera: Tera | undefined) => {
+    const next = { ...chosen, [side]: chosen[side].map((old, i) => (i === slot ? tera : old)) };
     setChosen(next);
     const params = new URLSearchParams();
     for (const team of BOTH_SIDES) {
-      if (next[team]?.type) params.set(team, teraParam(next[team]));
+      for (const picked of next[team]) {
+        if (picked?.type) params.append(team, teraParam(picked));
+      }
     }
     startTransition(() => {
       router.replace(`/prep/facts?${params}`, { scroll: false });
@@ -40,20 +50,37 @@ export function TeraMenus({
   };
   return (
     <div className="space-y-10">
-      <div className="sticky top-14 z-10 flex flex-wrap items-center gap-x-8 gap-y-2 rounded-xl border border-border bg-surface/95 px-4 py-2.5 text-sm shadow-lg backdrop-blur">
-        <h2 className="font-bold">Terastallize</h2>
+      <div className="sticky top-14 z-10 flex flex-wrap items-start gap-x-8 gap-y-2 rounded-xl border border-border bg-surface/95 px-4 py-2.5 text-sm shadow-lg backdrop-blur">
+        <h2 className="flex h-8 items-center font-bold">Terastallize</h2>
         {BOTH_SIDES.map((side) => (
-          <TeraMenu
+          <div
             key={side}
-            side={side}
-            choices={choices[side]}
-            tera={chosen[side]}
-            onChoose={(tera) => {
-              choose(side, tera);
-            }}
-          />
+            role="group"
+            aria-label={`${SIDES[side].label} Tera`}
+            className="flex gap-3"
+          >
+            <span className="flex h-8 items-center">
+              <SideLabel side={side} />
+            </span>
+            <div className="space-y-1.5">
+              {chosen[side].map((tera, slot) => (
+                <TeraMenu
+                  key={slot}
+                  number={slot + 1}
+                  // A Pokémon picked in another row can't be picked again.
+                  choices={choices[side].filter(({ name }) =>
+                    chosen[side].every((other, i) => i === slot || other?.pokemon !== name),
+                  )}
+                  tera={tera}
+                  onChoose={(picked) => {
+                    choose(side, slot, picked);
+                  }}
+                />
+              ))}
+            </div>
+          </div>
         ))}
-        <span role="status" className="text-xs text-muted">
+        <span role="status" className="flex h-8 items-center text-xs text-muted">
           {pending && "Working it out…"}
         </span>
       </div>
@@ -65,25 +92,24 @@ export function TeraMenus({
 }
 
 function TeraMenu({
-  side,
+  number,
   choices,
   tera,
   onChoose,
 }: {
-  side: Side;
+  /** Which row of its column it is. */
+  number: number;
   choices: readonly Choice[];
   /** Its type is empty until one is picked. */
   tera?: Tera;
   onChoose: (tera: Tera | undefined) => void;
 }) {
   const types = choices.find(({ name }) => name === tera?.pokemon)?.types ?? [];
-  const team = side === "you" ? "your team" : "the opponent";
   return (
     <div className="flex items-center gap-2">
-      <SideLabel side={side} />
       <select
-        aria-label={`Pokémon to Terastallize for ${team}`}
-        className={SELECT}
+        aria-label={`Tera Pokémon ${number}`}
+        className={`${SELECT} w-44`}
         value={tera?.pokemon ?? ""}
         onChange={(event) => {
           const next = choices.find(({ name }) => name === event.target.value);
@@ -100,8 +126,8 @@ function TeraMenu({
         ))}
       </select>
       <select
-        aria-label={`Tera type for ${team}`}
-        className={SELECT}
+        aria-label={`Tera type ${number}`}
+        className={`${SELECT} w-28`}
         disabled={!tera}
         value={tera?.type ?? ""}
         onChange={(event) => {

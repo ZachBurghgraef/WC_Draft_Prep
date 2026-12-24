@@ -167,23 +167,37 @@ test("the Tera menus change Pins and STAB coverage, and the address keeps them",
       timeout: 500,
     });
   }).toPass();
-  await page.getByLabel("Pokémon to Terastallize for the opponent").selectOption("Tyranitar");
-  await page.getByLabel("Tera type for the opponent").selectOption("Ghost");
+  const yours = page.getByRole("group", { name: "Your Roster Tera" });
+  const theirs = page.getByRole("group", { name: "Opponent Tera" });
+  await theirs.getByLabel("Tera Pokémon 1").selectOption("Tyranitar");
+  await theirs.getByLabel("Tera type 1").selectOption("Ghost");
   const tyranitar = page
     .getByRole("table", { name: "Hoopa-Unbound's Pins" })
     .getByRole("row", { name: /^Tyranitar/ });
   await expect(tyranitar).toContainText("New with Tera");
   await expect(tyranitar).toContainText(/Lost to Tera:.*Focus Blast/);
 
-  await page.getByLabel("Pokémon to Terastallize for your team").selectOption("Clefable");
-  await page.getByLabel("Tera type for your team").selectOption("Fire");
+  await yours.getByLabel("Tera Pokémon 1").selectOption("Clefable");
+  await yours.getByLabel("Tera type 1").selectOption("Fire");
   const clefable = page
     .getByRole("table", { name: "Your Roster STAB coverage" })
     .getByRole("row", { name: /^Clefable/ });
   await expect(clefable).toContainText("was 5");
-  await page.reload();
+
+  // Each team has a second one, which can't be the same Pokémon.
+  await expect(yours.getByLabel("Tera Pokémon 2")).not.toContainText("Clefable");
+  await yours.getByLabel("Tera Pokémon 2").selectOption("Weavile");
+  await yours.getByLabel("Tera type 2").selectOption("Fighting");
+  const weavile = page
+    .getByRole("table", { name: "Your Roster STAB coverage" })
+    .getByRole("row", { name: /^Weavile/ });
+  await expect(weavile.getByTitle("Fighting").first()).toBeVisible();
+  await expect(weavile.getByRole("rowheader")).toContainText("Tera");
   await expect(clefable).toContainText("was 5");
-  await page.getByLabel("Pokémon to Terastallize for your team").selectOption("");
+  await page.reload();
+  await expect(yours.getByLabel("Tera Pokémon 2")).toHaveValue("Weavile");
+  await expect(clefable).toContainText("was 5");
+  await yours.getByLabel("Tera Pokémon 1").selectOption("");
   await expect(clefable).not.toContainText("was 5");
-  await expect(page).toHaveURL(/facts\?opponent=Tyranitar%3AGhost$/);
+  await expect(page).toHaveURL(/facts\?you=Weavile%3AFighting&opponent=Tyranitar%3AGhost$/);
 });

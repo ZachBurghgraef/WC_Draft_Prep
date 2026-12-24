@@ -305,9 +305,13 @@ so the opponent can't see them. The [team builder](#team-builder-tab) should sta
 
 **Decided (Zach, 2026-12-24):** menus above both sections Terastallize a Pokémon, to show how it affects these matchups.
 
-**Proposed (built 2026-12-24):** one Pokémon for each team at a time, since a team can only Terastallize once in a
-**Battle**. Any type can be picked, Stellar included. Any Pokémon can be picked until **Tera Captains** exist, and then
-only they should be. Pins that Tera adds or takes away are marked, and changed coverage counts say what they were.
+**Decided (Zach, 2026-12-24):** when several Pokémon on a team can Terastallize, they stack in a column, one column for
+each team.
+
+**Proposed (built 2026-12-24):** two rows for each team, for the default ruleset's two **Tera Captains**. Both can be
+Terastallized at once here, because each matchup is one Pokémon against another. Any type can be picked, Stellar
+included. Any Pokémon can be picked until **Tera Captains** exist, and then the rows should be the captains. Pins that
+Tera adds or takes away are marked, and changed coverage counts say what they were.
 
 **Decided (Zach, 2026-12-24):** Ogerpon's and Terapagos's form changes count. A masked Ogerpon always holds its mask, and
 Ivy Cudgel has the mask's type. Terastallizing gives Ogerpon its +1 stat and replaces its ability. Terapagos fights in its
