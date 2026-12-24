@@ -26,7 +26,7 @@ export type Pin = {
 /** It uses the same kind of item as the Pin, against the same target. It may not knock out. */
 export type SaferHit = { move: string; accuracy: number; low: number; high: number };
 
-/** Any item the target might hold that doesn't change the damage. */
+/** Stands for any item that doesn't change the damage, on either side. */
 const ORDINARY_ITEM = "Leftovers";
 
 /** Abilities that keep a Pokémon at full health from fainting to one hit. */
@@ -39,6 +39,9 @@ const BUILDS = {
   spd: { nature: "Careful", evs: "252 SpD", choice: null },
 } as const;
 
+/** The type each side of a hit has Terastallized into, if it has. */
+export type HitTera = { attacker?: string; target?: string };
+
 /**
  * Every move that is a Pin on the target. Sure hits come first, then the items easiest to spare,
  * then the Pins with the fewest ways out.
@@ -48,8 +51,11 @@ export function findPins(
   attacker: FormatSpecies,
   attacks: readonly AttackMove[],
   target: FormatSpecies,
+  tera: HitTera = {},
 ): Pin[] {
-  const pins = attacks.flatMap((move) => pinWith(format, attacker, move, attacks, target) ?? []);
+  const pins = attacks.flatMap(
+    (move) => pinWith(format, attacker, move, attacks, target, tera) ?? [],
+  );
   const itemCost = (pin: Pin) => (pin.item === null ? 0 : pin.item === "Life Orb" ? 1 : 2);
   return pins.toSorted(
     (a, b) =>
@@ -66,32 +72,40 @@ function pinWith(
   move: AttackMove,
   attacks: readonly AttackMove[],
   target: FormatSpecies,
+  tera: HitTera,
 ): Pin | null {
   const { attackStat, defenseStat, type, accuracy } = move.attack;
   const build = buildFor(attackStat);
   if (!build) return null;
 
-  const bulkiest = (changes?: Partial<Fighter>) => bulkiestAgainst(defenseStat, target, changes);
+  const bulkiest = (changes?: Partial<Fighter>) =>
+    bulkiestAgainst(defenseStat, target, { tera: tera.target, ...changes });
   const falls = (from: Fighter, to: Fighter) =>
     !SAVES_FROM_ONE_HIT.includes(to.ability ?? "") && format.damage(from, to, move.name).low >= 1;
 
-  const items = [null, "Life Orb", build.choice].filter((item, i) => i === 0 || item !== null);
-  for (const item of items) {
-    const using = (ability: string): Fighter => ({
-      species: attacker.name,
-      ability,
-      item: item ?? undefined,
-      nature: build.nature,
-      evs: { [attackStat]: 252 },
-    });
-    // The attacker's abilities that work against at least one ability of the target.
-    const working = attacker.abilities.filter((mine) =>
-      target.abilities.some((theirs) => falls(using(mine), bulkiest({ ability: theirs }))),
+  const using = (item: string | null, ability?: string): Fighter => ({
+    species: attacker.name,
+    tera: tera.attacker,
+    ability,
+    item: item ?? ORDINARY_ITEM,
+    nature: build.nature,
+    evs: { [attackStat]: 252 },
+  });
+  /** The attacker's abilities that work against at least one ability of the target. */
+  const workingWith = (item: string | null) =>
+    attacker.abilities.filter((mine) =>
+      target.abilities.some((theirs) => falls(using(item, mine), bulkiest({ ability: theirs }))),
     );
+
+  // From the easiest item to spare to the strongest. If the strongest fails, they all do.
+  const strongest = build.choice ?? "Life Orb";
+  if (workingWith(strongest).length === 0) return null;
+  for (const item of new Set([null, "Life Orb", strongest])) {
+    const working = workingWith(item);
     const ability = working[0];
     if (!ability) continue;
 
-    const me = using(ability);
+    const me = using(item, ability);
     const saving = target.abilities.filter((a) => !falls(me, bulkiest({ ability: a })));
     const usual = target.abilities.find((a) => !saving.includes(a));
     const berry = format.resistBerry(type);
@@ -117,12 +131,17 @@ function pinWith(
       if (!its) return { low: 0, high: 0 };
       const same: Fighter = {
         species: attacker.name,
+        tera: tera.attacker,
         ability,
-        item: (item === build.choice ? its.choice : item) ?? undefined,
+        item: (item === build.choice ? its.choice : item) ?? ORDINARY_ITEM,
         nature: its.nature,
         evs: { [stat]: 252 },
       };
-      return format.damage(same, bulkiestAgainst(against, target, { ability: usual }), other.name);
+      return format.damage(
+        same,
+        bulkiestAgainst(against, target, { ability: usual, tera: tera.target }),
+        other.name,
+      );
     };
     const safer = saferAttack(move, attacks, (other) => saferDamage(other).low);
     return {

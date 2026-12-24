@@ -1,6 +1,7 @@
 import { damageMultiplier } from "@/lib/coverage";
 import { typeChart } from "@/lib/dex";
 import type { FormatSpecies, GameFormat } from "@/lib/format";
+import { teraOf, type Tera } from "./tera";
 import { saferAttack, type AttackMove } from "./attacks";
 
 export type Resister = {
@@ -39,12 +40,16 @@ export function stabCoverage(
   attacker: FormatSpecies,
   attacks: readonly AttackMove[],
   team: readonly FormatSpecies[],
+  teras: { attacker?: string; team?: Tera } = {},
 ): StabCoverage {
   const { chart } = typeChart(format);
+  const { stab } = format.typesWithTera(attacker, teras.attacker);
+  const defending = (target: FormatSpecies) =>
+    format.typesWithTera(target, teraOf(teras.team, target.name)).defending;
   /** The least the target can take from the best of these types, whichever ability it has. */
   const taken = (types: readonly string[], target: FormatSpecies) => {
     const best = (change: (type: string, multiplier: number) => number) =>
-      Math.max(...types.map((t) => change(t, damageMultiplier(chart, t, target.types))));
+      Math.max(...types.map((t) => change(t, damageMultiplier(chart, t, defending(target)))));
     return target.abilities.reduce<{ multiplier: number; ability: string | null }>(
       (least, ability) => {
         const multiplier = best((type, m) => format.withAbility(ability, type, m));
@@ -54,7 +59,7 @@ export function stabCoverage(
     );
   };
 
-  const hits = team.map((target) => ({ target, ...taken(attacker.types, target) }));
+  const hits = team.map((target) => ({ target, ...taken(stab, target) }));
   const resisters = hits.filter((hit) => hit.multiplier < 1);
 
   // Moves that hit two to five times count as their average.
@@ -65,12 +70,12 @@ export function stabCoverage(
   const strongest = new Map<string, AttackMove>();
   for (const move of ranked) {
     const { type } = move.attack;
-    if (attacker.types.includes(type)) continue;
+    if (stab.includes(type)) continue;
     const current = strongest.get(type);
     if (!current || strength(move) > strength(current)) strongest.set(type, move);
   }
   return {
-    types: attacker.types,
+    types: stab,
     neutral: hits.length - resisters.length,
     superEffective: hits.filter((hit) => hit.multiplier > 1).length,
     resisters: resisters.map(({ target, multiplier, ability }) => ({

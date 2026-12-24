@@ -2,7 +2,7 @@ import { Sprite } from "@/components/sprite";
 import { BOTH_SIDES, SIDES, type Side } from "@/components/team-label";
 import { TypeBadge } from "@/components/type-badge";
 import type { Resister } from "@/lib/prep/stab-coverage";
-import type { Threat } from "@/lib/prep/threats";
+import type { ShownThreat } from "@/lib/prep/threats";
 import { SectionHeading } from "../section-heading";
 import { CoverageMove } from "./coverage-move";
 import { PokemonName, TeamCard } from "./team-card";
@@ -11,7 +11,7 @@ const OTHER: Record<Side, Side> = { you: "opponent", opponent: "you" };
 const HEAD = "px-3 py-2 font-medium";
 
 /** How well each Pokémon's own types hit the other team, and its best move of each other type. */
-export function StabCoverageTables(threats: Record<Side, readonly Threat[]>) {
+export function StabCoverageTables(threats: Record<Side, readonly ShownThreat[]>) {
   return (
     <section>
       <SectionHeading eyebrow="General threats" title="STAB coverage">
@@ -55,10 +55,10 @@ export function StabCoverageTables(threats: Record<Side, readonly Threat[]>) {
                 </tr>
               </thead>
               <tbody>
-                {threats[side].map(({ name, sprite, targets, coverage }) => (
+                {threats[side].map(({ name, sprite, tera, targets, coverage, effect }) => (
                   <tr key={name} className="border-t border-border">
                     <th scope="row" className="px-3 py-1.5 whitespace-nowrap">
-                      <PokemonName name={name} sprite={sprite} />
+                      <PokemonName name={name} sprite={sprite} tera={tera} />
                     </th>
                     <td className="px-3">
                       <span className="flex gap-1">
@@ -72,8 +72,12 @@ export function StabCoverageTables(threats: Record<Side, readonly Threat[]>) {
                         {coverage.neutral}
                       </span>
                       <span className="text-muted">/{targets.length}</span>
+                      <Before now={coverage.neutral} before={effect?.neutralBefore} />
                     </td>
-                    <td className="px-3 font-mono text-sm">{coverage.superEffective}</td>
+                    <td className="px-3 font-mono text-sm">
+                      {coverage.superEffective}
+                      <Before now={coverage.superEffective} before={effect?.superEffectiveBefore} />
+                    </td>
                     <td className="px-3 py-1.5">
                       <Resisters side={OTHER[side]} resisters={coverage.resisters} />
                     </td>
@@ -92,6 +96,16 @@ export function StabCoverageTables(threats: Record<Side, readonly Threat[]>) {
         ))}
       </div>
     </section>
+  );
+}
+
+/** What a count was before anyone Terastallized, if that changed it. */
+function Before({ now, before = now }: { now: number; before?: number }) {
+  if (now === before) return null;
+  return (
+    <span className="block font-sans text-[0.65rem] whitespace-nowrap text-accent">
+      was {before}
+    </span>
   );
 }
 

@@ -1,5 +1,6 @@
 import { Sprite } from "@/components/sprite";
 import { SIDES, type Side } from "@/components/team-label";
+import { TypeBadge } from "@/components/type-badge";
 
 /** A team's card on the facts tab, with its color along the top. */
 export function TeamCard({
@@ -28,11 +29,25 @@ export function TeamCard({
 }
 
 /** A Pokémon's picture and name, for the start of a table row. */
-export function PokemonName({ name, sprite }: { name: string; sprite: string }) {
+export function PokemonName({
+  name,
+  sprite,
+  tera,
+}: {
+  name: string;
+  sprite: string;
+  /** The type it has Terastallized into. */
+  tera?: string;
+}) {
   return (
     <span className="flex items-center gap-2 font-sans text-xs font-bold">
       <Sprite id={sprite} size={34} />
       {name}
+      {tera && (
+        <span className="flex items-center gap-1 text-[0.65rem] text-accent">
+          Tera <TypeBadge type={tera} className="w-8 text-[0.6rem]" />
+        </span>
+      )}
     </span>
   );
 }

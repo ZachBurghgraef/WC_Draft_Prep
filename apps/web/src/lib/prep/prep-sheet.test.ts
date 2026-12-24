@@ -5,6 +5,8 @@ import { dependableAttacks } from "./attacks";
 import { averageStats, sortByStat, statLevel } from "./base-stats";
 import { currentMatchup } from "./matchup";
 import { findPins } from "./pins";
+import { parseTera } from "./tera";
+import { rosterThreats, teraEffect } from "./threats";
 import { stabCoverage } from "./stab-coverage";
 import { HAZARDS, JOBS, REMOVAL, STATUS, supportRows, type Tool } from "./support-moves";
 import { defensiveChart, typeGaps } from "./type-gaps";
@@ -266,6 +268,11 @@ describe("Pins", () => {
     expect(await pin("Garchomp", "Rotom-Wash", "Earthquake")).toBeUndefined();
   });
 
+  it("holds an ordinary item for Any item, so Acrobatics isn't doubled", async () => {
+    // It would knock Breloom out while holding nothing, which isn't the same as any item.
+    expect((await pin("Corviknight", "Breloom", "Acrobatics"))?.item).toBe("Choice Band");
+  });
+
   it("doesn't count a hit that Disguise takes", async () => {
     expect(await pin("Gholdengo", "Mimikyu", "Make It Rain")).toBeUndefined();
   });
@@ -279,6 +286,62 @@ describe("Pins", () => {
     expect(hoopa).not.toContain("Hyper Beam");
     expect(hoopa).not.toContain("Phantom Force");
     expect(await names("Weavile")).not.toContain("Fake Out");
+  });
+});
+
+describe("Tera", () => {
+  const tera = async (
+    attacker: string,
+    target: string,
+    teras: { roster?: string; targets?: string },
+  ) => {
+    const format = getFormat();
+    const [from, to] = [species(format, attacker), species(format, target)];
+    const before = await rosterThreats(format, [from], [to]);
+    const changed = {
+      roster: teras.roster ? { pokemon: attacker, type: teras.roster } : undefined,
+      targets: teras.targets ? { pokemon: target, type: teras.targets } : undefined,
+    };
+    const after = await rosterThreats(format, [from], [to], changed, before);
+    return { threat: after[0]!, effect: teraEffect(before[0]!, after[0]!) };
+  };
+
+  it("adds the attacker's Tera type to its STAB types and to Tera Blast", async () => {
+    const { threat, effect } = await tera("Hoopa-Unbound", "Tyranitar", { roster: "Fighting" });
+    expect(threat.coverage.types).toEqual(["Psychic", "Dark", "Fighting"]);
+    expect(threat.coverage).toMatchObject({ neutral: 1, superEffective: 1, resisters: [] });
+    expect(effect.neutralBefore).toBe(0);
+    const blast = threat.targets[0]?.pins.find((p) => p.move === "Tera Blast");
+    expect(blast).toMatchObject({ type: "Fighting", nature: "Modest" });
+    expect(effect.targets["Tyranitar"]?.gained).toContain("Tera Blast");
+  });
+
+  it("makes a target defend with only its Tera type", async () => {
+    // Fighting does 4x to Rock and Dark, and nothing to Ghost.
+    const { threat, effect } = await tera("Hoopa-Unbound", "Tyranitar", { targets: "Ghost" });
+    expect(threat.targets[0]?.pins.map((p) => p.type)).not.toContain("Fighting");
+    expect(effect.targets["Tyranitar"]?.lost.map((m) => m.name)).toContain("Focus Blast");
+    expect(effect.targets["Tyranitar"]?.gained).toContain("Knock Off");
+  });
+
+  it("leaves a Stellar Pokémon's own types alone", async () => {
+    const { threat } = await tera("Hoopa-Unbound", "Tyranitar", {
+      roster: "Stellar",
+      targets: "Stellar",
+    });
+    expect(threat.coverage.types).toEqual(["Psychic", "Dark"]);
+    expect(threat.coverage.resisters.map((r) => r.name)).toEqual(["Tyranitar"]);
+  });
+
+  it("only accepts a Tera that a Pokémon on the Roster could have", () => {
+    const format = getFormat();
+    const roster = [species(format, "Weavile"), species(format, "Ogerpon-Wellspring")];
+    expect(parseTera(format, roster, "Weavile:Ice")).toEqual({ pokemon: "Weavile", type: "Ice" });
+    expect(parseTera(format, roster, "Ogerpon-Wellspring:Water")).toBeDefined();
+    for (const wrong of [undefined, "", "Weavile", "Weavile:Cheese", "Garchomp:Ice"]) {
+      expect(parseTera(format, roster, wrong)).toBeUndefined();
+    }
+    expect(parseTera(format, roster, "Ogerpon-Wellspring:Fire")).toBeUndefined();
   });
 });
 

@@ -1,7 +1,7 @@
 import "server-only";
 import { Dex, toID } from "@pkmn/dex";
 import { Generations, type Move } from "@pkmn/data";
-import { calculate, Move as CalcMove, Pokemon } from "@smogon/calc";
+import { calculate, Move as CalcMove, Pokemon, type State } from "@smogon/calc";
 import type {
   Fighter,
   FormatAttack,
@@ -106,8 +106,11 @@ function toAttack(move: Move): FormatAttack | null {
   };
 }
 
-function toCalc({ species, ability, item, nature, evs, boosts }: Fighter) {
-  return new Pokemon(9, species, { ability, item, nature, evs, boosts });
+function toCalc({ species, tera, ...set }: Fighter) {
+  return new Pokemon(9, species, {
+    ...set,
+    teraType: tera as State.Pokemon["teraType"],
+  });
 }
 
 function toFormatMove(move: Move): FormatMove {
@@ -175,6 +178,28 @@ export function createGen9Singles(): GameFormat {
       if (multiplier > 1 && SOFTENING_ABILITIES.includes(ability)) return multiplier * 0.75;
       return multiplier * (TYPE_ABILITIES[ability]?.[attackingType] ?? 1);
     },
+    teraTypes(name) {
+      // Ogerpon and Terapagos can each only have one.
+      const only = gen.dex.species.get(name).requiredTeraType;
+      return only ? [only] : Array.from(gen.types, (t) => t.name);
+    },
+    typesWithTera({ types: own }, tera) {
+      // A Stellar Pokémon keeps defending with its own types.
+      if (!tera || tera === "Stellar") return { stab: own, defending: own };
+      return { stab: [...new Set([...own, tera])], defending: [tera] };
+    },
+    attackWithTera({ name, attack }, { baseStats }, tera) {
+      if (!attack || !tera || name !== "Tera Blast") return attack;
+      const physical = baseStats.atk > baseStats.spa;
+      return {
+        ...attack,
+        type: tera,
+        category: physical ? "Physical" : "Special",
+        power: tera === "Stellar" ? 100 : attack.power,
+        attackStat: physical ? "atk" : "spa",
+        defenseStat: physical ? "def" : "spd",
+      };
+    },
     resistBerry(type) {
       berries ??= new Map(
         Array.from(gen.items).flatMap((item) => {
@@ -191,7 +216,11 @@ export function createGen9Singles(): GameFormat {
       const range = typeof multihit === "number" ? [multihit] : multihit;
       const hits = attacker.ability === "Skill Link" ? range?.at(-1) : range?.[0];
       const defender = toCalc(target);
-      const move = new CalcMove(9, moveName, { hits });
+      const move = new CalcMove(9, moveName, {
+        hits,
+        // Stellar only strengthens the first move of each type.
+        isStellarFirstUse: attacker.tera === "Stellar",
+      });
       const [low, high] = calculate(9, toCalc(attacker), defender, move).range();
       return { low: low / defender.maxHP(), high: high / defender.maxHP() };
     },

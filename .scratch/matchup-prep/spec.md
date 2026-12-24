@@ -303,6 +303,12 @@ the **Coach's** own Pokémon have a **Set** to add to. A full **Set** asks which
 the item or EVs behind a **Pin**. Until a **Season's** weeks are in the database, these **Sets** are saved in the browser,
 so the opponent can't see them. The [team builder](#team-builder-tab) should start from them.
 
+**Decided (Zach, 2026-12-24):** menus above both sections Terastallize a Pokémon, to show how it affects these matchups.
+
+**Proposed (built 2026-12-24):** one Pokémon for each team at a time, since a team can only Terastallize once in a
+**Battle**. Any type can be picked, Stellar included. Any Pokémon can be picked until **Tera Captains** exist, and then
+only they should be. Pins that Tera adds or takes away are marked, and changed coverage counts say what they were.
+
 ### Notes tab
 
 **Decided (Zach, 2026-12-22):** as on Draft Lab, one private, autosaved note per matchup, on a tab of its own, for

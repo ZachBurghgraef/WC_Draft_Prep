@@ -267,8 +267,8 @@ Both moves are legal for Hoopa-Unbound in Gen 9.
   whether or not that knocks out.
 - The target has an ordinary item, 252 HP, 252 in the defense that the move hits, and a nature that raises it.
 - The ways out checked are its other abilities, the berry that halves the type, Air Balloon, Assault Vest, Eviolite,
-  no item, and one boost. A Focus Sash or Tera could save anything, so the page says that once. **Tera Captains** don't
-  exist on the site yet.
+  no item, and one boost. A Focus Sash or Tera could save anything, so the page says that once. The
+  Tera menus show what a certain Tera does. **Tera Captains** don't exist on the site yet.
 - Moves that cost a turn, take the user down or only work in some situations are left out, as for coverage below. Weather
   and terrain, including those an ability would set, aren't counted.
 

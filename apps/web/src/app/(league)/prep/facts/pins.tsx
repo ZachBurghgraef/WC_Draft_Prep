@@ -5,14 +5,17 @@ import { Sprite } from "@/components/sprite";
 import { BOTH_SIDES, SideLabel, SIDES, type Side } from "@/components/team-label";
 import { TypeBadge } from "@/components/type-badge";
 import type { Pin } from "@/lib/prep/pins";
-import type { Threat } from "@/lib/prep/threats";
+import type { ShownThreat, TeraEffect } from "@/lib/prep/threats";
 import { SectionHeading } from "../section-heading";
 import { MoveButton } from "./move-dialog";
 import { PokemonName, TeamCard } from "./team-card";
 
 const OTHER: Record<Side, Side> = { you: "opponent", opponent: "you" };
 
-type Pinner = Pick<Threat, "name" | "sprite" | "targets" | "pinless">;
+export type Pinner = Pick<
+  ShownThreat,
+  "name" | "sprite" | "tera" | "targets" | "pinless" | "effect"
+>;
 
 /** Every knockout a chosen Pokémon can force, with the other Roster stacked below it. */
 export function Pins(threats: Record<Side, readonly Pinner[]>) {
@@ -24,8 +27,8 @@ export function Pins(threats: Record<Side, readonly Pinner[]>) {
       <SectionHeading eyebrow="Forced knockouts" title="Pins">
         <p className="max-w-xl text-right">
           If it lands, one hit always knocks out from full health, even at the target&apos;s
-          bulkiest. A Focus Sash or Tera could still save it, and Speed isn&apos;t counted. Click a
-          move for the set behind it, or to add it to yours
+          bulkiest. A Focus Sash or another Tera could still save it, and Speed isn&apos;t counted.
+          Click a move for the set behind it, or to add it to yours
         </p>
       </SectionHeading>
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
@@ -87,12 +90,12 @@ function PickButton({
 }
 
 function PinStack({ side, pinner }: { side: Side; pinner: Pinner }) {
-  const { name, targets, pinless } = pinner;
+  const { name, tera, targets, pinless, effect } = pinner;
   const moves = new Set(targets.flatMap(({ pins }) => pins.map((pin) => pin.move))).size;
   return (
     <TeamCard
       side={side}
-      title={name}
+      title={tera ? `${name}, Tera ${tera}` : name}
       note={`${moves} of its ${moves + pinless.length} attacks are a Pin on someone`}
     >
       <table aria-label={`${name}'s Pins`} className="w-full text-left text-xs">
@@ -100,7 +103,7 @@ function PinStack({ side, pinner }: { side: Side; pinner: Pinner }) {
           {targets.map((target) => (
             <tr key={target.name} className="border-b border-border">
               <th scope="row" className={`w-44 border px-3 py-1 ${SIDES[OTHER[side]].tile}`}>
-                <PokemonName name={target.name} sprite={target.sprite} />
+                <PokemonName name={target.name} sprite={target.sprite} tera={target.tera} />
               </th>
               <td className="px-2 py-1.5">
                 {target.pins.length === 0 ? (
@@ -111,13 +114,15 @@ function PinStack({ side, pinner }: { side: Side; pinner: Pinner }) {
                       <PinChip
                         key={pin.move}
                         side={side}
-                        name={name}
-                        target={target.name}
+                        attacker={pinner}
+                        target={target}
                         pin={pin}
+                        gained={effect?.targets[target.name]?.gained.includes(pin.move) ?? false}
                       />
                     ))}
                   </ul>
                 )}
+                <LostPins lost={effect?.targets[target.name]?.lost ?? []} />
               </td>
             </tr>
           ))}
@@ -152,33 +157,55 @@ function PinStack({ side, pinner }: { side: Side; pinner: Pinner }) {
   );
 }
 
+/** The moves that Terastallizing stopped from being a Pin. */
+function LostPins({ lost }: { lost: TeraEffect["targets"][string]["lost"] }) {
+  if (lost.length === 0) return null;
+  return (
+    <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.65rem] text-muted">
+      Lost to Tera:
+      {lost.map(({ name, type }) => (
+        <span key={name} className="flex items-center gap-1 line-through">
+          <TypeBadge type={type} className="w-8 text-[0.6rem]" />
+          {name}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 function PinChip({
   side,
-  name,
+  attacker,
   target,
   pin,
+  gained,
 }: {
   side: Side;
-  name: string;
-  target: string;
+  attacker: Pinner;
+  target: Pinner["targets"][number];
   pin: Pin;
+  /** Whether it is only a Pin because of Tera. */
+  gained: boolean;
 }) {
   const { move, type, item, accuracy, low, high, safer } = pin;
   return (
-    <li className={`rounded-md border px-1.5 py-1 whitespace-nowrap ${SIDES[side].tile}`}>
+    <li
+      className={`rounded-md border px-1.5 py-1 whitespace-nowrap ${SIDES[side].tile} ${gained ? "ring-1 ring-accent" : ""}`}
+    >
       <span className="flex items-center gap-1 font-bold">
         <TypeBadge type={type} className="w-8 text-[0.6rem]" />
         <MoveButton
           clicked={{
             side,
-            pokemon: name,
+            pokemon: attacker.name,
             move,
             type,
-            facts: explainPin(name, target, pin),
+            facts: explainPin(attacker, target, pin),
             safer: safer?.move,
           }}
         />
         {accuracy < 100 && <span className="font-normal text-accent">{accuracy}%</span>}
+        {gained && <span className="text-[0.6rem] text-accent">New with Tera</span>}
       </span>
       <span className="block text-[0.65rem] text-muted">
         {item ?? "Any item"} · {low}–{high}%
@@ -193,9 +220,20 @@ function PinChip({
   );
 }
 
-function explainPin(name: string, target: string, pin: Pin) {
+function explainPin(
+  { name, tera }: Pinner,
+  { name: targetName, tera: targetTera }: Pinner["targets"][number],
+  pin: Pin,
+) {
   const { safer } = pin;
-  const set = [pin.nature, pin.evs, pin.item ?? "any item", pin.ability].filter(Boolean);
+  const target = targetTera ? `Tera ${targetTera} ${targetName}` : targetName;
+  const set = [
+    tera && `Tera ${tera}`,
+    pin.nature,
+    pin.evs,
+    pin.item ?? "any item",
+    pin.ability,
+  ].filter(Boolean);
   return [
     `${name}'s set: ${set.join(", ")}.`,
     `Takes ${pin.low} to ${pin.high}% of ${target}'s health.`,

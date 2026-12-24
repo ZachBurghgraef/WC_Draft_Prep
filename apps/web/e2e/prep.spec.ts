@@ -157,3 +157,33 @@ test("hovering a yellow move shows who it is for", async ({ page }) => {
     await expect(page.getByRole("tooltip")).toContainText("Tyranitar resists", { timeout: 500 });
   }).toPass();
 });
+
+test("the Tera menus change Pins and STAB coverage, and the address keeps them", async ({
+  page,
+}) => {
+  await expect(async () => {
+    await page.getByRole("button", { name: /^Hoopa-Unbound, has a Pin/ }).click();
+    await expect(page.getByRole("table", { name: "Hoopa-Unbound's Pins" })).toBeVisible({
+      timeout: 500,
+    });
+  }).toPass();
+  await page.getByLabel("Pokémon to Terastallize for the opponent").selectOption("Tyranitar");
+  await page.getByLabel("Tera type for the opponent").selectOption("Ghost");
+  const tyranitar = page
+    .getByRole("table", { name: "Hoopa-Unbound's Pins" })
+    .getByRole("row", { name: /^Tyranitar/ });
+  await expect(tyranitar).toContainText("New with Tera");
+  await expect(tyranitar).toContainText(/Lost to Tera:.*Focus Blast/);
+
+  await page.getByLabel("Pokémon to Terastallize for your team").selectOption("Clefable");
+  await page.getByLabel("Tera type for your team").selectOption("Fire");
+  const clefable = page
+    .getByRole("table", { name: "Your Roster STAB coverage" })
+    .getByRole("row", { name: /^Clefable/ });
+  await expect(clefable).toContainText("was 5");
+  await page.reload();
+  await expect(clefable).toContainText("was 5");
+  await page.getByLabel("Pokémon to Terastallize for your team").selectOption("");
+  await expect(clefable).not.toContainText("was 5");
+  await expect(page).toHaveURL(/facts\?opponent=Tyranitar%3AGhost$/);
+});

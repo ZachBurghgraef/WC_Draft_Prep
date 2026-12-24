@@ -82,6 +82,8 @@ export type Fighter = {
   evs: Partial<Record<StatId, number>>;
   /** Stat stages, such as 1 for +1. */
   boosts?: Partial<Record<StatId, number>>;
+  /** The type it has Terastallized into. */
+  tera?: string;
 };
 
 export type GameFormat = {
@@ -103,6 +105,15 @@ export type GameFormat = {
   learns(species: string, move: string): Promise<boolean>;
   /** A type's damage multiplier once the defender's ability is counted. */
   withAbility(ability: string, attackingType: string, multiplier: number): number;
+  /** The types a species can Terastallize into. Empty in formats without Terastallizing. */
+  teraTypes(species: string): readonly string[];
+  /** The types a Pokémon gets its same-type bonus on, and the types it defends with. */
+  typesWithTera(
+    species: FormatSpecies,
+    tera?: string,
+  ): { stab: readonly string[]; defending: readonly string[] };
+  /** An attack as a Terastallized user has it. Only Tera Blast changes its type and category. */
+  attackWithTera(move: FormatMove, user: FormatSpecies, tera?: string): FormatAttack | null;
   /** The berry that halves a super effective hit of this type, if there is one. */
   resistBerry(type: string): string | undefined;
   /**
