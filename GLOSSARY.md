@@ -14,7 +14,7 @@ One run of a **League**: each **Pool** has a **Draft**, then a **Schedule** of *
 _Avoid_: Split, split season
 
 **Pool**:
-A group of **Coaches** within a **Season** who draft together on one board; the same Pokémon can be drafted once in each **Pool**. A **Coach** is in one **Pool** per **Season**, and all **Pools** share the **Tier List** and rules.
+A group of **Coaches** within a **Season** who draft together on one board; the same Pokémon can be drafted once in each **Pool**. A **Coach** is in one **Pool** per **Season**, and all **Pools** share the **Tier List** and rules. **Coaches** from different **Pools** can still meet in a **Match** if the **Schedule** says so.
 _Avoid_: Division, conference, bracket
 
 **Coach**:

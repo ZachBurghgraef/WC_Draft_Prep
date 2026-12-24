@@ -41,7 +41,7 @@ and the site makes that advantage easy to use. One website runs the league end t
   hosts' environment settings in production. Because our code is already public, Showdown's
   AGPL client is less of a constraint: if we ever change it, publishing our changes is no
   extra effort.
-- **Invite-only.** The landing page can be public, but every feature (planner, prep, replays,
+- **Invite-only.** The landing page shows only sign-in. Every feature (planner, prep, replays,
   battles, graph) sits behind Discord sign-in, and an account can only be created with an
   invite link from a league admin (ADR 0007).
 - **Priority.** Draft prep, the live draft, scheduling and league battles must work end to end
@@ -197,6 +197,7 @@ the core spec, ADR 0008 and the question tickets.
   including anything never revealed in the battle.
 - **Pools:** a season can have several pools of coaches. Each drafts at its own time on its own
   board; a coach is in one pool, and all pools share one point list and rules.
+  Coaches from different pools can play each other if the admin schedules it.
 - **Draft:** live snake draft on our site, 8 Pokémon, 90-point budget, Smogon's Gen 9 Draft
   rules. Point values come from the most recent Smogon Gen 9 draft pool. Two Tera Captains
   worth at most 25 points together. League bans on Last Respects, Shed Tail and Moody, plus

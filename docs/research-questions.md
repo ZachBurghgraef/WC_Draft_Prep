@@ -120,9 +120,10 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** playable Learn lessons, `apps/web/src/lib/learn/` (2026-12-23)
 - **Status:** open
 
-### Pools meeting each other, and playoffs
+### Playoffs
 
-- **Question:** Do **Pools** ever play each other: only in playoffs, never, or during the regular **Season**? Playoffs aren't designed yet.
+- **Question:** How do playoffs work, and do they bring **Pools** together? Not designed yet.
+- **Settled so far:** **Pools** can play each other during the regular **Season**, depending on the **Season** and its **Schedule** (Zach, 2026-12-24).
 - **Source:** `.scratch/site-structure/spec.md` (2026-12-23)
 - **Status:** open
 

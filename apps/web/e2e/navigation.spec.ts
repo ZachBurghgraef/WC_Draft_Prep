@@ -10,9 +10,10 @@ const pages = [
   { path: "/learn", heading: "Learn" },
 ];
 
-test("home page loads", async ({ page }) => {
+test("home page shows a signed-in coach the sections", async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.ok()).toBe(true);
+  await expect(page.getByRole("main").getByRole("link", { name: /Draft Planner/ })).toBeVisible();
 });
 
 for (const { path, heading } of pages) {

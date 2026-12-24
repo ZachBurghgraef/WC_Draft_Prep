@@ -28,7 +28,8 @@ or two clicks, and always see the part of the league that is theirs.
 
 ## Home
 
-- **Decided:** the first page anyone sees is a poster board of upcoming **Events** with a calendar,
+- **Decided:** anyone who isn't signed in sees only a sign-in page, with no **Events** or sections.
+- **Decided:** the first page a signed-in **Coach** sees is a poster board of upcoming **Events** with a calendar,
   not a dashboard. **Admins** post **Events**.
 - **Decided:** one line at the top shows the coach's next step, such as entering **Availability**.
 - **Decided:** selecting a **Match** offers a button straight to the spectator screen.
@@ -65,13 +66,18 @@ or two clicks, and always see the part of the league that is theirs.
 - **Proposed:** they can look at another **Pool's** board and standings but can't pick there. The API
   checks the **Pool** on every pick; hiding the button isn't enough.
 
+- **Decided:** **Coaches** from different **Pools** can play each other. It depends on the **Season** and the
+  **Schedule** the **Admin** enters.
+- **Proposed:** a **Match** between **Pools** counts in each coach's own **Pool** standings. Both coaches can
+  have the same Pokémon, since each **Pool** drafts separately.
+
 ## Season setup and matchups
 
 - **Decided:** an **Admin** enters the matchups each **Season**. A full round robin isn't required.
 - **Decided:** a **Rivalry Week** hides who plays whom until that week. The **Admin** picks those
   matchups too; there is no random draw.
-- **Proposed:** weeks are entered per **Pool**. The site can fill in a round robin to edit. It warns about
-  a **Coach** with two **Matches**, none, or a repeat opponent, but still saves. A week can stay blank.
+- **Proposed:** weeks are entered per **Pool**, and an opponent can be picked from another **Pool**. The
+  site can fill in a round robin to edit. It warns about a **Coach** with two **Matches**, none, or a repeat opponent, but still saves. A week can stay blank.
 - **Proposed:** hidden matchups are revealed on Monday, after the **Weekly Deadline**. **Coaches** enter
   **Availability** without knowing their opponent, and the site proposes times after the reveal. Until
   then the API returns a hidden matchup only to **Admins**, and Prep stays locked for that week.
@@ -117,6 +123,7 @@ or two clicks, and always see the part of the league that is theirs.
 ## Testing Decisions
 
 - A hidden matchup is never in an API response to a non-**Admin** before its reveal.
+- A signed-out visitor to Home gets the sign-in page and no league data.
 - A **Coach** can't pick in another **Pool's** **Draft**.
 - A **Set** is never sent to anyone but its **Coach** before the **Match** ends, and is sent to any
   signed-in **Coach** after it.
@@ -124,9 +131,8 @@ or two clicks, and always see the part of the league that is theirs.
 
 ## Open Questions
 
-1. What do people outside the league see on Home? Suggested: only events an **Admin** marks public.
-2. Do **Pools** ever play each other? Suggested: only in playoffs at the end, which would be a new feature.
-3. How did the Excel sheets rank the MVP race, and which past stats can be imported? Waiting for Zach
+1. How do playoffs work, and do they bring **Pools** together? Not designed yet.
+2. How did the Excel sheets rank the MVP race, and which past stats can be imported? Waiting for Zach
    to share them.
-4. After the hand-written first set, should new scenarios be made from real league **Battles**? They're open
+3. After the hand-written first set, should new scenarios be made from real league **Battles**? They're open
    to everyone once the **Match** ends.
