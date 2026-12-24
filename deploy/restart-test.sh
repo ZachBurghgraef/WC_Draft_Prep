@@ -180,4 +180,20 @@ if restart_daemon; then
   check_same "a Docker daemon restart (as after a VM reboot)"
 fi
 
+# The plain copy in deploy/README.md, "If backups aren't on yet": the same commands.
+copy="$(mktemp)"
+"${compose[@]}" stop api
+"${compose[@]}" run --rm --no-deps -T api cat /var/lib/wcd/wcd.sqlite3 >"$copy" </dev/null
+"${compose[@]}" start api
+wait_healthy
+check_same "taking a plain copy of the database"
+season_api POST /admin/pools/1/draft/undo
+[[ "$(snapshot_all)" != "$before" ]] || fail "undoing the pick changed nothing, so this proves nothing"
+"${compose[@]}" down
+"${compose[@]}" run --rm --no-deps -T api \
+  sh -c 'cd /var/lib/wcd && rm -f wcd.sqlite3-journal wcd.sqlite3-wal wcd.sqlite3-shm && cat > wcd.sqlite3' <"$copy"
+rm -f "$copy"
+"${compose[@]}" up -d --wait --wait-timeout 180
+check_same "putting a plain copy back"
+
 echo "All restart checks passed."
