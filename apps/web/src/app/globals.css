@@ -9,6 +9,10 @@
   --foreground: #e6e8ee;
   --muted: #8a91a3;
   --accent: #f2c94c;
+  /* Chart colors, checked together for color blindness on --surface. */
+  --you: #3987e5;
+  --opponent: #e34948;
+  --plus-one: #199e70;
 }
 
 @theme inline {
@@ -19,6 +23,9 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-you: var(--you);
+  --color-opponent: var(--opponent);
+  --color-plus-one: var(--plus-one);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
