@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { DraftCoach, SeasonSettings } from "@/lib/season/types";
+import { Sprite } from "@/components/sprite";
+import type { DraftCoach, DraftMon, SeasonSettings } from "@/lib/season/types";
 import { nameTeraCaptains } from "./actions";
 
 /** After the Draft, a Coach names the only Pokémon of theirs that may Terastallize. */
@@ -9,12 +10,12 @@ export function TeraCaptains({
   poolId,
   me,
   settings,
-  nameOf,
+  byId,
 }: {
   poolId: number;
   me: DraftCoach;
   settings: SeasonSettings;
-  nameOf: (speciesId: string) => string;
+  byId: Map<string, DraftMon>;
 }) {
   const [chosen, setChosen] = useState<string[]>(me.tera_captains);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +47,9 @@ export function TeraCaptains({
                 )
               }
             />
-            {nameOf(p.species_id)} <span className="text-muted tabular-nums">{p.points}</span>
+            <Sprite id={byId.get(p.species_id)?.sprite ?? p.species_id} size={34} />
+            {byId.get(p.species_id)?.name ?? p.species_id}{" "}
+            <span className="text-muted tabular-nums">{p.points}</span>
           </label>
         ))}
       </div>

@@ -6,6 +6,7 @@ import { boardMons, pointsLeft, whyNot } from "./board";
 const mon = (name: string, points: number | null, banned = false): DraftMon => ({
   id: name.toLowerCase(),
   name,
+  sprite: name.toLowerCase(),
   types: ["Normal"],
   points,
   banned,

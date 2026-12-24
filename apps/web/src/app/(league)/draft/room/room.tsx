@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { Sprite } from "@/components/sprite";
 import { LocalTime } from "@/components/local-time";
 import type { Board, DraftCoach, DraftMon, DraftRoom, SeasonSettings } from "@/lib/season/types";
 import { makePick, runDraft, type DraftStep } from "./actions";
@@ -48,7 +49,7 @@ export function Room({
           poolId={room.pool_id}
           me={me}
           settings={settings}
-          nameOf={(id) => byId.get(id)?.name ?? id}
+          byId={byId}
         />
       )}
       <Rosters room={room} settings={settings} byId={byId} />
@@ -199,15 +200,19 @@ function Rosters({
   const cell = (coach: DraftCoach, index: number) => {
     const pick = coach.roster[index];
     if (!pick) return <span className="text-muted">–</span>;
+    const mon = byId.get(pick.species_id);
     return (
-      <>
-        {byId.get(pick.species_id)?.name ?? pick.species_id}{" "}
-        <span className="text-muted tabular-nums">{pick.points}</span>
-        {pick.catch_up && <span className="text-muted"> (catch-up)</span>}
-        {coach.tera_captains.includes(pick.species_id) && (
-          <span className="text-accent"> Tera</span>
-        )}
-      </>
+      <span className="flex items-center gap-2">
+        <Sprite id={mon?.sprite ?? pick.species_id} size={34} />
+        <span>
+          {mon?.name ?? pick.species_id}{" "}
+          <span className="text-muted tabular-nums">{pick.points}</span>
+          {pick.catch_up && <span className="text-muted"> (catch-up)</span>}
+          {coach.tera_captains.includes(pick.species_id) && (
+            <span className="text-accent"> Tera</span>
+          )}
+        </span>
+      </span>
     );
   };
   return (
@@ -238,7 +243,7 @@ function Rosters({
             <tr key={i} className="border-b border-border last:border-0">
               <td className="px-3 py-1.5 text-muted tabular-nums">{i + 1}</td>
               {room.coaches.map((c) => (
-                <td key={c.slot_id} className="px-3 py-1.5 whitespace-nowrap">
+                <td key={c.slot_id} className="px-3 py-1 whitespace-nowrap">
                   {cell(c, i)}
                 </td>
               ))}

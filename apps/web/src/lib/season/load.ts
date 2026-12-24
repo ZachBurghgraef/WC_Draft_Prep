@@ -13,18 +13,17 @@ export async function currentSeason(): Promise<Season | null> {
   return api<Season | null>(`/leagues/${league}/season`, { token: await sessionToken() });
 }
 
-/** Every Pokémon in the Season's format with its types and Point Value, sorted by name. */
+/** Every Pokémon in the Season's format with its picture, types and Point Value, sorted by name. */
 export async function seasonMons(season: Season): Promise<DraftMon[]> {
   const entries = await api<TierEntry[]>(`/seasons/${season.id}/tier-list`, {
     token: await sessionToken(),
   });
-  const types = new Map(
-    listDraftableSpecies(getFormat(season.format_id)).map((s) => [s.id, s.types]),
-  );
+  const species = new Map(listDraftableSpecies(getFormat(season.format_id)).map((s) => [s.id, s]));
   return entries.map((e) => ({
     id: e.species_id,
     name: e.name,
-    types: types.get(e.species_id) ?? [],
+    sprite: species.get(e.species_id)?.sprite ?? e.species_id,
+    types: species.get(e.species_id)?.types ?? [],
     points: e.points,
     banned: e.banned,
   }));

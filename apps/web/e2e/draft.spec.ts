@@ -86,6 +86,9 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await expect(gary.getByText("Ash is picking")).toBeVisible();
   await expect(page.getByText("Your pick", { exact: true })).toBeVisible();
   await expect(await chosen(gary, "Toxapex", 9)).toBeDisabled(); // not his turn
+  await expect(
+    gary.getByRole("button", { name: /^Toxapex, .*9 points$/ }).locator("img"),
+  ).toHaveAttribute("src", /\/toxapex\.png$/);
 
   // Each sees the other's picks without reloading, and the Admin can take one back.
   await draft(page, "Garchomp", 19);

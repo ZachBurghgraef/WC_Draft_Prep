@@ -96,6 +96,8 @@ export interface DraftRoom {
 export interface DraftMon {
   id: string;
   name: string;
+  /** Id of its picture on Showdown. */
+  sprite: string;
   types: string[];
   /** null: no Point Value, so it can't be drafted. */
   points: number | null;
