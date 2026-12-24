@@ -16,12 +16,16 @@ export function signInPath(wanted: string): string {
   return wanted === "/" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(wanted)}`;
 }
 
-/** A `next` value that is safe to redirect to: a path on this site, never another origin. */
+/** A `next` value that is safe to redirect to: a path on this site, never another origin. Works out
+ * the address the way a browser would, because browsers drop tabs and newlines: "/\t/evil.example"
+ * leads to evil.example. */
 export function safeNext(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) {
-    return "/";
-  }
-  return next;
+  const site = "http://site.invalid";
+  if (!next?.startsWith("/") || !URL.canParse(next, site)) return "/";
+  const url = new URL(next, site);
+  // "/.//evil.example" stays on this site but leaves the path "//evil.example", which wouldn't.
+  if (url.origin !== site || url.pathname.startsWith("//")) return "/";
+  return url.pathname + url.search + url.hash;
 }
 
 export type AccessDecision = { kind: "allow" } | { kind: "sign-in"; location: string };
