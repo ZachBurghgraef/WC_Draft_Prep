@@ -82,7 +82,8 @@ Caddy needs a hostname, not a bare IP, to get a free Let's Encrypt certificate.
   (`services/api/src/wcd_api/dev/fake_discord.py`); switching is configuration only.
 - [ ] 👤 Create a Vercel account on the **Hobby** plan, import
   `ZachBurghgraef/WC_Draft_Prep`, and set the project's **Root Directory** to `apps/web`.
-  Every push to `main` then deploys the site, and every PR gets a preview URL. Website deploys
+  Every push to `main` then deploys the site, and every PR gets a preview URL. `dev` has a fixed
+  preview URL for trying work before it goes to `main` (`docs/branches.md`). Website deploys
   don't touch the battle server, so they're safe at any time.
 - [ ] 👤 Add the site's environment variables in Vercel: `WCD_API_URL` (the VM's HTTPS URL)
   and `DISCORD_CLIENT_ID`. The Discord secret goes only to the API (`deploy/.env`), not Vercel.
