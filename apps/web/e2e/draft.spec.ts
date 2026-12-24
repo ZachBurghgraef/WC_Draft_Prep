@@ -117,8 +117,15 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   // Gary's timer runs out. He makes both picks on his next turn, one from his board.
   await expect(gary.getByText("Your pick (2 picks this turn)")).toBeVisible({ timeout: 25_000 });
   await gary.getByRole("region", { name: "Your boards" }).getByRole("button").click();
+  // He chooses the second while the first is still on its way.
+  await gary.route(/\/draft\/room$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
   await gary.getByRole("button", { name: "Draft Corviknight for 12" }).click();
-  await draft(gary, "Toxapex", 9);
+  await chosen(gary, "Toxapex", 9);
+  await expect(garyRosters.getByText("Corviknight")).toBeVisible();
+  await gary.getByRole("button", { name: "Draft Toxapex for 9" }).click();
   await expect(page.getByRole("table", { name: "Rosters" }).getByText("Toxapex")).toBeVisible();
   await expect(garyRosters.getByText("(catch-up)")).toHaveCount(1);
   await draft(page, "Pikachu", 2);
