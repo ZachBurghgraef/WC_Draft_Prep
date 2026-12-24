@@ -5,7 +5,7 @@ const pages = [
   { path: "/planner", heading: "Draft Planner" },
   { path: "/draft/room", heading: "Draft room" },
   { path: "/admin/season", heading: "Season setup" },
-  { path: "/prep" },
+  { path: "/prep", heading: "Prep Sheet" },
   { path: "/replays" },
   { path: "/graph" },
   { path: "/battle" },
