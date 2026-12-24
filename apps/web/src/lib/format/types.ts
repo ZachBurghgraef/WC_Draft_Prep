@@ -34,6 +34,12 @@ export type FormatType = {
   effectiveness: Readonly<Record<string, number>>;
 };
 
+export type FormatMove = {
+  name: string;
+  /** One plain sentence on what it does. */
+  description: string;
+};
+
 export type GameFormat = {
   /** Stable id, e.g. "gen9-singles-6v6". */
   id: string;
@@ -46,6 +52,10 @@ export type GameFormat = {
   teamSize: number;
   species(): readonly FormatSpecies[];
   types(): readonly FormatType[];
+  /** A move by name, or undefined if this format doesn't have it. */
+  move(name: string): FormatMove | undefined;
+  /** Whether a species can have a move in this format, moves from its earlier stages included. */
+  learns(species: string, move: string): Promise<boolean>;
   /** A stat as this generation works it out, at level 100 with the best IVs. */
   calcStat(stat: StatId, base: number, evs: number, nature?: string): number;
 };

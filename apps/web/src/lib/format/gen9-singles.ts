@@ -40,6 +40,14 @@ export function createGen9Singles(): GameFormat {
         .map((t) => ({ id: t.id, name: t.name, effectiveness: { ...t.effectiveness } }));
       return types;
     },
+    move(name) {
+      const move = gen.moves.get(name);
+      return move && { name: move.name, description: move.shortDesc || move.desc };
+    },
+    learns(name, move) {
+      // Moves from older games don't come along to Scarlet and Violet.
+      return gen.learnsets.canLearn(name, move, "Paldea");
+    },
     calcStat(stat, base, evs, nature) {
       return gen.stats.calc(stat, base, 31, evs, 100, nature ? gen.natures.get(nature) : undefined);
     },

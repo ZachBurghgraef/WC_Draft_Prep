@@ -47,6 +47,8 @@ export function fakeFormat(overrides: Partial<GameFormat> = {}): GameFormat {
     teamSize: 6,
     species: () => FAKE_SPECIES,
     types: () => FAKE_TYPES,
+    move: (name) => ({ name, description: `Uses ${name}.` }),
+    learns: () => Promise.resolve(false),
     // Easy to work out by hand: EVs add up to 63, and any nature adds 10%.
     calcStat: (_stat, base, evs, nature) =>
       Math.floor((base * 2 + Math.floor(evs / 4)) * (nature ? 1.1 : 1)),

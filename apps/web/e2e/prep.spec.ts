@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 const bar = (page: Page, name: string) => page.getByTestId(`speed-bar you ${name}`);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/prep");
+  await page.goto("/prep/facts");
 });
 
 test("a coach assigns a speed to one of their Pokémon", async ({ page }) => {
@@ -49,4 +49,20 @@ test("a boost moves only that Pokémon, and an opponent's can't be assigned", as
 
   await page.getByTestId("speed-bar opponent Tyranitar").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("the main view answers a matchup at a glance, and links to the facts", async ({ page }) => {
+  await page.goto("/prep");
+  const speeds = page.getByRole("list").filter({ hasText: "Weavile" }).getByRole("listitem");
+  await expect(speeds.first()).toContainText("Weavile125");
+  await expect(page.getByRole("row", { name: /Ground/ }).first()).toBeVisible();
+
+  const defog = page.getByRole("row", { name: /Defog/ });
+  await expect(defog).toContainText("Corviknight");
+  await defog.getByRole("button", { name: "Defog" }).click();
+  await expect(page.locator("#move-defog")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("link", { name: "Matchup facts" }).click();
+  await expect(page.getByRole("heading", { name: "Base stats" })).toBeVisible();
 });
