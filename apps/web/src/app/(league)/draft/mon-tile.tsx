@@ -5,7 +5,7 @@ import type { DraftMon } from "@/lib/season/types";
 /** A list of tiles that fits as many across as there's room for. */
 export const TILE_GRID = "grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2";
 
-const pointsText = ({ points }: DraftMon) =>
+const pointsText = ({ points }: Pick<DraftMon, "points">) =>
   points === null ? "" : `${points} ${points === 1 ? "point" : "points"}`;
 
 const captainText = ({ points, teraPoints }: DraftMon) => {
@@ -22,8 +22,17 @@ export function monLabel(mon: DraftMon, refused?: string): string {
   return [name, types.join(" and "), ...(refused ? [refused] : prices)].filter(Boolean).join(", ");
 }
 
-/** What a Pokémon's tile shows. `note` takes the place of its points. */
-export function MonFace({ mon, note }: { mon: DraftMon; note?: string }) {
+/** What a Pokémon's tile shows. `note` takes the place of its points. A Tera Captain has only its
+ * captain price, because that's the one its Coach pays. */
+export function MonFace({
+  mon,
+  captain = false,
+  note = captain ? pointsText({ points: mon.teraPoints }) : undefined,
+}: {
+  mon: DraftMon;
+  note?: string;
+  captain?: boolean;
+}) {
   return (
     <>
       <Sprite id={mon.sprite} size={64} />
