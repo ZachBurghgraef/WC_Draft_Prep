@@ -137,6 +137,8 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 ### Does cancelling Discord's token make it ask for permission every time
 
 - **Question:** The API cancels Discord's access token right after sign-in (ADR 0013). Does Discord then show its permission page at every sign-in, instead of only the first? The local stand-in can't tell. If it does, is one extra click every 30 days worth it? Check with the real Discord app.
+- **Found (2026-12-24, real Discord on the live site):** Yes. After signing out, Zach was asked for permission again although the site sends `prompt=none`, which skips the page for someone who has already agreed. Cancelling the token is the likely cause; signing in without cancelling hasn't been tried.
+- **Left to decide:** keep cancelling (one click per sign-in), or stop and let the token live for about a week.
 - **Source:** `services/api/src/wcd_api/access/discord.py` (2026-12-23)
 - **Status:** open
 
@@ -144,12 +146,6 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** When M3 starts saving each **Battle**'s **Full Log**, how long are they kept, and what happens to a **Coach**'s name in them once the Coach has left (ADR 0013)?
 - **Source:** privacy check (2026-12-23)
-- **Status:** open
-
-### Does Caddy see real visitor addresses on the VM
-
-- **Question:** "Open the battle server" lets in the network Caddy says the **Coach** came from (ADR 0011), which has only been checked with local containers. If Docker hides real addresses on the VM, the Coach is sent back to `/battle` with a message and nobody can reach the **Battle Server**. Confirm with two people on different networks.
-- **Source:** ADR 0011 (2026-12-23)
 - **Status:** open
 
 ### How often a battle pass gets in a Coach's way
@@ -195,6 +191,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Status:** open
 
 ## Closed
+
+### Does Caddy see real visitor addresses on the VM
+
+- **Question:** "Open the battle server" lets in the network Caddy says the **Coach** came from (ADR 0011), which had only been checked with local containers. Does Docker hide real addresses on the VM?
+- **Answer (2026-12-24, on the VM):** No, it sees them. Zach opened the **Battle Server** from a computer and linked a Showdown name there, while a phone, asked to be on mobile data, got no reply. Not yet tried with two **Coaches** on different networks.
+- **Status:** closed
 
 ### Guests on the Battle Server
 

@@ -32,7 +32,7 @@ any time. Section 6 needs everything above it.
 
 ## 2. Oracle Cloud: the free VM
 
-- [ ] 👤 Sign up for an Oracle Cloud Free Tier account. Pick the **home region** carefully: it
+- [x] 👤 Sign up for an Oracle Cloud Free Tier account. Pick the **home region** carefully: it
   can't be changed later, and free Arm capacity is easier to get in quieter regions. A US East
   region keeps the battle server close to most of the league.
 - [ ] 👤 **Upgrade the account to Pay As You Go.** It needs a card, but you're still billed $0
@@ -41,14 +41,14 @@ any time. Section 6 needs everything above it.
   small league server often will.
 - [ ] 👤 Create a **budget alert** (Billing, Budgets) at $1 so any accidental paid resource
   emails you straight away.
-- [ ] 👤 Create the VM: shape `VM.Standard.A1.Flex` (Arm, Always Free eligible), Ubuntu 24.04,
+- [x] 👤 Create the VM: shape `VM.Standard.A1.Flex` (Arm, Always Free eligible), Ubuntu 24.04,
   using the free allowance (2 OCPUs and 12 GB at the time of writing; check the console's
   "Always Free eligible" label). Keep the default boot volume. Paste in an SSH public key you
   generate for yourself.
   - If you get "Out of host capacity", retry later or in another availability domain. If it
     never comes, the fallbacks in ADR 0005 apply (Google Cloud e2-micro free, or a Hetzner VPS
     at about $7 a month).
-- [ ] 👤 Open ports 80 and 443 in the VCN's security list (ingress, TCP, source `0.0.0.0/0`).
+- [x] 👤 Open ports 80 and 443 in the VCN's security list (ingress, TCP, source `0.0.0.0/0`).
   Leave 22 open for SSH.
 
 The VM's own firewall also blocks 80 and 443 on Oracle's Ubuntu images; `deploy/setup-vm.sh`
@@ -58,12 +58,12 @@ opens them.
 
 Caddy needs a hostname, not a bare IP, to get a free Let's Encrypt certificate.
 
-- [ ] 👤 Pick one:
+- [x] 👤 Pick one (chosen: DuckDNS, `wcd-league.duckdns.org`):
   - **Free:** a DuckDNS subdomain (for example `wcd-league.duckdns.org`) pointed at the
     VM's public IP.
   - **About $10 a year:** your own domain, with `battle.` and `api.` records pointing at the VM
     and the root pointing at Vercel. Nicer links, but it breaks the $0 target.
-- [ ] 👤 Point the hostname at the VM's public IP and tell the setup thread which name you chose.
+- [x] 👤 Point the hostname at the VM's public IP and tell the setup thread which name you chose.
 
 ## 4. Neon: Postgres (later)
 
@@ -78,16 +78,16 @@ if league data or the job queue moves to Postgres (`docs/research-questions.md`)
 
 ## 5. Discord and Vercel
 
-- [ ] 👤 Create a Discord application in the Discord Developer Portal for sign-in (OAuth2).
+- [x] 👤 Create a Discord application in the Discord Developer Portal for sign-in (OAuth2).
   Note the client ID and secret; add the redirect URL `https://<site>/auth/discord/callback`
   once the Vercel URL is known. Until then, everything runs against the local stand-in
   (`services/api/src/wcd_api/dev/fake_discord.py`); switching is configuration only.
-- [ ] 👤 Create a Vercel account on the **Hobby** plan, import
+- [x] 👤 Create a Vercel account on the **Hobby** plan, import
   `ZachBurghgraef/WC_Draft_Prep`, and set the project's **Root Directory** to `apps/web`.
   Every push to `main` then deploys the site, and every PR gets a preview URL. `dev` has a fixed
   preview URL for trying work before it goes to `main` (`docs/branches.md`). Website deploys
   don't touch the battle server, so they're safe at any time.
-- [ ] 👤 Add the site's environment variables in Vercel: `WCD_API_URL` (the VM's HTTPS URL)
+- [x] 👤 Add the site's environment variables in Vercel: `WCD_API_URL` (the VM's HTTPS URL)
   and `DISCORD_CLIENT_ID`. The Discord secret goes only to the API (`deploy/.env`), not Vercel.
 - [ ] 👤 Leave the production URL unshared until invite links work (M1). ADR 0007 keeps every
   feature behind sign-in; a preview URL is fine to look at before then.
@@ -103,7 +103,7 @@ These are what's missing from the repo today. Most belong to milestones M1 and M
 - [x] 🛠️ **Sign-in and invite links** (M1): Discord sign-in, one-time invite links tied to a
   **Coach Slot**, every feature page behind sign-in, and the battle server's roster login filter
   (ADR 0010). Built and tested against a Discord stand-in.
-- [ ] 👤 Make the first Admin on the VM: `docker compose -f deploy/compose.yaml exec api python
+- [x] 👤 Make the first Admin on the VM: `docker compose -f deploy/compose.yaml exec api python
   -m wcd_api.access.cli create-league "WC Draft League"`, then open the printed link.
 - [ ] 🛠️ **Postgres** in the API: replace the in-memory job runner with a Postgres table as the
   job queue, with migrations.
@@ -132,11 +132,11 @@ These are what's missing from the repo today. Most belong to milestones M1 and M
 
 ## 7. First bring-up on the VM
 
-- [ ] 👤 SSH in and run `deploy/setup-vm.sh` (commands in `deploy/README.md`). It clones the repo.
+- [x] 👤 SSH in and run `deploy/setup-vm.sh` (commands in `deploy/README.md`). It clones the repo.
 - [ ] 👤 As the `deploy` user, create `deploy/.env` from `.env.example` with the real
   values (hostname, secrets). Save a copy of `WCD_ID_KEY` in your password manager: if it's
   lost, every coach needs a new invite (ADR 0013).
-- [ ] 👤 Run `docker compose -f deploy/compose.yaml up -d --build` (`deploy/README.md`).
+- [x] 👤 Run `docker compose -f deploy/compose.yaml up -d --build` (`deploy/README.md`).
 - [ ] 👤 Check it works, or ask Claude to walk through it with you:
   - `https://<hostname>/health` (API) answers.
   - The official Showdown client connects to the battle server through Caddy.
