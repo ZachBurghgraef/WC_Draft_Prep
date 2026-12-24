@@ -15,6 +15,8 @@ export type FormatSpecies = {
   id: string;
   name: string;
   num: number;
+  /** Id of its picture on Showdown, e.g. "rotom-wash". */
+  sprite: string;
   types: readonly string[];
   baseStats: Readonly<Record<StatId, number>>;
   abilities: readonly string[];
@@ -34,10 +36,20 @@ export type FormatType = {
   effectiveness: Readonly<Record<string, number>>;
 };
 
+/**
+ * Kinds of move worked out from what the move does:
+ * - `priority`: an attack that goes before normal moves.
+ * - `boosting`: an attack that raises its user's own stats at least half the time.
+ * - `weakening`: an attack that always lowers the target's Attack or Special Attack.
+ * - `slowing`: any move that always lowers the target's Speed.
+ */
+export type MoveTrait = "priority" | "boosting" | "weakening" | "slowing";
+
 export type FormatMove = {
   name: string;
   /** One plain sentence on what it does. */
   description: string;
+  traits: readonly MoveTrait[];
 };
 
 export type GameFormat = {
@@ -52,10 +64,13 @@ export type GameFormat = {
   teamSize: number;
   species(): readonly FormatSpecies[];
   types(): readonly FormatType[];
+  moves(): readonly FormatMove[];
   /** A move by name, or undefined if this format doesn't have it. */
   move(name: string): FormatMove | undefined;
   /** Whether a species can have a move in this format, moves from its earlier stages included. */
   learns(species: string, move: string): Promise<boolean>;
+  /** A type's damage multiplier once the defender's ability is counted. */
+  withAbility(ability: string, attackingType: string, multiplier: number): number;
   /** A stat as this generation works it out, at level 100 with the best IVs. */
   calcStat(stat: StatId, base: number, evs: number, nature?: string): number;
 };
