@@ -1,4 +1,4 @@
-Status: agreed with Zach on 2026-12-23, except the points marked Proposed or Open; nothing is built
+Status: agreed with Zach on 2026-12-23, except the points marked Proposed or Open. The speed chart is built
 
 # Matchup prep: design philosophy
 
@@ -188,6 +188,16 @@ that Pokémon alone and at any investment, so a **Coach** can compare a boosted 
 **Proposed:** the menu goes from none to +6, for both teams. Choosing a boost moves that Pokémon's whole row, green
 range included, because a Scarf multiplies on top of a boost. Rows keep their unboosted order so they don't jump
 around. The boost only affects the chart, and assigning a speed then finds the EVs that reach it with that boost.
+
+**Proposed (built 2026-12-24):**
+
+- Assigning uses the fewest Speed EVs that reach the speed, with a Speed-raising nature only when a neutral one
+  can't get there.
+- The pop-up has a box to type an exact speed, because a tap on a phone is only roughly right. A click within a few
+  pixels of a mark means that mark.
+- Assigning a speed without a Choice Scarf takes off the one the Pokémon holds, because it would change the speed.
+- A line under the chart reads out the speeds of the Pokémon pointed at, in plain words.
+- On a phone, each Pokémon's name and boost menu sit above its bar.
 
 ### Damage calc tab
 

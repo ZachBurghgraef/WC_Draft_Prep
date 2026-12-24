@@ -46,4 +46,6 @@ export type GameFormat = {
   teamSize: number;
   species(): readonly FormatSpecies[];
   types(): readonly FormatType[];
+  /** A stat as this generation works it out, at level 100 with the best IVs. */
+  calcStat(stat: StatId, base: number, evs: number, nature?: string): number;
 };
