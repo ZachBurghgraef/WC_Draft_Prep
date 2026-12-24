@@ -274,7 +274,11 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     rosters until seasons have real ones.
   - [x] Main view: base Speed list, type gaps, support moves.
   - [x] Matchup facts tab: speed chart, full type charts, base stats.
-  - [ ] Pins and STAB coverage on the facts tab, team builder, damage calc, notes.
+  - [x] Pins and STAB coverage on the facts tab. Clicking a move adds it to the week's set, saved in the browser.
+    Menus above them Terastallize a Pokémon on each team.
+  - [ ] Save the week's sets in the database once seasons are there, and offer only Tera Captains in
+    the Tera menus.
+  - [ ] Team builder, damage calc, notes.
 - [ ] **M6 Spectating and replays.** Live spectator view with the live calc hidden from the
   players, replay viewer with live calc afterwards, per-Pokémon battle stats (KOs, damage,
   switches, reveals), import of main Showdown replays as a secondary source.

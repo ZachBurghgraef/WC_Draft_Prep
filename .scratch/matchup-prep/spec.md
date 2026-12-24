@@ -1,5 +1,5 @@
 Status: agreed with Zach on 2026-12-23, except the points marked Proposed or Open. The main view is built, and the matchup
-facts tab except **Pins** and STAB coverage
+facts tab
 
 # Matchup prep: design philosophy
 
@@ -288,6 +288,35 @@ shown for both teams, say who is dangerous and why, so there is no separate thre
 
 Nothing here comes from the opponent's real **Sets**. The detailed rules, including how a **Pin** is
 checked, belong to `../player-skill/spec.md` and are not repeated here.
+
+**Decided (Zach, 2026-12-24):**
+
+- The **Coach** picks one Pokémon from either team, and the other team is stacked below it. Each row lists every attack
+  that is a **Pin** there. The picked Pokémon's attacks that aren't a **Pin** on anyone are listed last.
+- An attack that can miss comes with the next more accurate one of its type, here and in STAB coverage.
+- Coverage moves that answer something resisting the STAB types stay yellow. Hovering over one shows pictures of what it
+  answers; the pictures aren't on the move itself.
+- Clicking a move opens a pop-up that adds it to that Pokémon's **Set** for the week.
+
+**Proposed (built 2026-12-24):** "next more accurate" means the strongest attack of the type that misses less often. Only
+the **Coach's** own Pokémon have a **Set** to add to. A full **Set** asks which move to replace. Only moves are added, not
+the item or EVs behind a **Pin**. Until a **Season's** weeks are in the database, these **Sets** are saved in the browser,
+so the opponent can't see them. The [team builder](#team-builder-tab) should start from them.
+
+**Decided (Zach, 2026-12-24):** menus above both sections Terastallize a Pokémon, to show how it affects these matchups.
+
+**Decided (Zach, 2026-12-24):** when several Pokémon on a team can Terastallize, they stack in a column, one column for
+each team.
+
+**Proposed (built 2026-12-24):** two rows for each team, for the default ruleset's two **Tera Captains**. Both can be
+Terastallized at once here, because each matchup is one Pokémon against another. Any type can be picked, Stellar
+included. Any Pokémon can be picked until **Tera Captains** exist, and then the rows should be the captains. Pins that
+Tera adds or takes away are marked, and changed coverage counts say what they were.
+
+**Decided (Zach, 2026-12-24):** Ogerpon's and Terapagos's form changes count. A masked Ogerpon always holds its mask, and
+Ivy Cudgel has the mask's type. Terastallizing gives Ogerpon its +1 stat and replaces its ability. Terapagos fights in its
+Terastal Form, where Tera Shell resists everything from full health, and in its Stellar Form once it Terastallizes. Both
+can only pick their own Tera type.
 
 ### Notes tab
 
