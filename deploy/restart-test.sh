@@ -18,6 +18,7 @@ export WCD_BATTLE_SERVER_KEY="${WCD_BATTLE_SERVER_KEY:-restart-$(od -An -N16 -tx
 export WCD_ID_KEY="${WCD_ID_KEY:-restart-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')}"
 compose=(docker compose)
 base="https://localhost:$HTTPS_PORT"
+source "$here/test-lib.sh"
 
 fail() {
   echo "FAIL: $*" >&2
@@ -35,7 +36,6 @@ token="restart-test-$(date +%s)-$RANDOM"
 # The API's database (api_data volume): Leagues, Coach Slots, Coaches, Invite Links, sessions
 # and linked Showdown names. Losing it signs everyone out and frees every slot.
 session="" invite=""
-json_field() { python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"; }
 battle_server() { # METHOD PATH [JSON]: asks the API as the Battle Server, over the Compose network.
   "${compose[@]}" exec -T -e M="$1" -e P="$2" -e B="${3:-}" showdown node -e "
     fetch('http://api:8000' + process.env.P, { method: process.env.M, body: process.env.B || undefined,
@@ -44,18 +44,8 @@ battle_server() { # METHOD PATH [JSON]: asks the API as the Battle Server, over 
       .then(r => r.text()).then(console.log, e => { console.log(String(e)); process.exit(1); })"
 }
 seed_account_data() {
-  local out code redirect="https://localhost/auth/discord/callback" link
-  out="$("${compose[@]}" exec -T api python -m wcd_api.access.cli create-league "Restart Test League")"
-  invite="$(sed -n 's|.*/invite/||p' <<<"$out")"
-  [[ -n "$invite" ]] || { echo "no invite link in: $out" >&2; return 1; }
-  # The Discord stand-in's consent form, posted directly; its redirect carries the code.
-  code="$("${compose[@]}" exec -T fake-discord python -c "
-import httpx, urllib.parse as u
-r = httpx.post('http://127.0.0.1:8099/oauth2/authorize',
-               data={'redirect_uri': '$redirect', 'state': 's', 'username': 'persist-tester'})
-print(u.parse_qs(u.urlsplit(r.headers['location']).query)['code'][0])")"
-  session="$(curl -sfk "$base/auth/discord" -H 'content-type: application/json' \
-    -d "{\"code\":\"$code\",\"redirect_uri\":\"$redirect\",\"invite\":\"$invite\"}" | json_field session_token)"
+  local link
+  sign_in_first_admin "Restart Test League" persist-tester
   link="$(curl -sfk "$base/me/showdown-link" -H "authorization: Bearer $session" \
     -H 'content-type: application/json' -d '{"name":"Persist Tester"}' | json_field code)"
   battle_server POST /battle-server/showdown-link "{\"name\":\"Persist Tester\",\"code\":\"$link\"}"

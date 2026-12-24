@@ -33,6 +33,10 @@ _Avoid_: Seat, roster slot (a **Roster** holds Pokémon, not people), spot
 A one-time link from an **Admin**, tied to one **Coach Slot**, that is the only way to create an account and join a **League**. Expires after 7 days.
 _Avoid_: Referral, signup code
 
+**Battle Pass**:
+Permission for the network a **Coach** is on to reach the **Battle Server** for 12 hours, given when they open it from the site.
+_Avoid_: Allowlist entry, IP ban/unban
+
 **Format**:
 The battle ruleset a **Season** is played in; the default is Gen 9 6v6 singles.
 _Avoid_: Tier, ruleset, metagame (when meaning the ruleset)
