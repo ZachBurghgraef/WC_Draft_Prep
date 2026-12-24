@@ -458,6 +458,7 @@ class AccessStore:
         """Take a Coach out of a slot, which is then open for a new invite. If it was their last
         slot, their account and everything stored about them is deleted."""
         with self._engine.begin() as db:
+            self._lock_leagues(db, slots.c.id == slot_id)
             slot = db.execute(select(slots).where(slots.c.id == slot_id)).first()
             if slot is None:
                 raise AccessError("unknown-slot", "No such coach slot.")
@@ -472,6 +473,7 @@ class AccessStore:
     def delete_account(self, coach_id: int) -> None:
         """Delete a Coach's account at their own request, opening every slot they held."""
         with self._engine.begin() as db:
+            self._lock_leagues(db, slots.c.coach_id == coach_id)
             for slot in db.execute(select(slots).where(slots.c.coach_id == coach_id)).all():
                 self._keep_an_admin(db, slot)
             self._open_slots(db, slots.c.coach_id == coach_id)
@@ -484,6 +486,14 @@ class AccessStore:
             db.execute(sessions.delete().where(sessions.c.expires_at <= now))
             db.execute(link_requests.delete().where(link_requests.c.expires_at <= now))
             db.execute(invites.delete().where(invites.c.expires_at <= now - DEAD_INVITE_KEPT))
+
+    @staticmethod
+    def _lock_leagues(db: Connection, which: ColumnElement[bool]) -> None:
+        """Make other removals in these slots' Leagues wait for this one. Otherwise two Admins
+        leaving at the same moment would each see the other and both go. A write that changes
+        nothing, because SQLite has no SELECT ... FOR UPDATE; it must come before any read."""
+        held = select(slots.c.league_id).where(which)
+        db.execute(update(leagues).where(leagues.c.id.in_(held)).values(name=leagues.c.name))
 
     @staticmethod
     def _keep_an_admin(db: Connection, slot: Row[Any]) -> None:

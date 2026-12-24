@@ -2,7 +2,10 @@
 Seams: the HTTP API, and the rows it leaves in the database.
 """
 
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from threading import Barrier
 
 import pytest
 from access_fixtures import BATTLE_SERVER_KEY, League
@@ -10,7 +13,7 @@ from sqlalchemy import create_engine, text
 
 from wcd_api import main
 from wcd_api.access import routes
-from wcd_api.access.store import AccessStore
+from wcd_api.access.store import AccessError, AccessStore, DiscordIdentity
 from wcd_api.dev.fake_discord import user_for
 
 
@@ -120,3 +123,34 @@ def test_expired_records_are_deleted(league: League) -> None:
     league.clock.advance(timedelta(days=30))
     league.store.purge_expired()
     assert (count(league, "session"), count(league, "invite"), count(league, "coach")) == (0, 0, 2)
+
+
+def test_two_admins_leaving_at_the_same_moment_leave_one_behind(league: League) -> None:
+    store = league.store
+    for n in range(10):
+        league_id, first = store.create_league(f"League {n}")
+        second = store.create_slot(league_id, "Second admin", is_admin=True).id
+        coaches = [
+            store.sign_in(
+                DiscordIdentity(f"{n}-{slot}", "admin", "Admin"), store.create_invite(slot).token
+            ).coach.id
+            for slot in (first, second)
+        ]
+        both_ready = Barrier(2)
+
+        def leave(
+            step: Callable[[int], None], target: int, ready: Barrier = both_ready
+        ) -> str | None:
+            ready.wait()
+            try:
+                step(target)
+            except AccessError as err:
+                return err.code
+            return None
+
+        # One is removed by an Admin while the other deletes their own account.
+        with ThreadPoolExecutor(2) as pool:
+            removed = pool.submit(leave, store.remove_from_slot, first)
+            deleted = pool.submit(leave, store.delete_account, coaches[1])
+        assert {removed.result(), deleted.result()} == {None, "last-admin"}
+        assert sum(s.coach_id is not None for s in store.slots_in(league_id)) == 1
