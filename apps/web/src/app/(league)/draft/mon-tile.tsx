@@ -43,7 +43,11 @@ export function MonFace({
         ))}
       </span>
       <span className="text-muted tabular-nums">{note ?? pointsText(mon)}</span>
-      {!note && <span className="text-muted tabular-nums">{captainText(mon)}</span>}
+      {captain ? (
+        <span className="font-medium text-accent">Tera Captain</span>
+      ) : (
+        !note && <span className="text-muted tabular-nums">{captainText(mon)}</span>
+      )}
     </>
   );
 }

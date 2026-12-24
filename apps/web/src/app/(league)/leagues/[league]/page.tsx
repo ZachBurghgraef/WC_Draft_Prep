@@ -126,10 +126,6 @@ function MyRoster({
                 }`}
               >
                 <MonFace mon={{ ...mon, points }} captain={captain} />
-                {/* Every tile keeps the line, so that the tiles line up. */}
-                <span className="font-medium text-accent">
-                  {captain ? "Tera Captain" : "\u00a0"}
-                </span>
               </li>
             )
           );
