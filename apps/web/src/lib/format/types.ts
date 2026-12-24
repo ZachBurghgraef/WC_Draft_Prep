@@ -21,6 +21,8 @@ export type FormatSpecies = {
   baseStats: Readonly<Record<StatId, number>>;
   abilities: readonly string[];
   evos: readonly string[];
+  /** The one item it can hold, such as Ogerpon's masks. Null if it can hold any. */
+  requiredItem: string | null;
   prevo: string | null;
   /** Showdown's tier label, e.g. "OU", "Illegal". */
   tier: string;
@@ -112,8 +114,16 @@ export type GameFormat = {
     species: FormatSpecies,
     tera?: string,
   ): { stab: readonly string[]; defending: readonly string[] };
-  /** An attack as a Terastallized user has it. Only Tera Blast changes its type and category. */
-  attackWithTera(move: FormatMove, user: FormatSpecies, tera?: string): FormatAttack | null;
+  /**
+   * The form a species fights in, which can have other stats and abilities. Terapagos changes as it
+   * enters, and both it and Ogerpon change again when they Terastallize.
+   */
+  battleForm(species: FormatSpecies, tera?: string): FormatSpecies;
+  /**
+   * An attack as its user has it, once it is in its battle form. Tera Blast, Ivy Cudgel and Tera
+   * Starstorm can change type.
+   */
+  attackOf(move: FormatMove, user: FormatSpecies, tera?: string): FormatAttack | null;
   /** The berry that halves a super effective hit of this type, if there is one. */
   resistBerry(type: string): string | undefined;
   /**

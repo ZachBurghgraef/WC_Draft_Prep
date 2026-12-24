@@ -87,8 +87,10 @@ function TeraMenu({
         value={tera?.pokemon ?? ""}
         onChange={(event) => {
           const next = choices.find(({ name }) => name === event.target.value);
-          // Keep the type when switching Pokémon, unless the new one can't have it.
-          const type = next?.types.includes(tera?.type ?? "") ? tera?.type : undefined;
+          // Keep the type when switching Pokémon, unless the new one can't have it. Ogerpon and
+          // Terapagos only have one to pick.
+          const kept = next?.types.find((type) => type === tera?.type);
+          const type = kept ?? (next?.types.length === 1 ? next.types[0] : undefined);
           onChoose(next && { pokemon: next.name, type: type ?? "" });
         }}
       >

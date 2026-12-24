@@ -44,13 +44,16 @@ export function stabCoverage(
 ): StabCoverage {
   const { chart } = typeChart(format);
   const { stab } = format.typesWithTera(attacker, teras.attacker);
+  const formOf = (target: FormatSpecies) =>
+    format.battleForm(target, teraOf(teras.team, target.name));
+  const { baseStats } = format.battleForm(attacker, teras.attacker);
   const defending = (target: FormatSpecies) =>
     format.typesWithTera(target, teraOf(teras.team, target.name)).defending;
   /** The least the target can take from the best of these types, whichever ability it has. */
   const taken = (types: readonly string[], target: FormatSpecies) => {
     const best = (change: (type: string, multiplier: number) => number) =>
       Math.max(...types.map((t) => change(t, damageMultiplier(chart, t, defending(target)))));
-    return target.abilities.reduce<{ multiplier: number; ability: string | null }>(
+    return formOf(target).abilities.reduce<{ multiplier: number; ability: string | null }>(
       (least, ability) => {
         const multiplier = best((type, m) => format.withAbility(ability, type, m));
         return multiplier < least.multiplier ? { multiplier, ability } : least;
@@ -64,7 +67,7 @@ export function stabCoverage(
 
   // Moves that hit two to five times count as their average.
   const strength = ({ attack: { power, hits, attackStat } }: AttackMove) =>
-    ((power * (hits[0] + hits[1])) / 2) * attacker.baseStats[attackStat];
+    ((power * (hits[0] + hits[1])) / 2) * baseStats[attackStat];
   // A move whose power depends on the battle can't be ranked.
   const ranked = attacks.filter((move) => move.attack.power > 0);
   const strongest = new Map<string, AttackMove>();

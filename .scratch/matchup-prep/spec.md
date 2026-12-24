@@ -309,6 +309,11 @@ so the opponent can't see them. The [team builder](#team-builder-tab) should sta
 **Battle**. Any type can be picked, Stellar included. Any Pokémon can be picked until **Tera Captains** exist, and then
 only they should be. Pins that Tera adds or takes away are marked, and changed coverage counts say what they were.
 
+**Decided (Zach, 2026-12-24):** Ogerpon's and Terapagos's form changes count. A masked Ogerpon always holds its mask, and
+Ivy Cudgel has the mask's type. Terastallizing gives Ogerpon its +1 stat and replaces its ability. Terapagos fights in its
+Terastal Form, where Tera Shell resists everything from full health, and in its Stellar Form once it Terastallizes. Both
+can only pick their own Tera type.
+
 ### Notes tab
 
 **Decided (Zach, 2026-12-22):** as on Draft Lab, one private, autosaved note per matchup, on a tab of its own, for

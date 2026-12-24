@@ -10,11 +10,12 @@ export async function dependableAttacks(
 ): Promise<AttackMove[]> {
   const attacks = format.moves().filter((m): m is AttackMove => m.attack?.dependable ?? false);
   const learns = await Promise.all(attacks.map((m) => format.learns(species.name, m.name)));
+  const user = format.battleForm(species, tera);
   return attacks
     .filter((_, i) => learns[i])
     .map((move) => ({
       ...move,
-      attack: format.attackWithTera(move, species, tera) ?? move.attack,
+      attack: format.attackOf(move, user, tera) ?? move.attack,
     }));
 }
 

@@ -53,10 +53,11 @@ export function findPins(
   target: FormatSpecies,
   tera: HitTera = {},
 ): Pin[] {
-  const pins = attacks.flatMap(
-    (move) => pinWith(format, attacker, move, attacks, target, tera) ?? [],
-  );
-  const itemCost = (pin: Pin) => (pin.item === null ? 0 : pin.item === "Life Orb" ? 1 : 2);
+  const from = format.battleForm(attacker, tera.attacker);
+  const to = format.battleForm(target, tera.target);
+  const pins = attacks.flatMap((move) => pinWith(format, from, move, attacks, to, tera) ?? []);
+  const itemCost = (pin: Pin) =>
+    pin.item?.startsWith("Choice ") ? 2 : pin.item === "Life Orb" ? 1 : 0;
   return pins.toSorted(
     (a, b) =>
       b.accuracy - a.accuracy ||
@@ -98,9 +99,10 @@ function pinWith(
     );
 
   // From the easiest item to spare to the strongest. If the strongest fails, they all do.
-  const strongest = build.choice ?? "Life Orb";
+  const strongest = attacker.requiredItem ?? build.choice ?? "Life Orb";
+  const items = attacker.requiredItem ? [strongest] : new Set([null, "Life Orb", strongest]);
   if (workingWith(strongest).length === 0) return null;
-  for (const item of new Set([null, "Life Orb", strongest])) {
+  for (const item of items) {
     const working = workingWith(item);
     const ability = working[0];
     if (!ability) continue;
@@ -109,18 +111,21 @@ function pinWith(
     const saving = target.abilities.filter((a) => !falls(me, bulkiest({ ability: a })));
     const usual = target.abilities.find((a) => !saving.includes(a));
     const berry = format.resistBerry(type);
-    const heldItems = [
-      ...(berry ? [berry] : []),
-      ...(type === "Ground" ? ["Air Balloon"] : []),
-      ...(defenseStat === "spd" ? ["Assault Vest"] : []),
-      ...(target.evos.length > 0 ? ["Eviolite"] : []),
-    ];
+    // A Pokémon that needs its item can't hold another, or lose it to Knock Off.
+    const heldItems = target.requiredItem
+      ? []
+      : [
+          ...(berry ? [berry] : []),
+          ...(type === "Ground" ? ["Air Balloon"] : []),
+          ...(defenseStat === "spd" ? ["Assault Vest"] : []),
+          ...(target.evos.length > 0 ? ["Eviolite"] : []),
+        ];
     const survivesWith = (changes: Partial<Fighter>) =>
       !falls(me, bulkiest({ ability: usual, ...changes }));
     const brokenBy = [
       ...saving,
       ...heldItems.filter((held) => survivesWith({ item: held })),
-      ...(survivesWith({ item: undefined }) ? ["holding no item"] : []),
+      ...(!target.requiredItem && survivesWith({ item: undefined }) ? ["holding no item"] : []),
       ...(survivesWith({ boosts: { [defenseStat]: 1 } })
         ? [`+1 ${defenseStat === "spd" ? "Sp. Def" : "Defense"}`]
         : []),
@@ -176,7 +181,7 @@ function bulkiestAgainst(
 ): Fighter {
   return {
     species: target.name,
-    item: ORDINARY_ITEM,
+    item: target.requiredItem ?? ORDINARY_ITEM,
     nature: defenseStat === "spd" ? "Calm" : "Bold",
     evs: { hp: 252, [defenseStat]: 252 },
     ...changes,

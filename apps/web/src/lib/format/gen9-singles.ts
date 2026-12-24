@@ -1,6 +1,6 @@
 import "server-only";
 import { Dex, toID } from "@pkmn/dex";
-import { Generations, type Move } from "@pkmn/data";
+import { Generations, type Move, type Specie } from "@pkmn/data";
 import { calculate, Move as CalcMove, Pokemon, type State } from "@smogon/calc";
 import type {
   Fighter,
@@ -106,6 +106,35 @@ function toAttack(move: Move): FormatAttack | null {
   };
 }
 
+/**
+ * Forms that species take in battle: on entering, and on Terastallizing. Showdown keeps when they
+ * change as code, not data.
+ */
+const BATTLE_FORMS: Readonly<Record<string, { entry?: string; tera: string } | undefined>> = {
+  Ogerpon: { tera: "Ogerpon-Teal-Tera" },
+  "Ogerpon-Cornerstone": { tera: "Ogerpon-Cornerstone-Tera" },
+  "Ogerpon-Hearthflame": { tera: "Ogerpon-Hearthflame-Tera" },
+  "Ogerpon-Wellspring": { tera: "Ogerpon-Wellspring-Tera" },
+  Terapagos: { entry: "Terapagos-Terastal", tera: "Terapagos-Stellar" },
+};
+
+function toFormatSpecies(s: Specie): FormatSpecies {
+  return {
+    id: s.id,
+    name: s.name,
+    num: s.num,
+    sprite: toID(s.baseSpecies) + (s.forme && `-${toID(s.forme)}`),
+    types: [...s.types],
+    baseStats: { ...s.baseStats },
+    abilities: Object.values(s.abilities).filter((a): a is string => Boolean(a)),
+    evos: s.evos ?? [],
+    requiredItem: s.requiredItem ?? s.requiredItems?.[0] ?? null,
+    prevo: s.prevo || null,
+    tier: s.tier,
+    isNonstandard: s.isNonstandard ?? null,
+  };
+}
+
 function toCalc({ species, tera, ...set }: Fighter) {
   return new Pokemon(9, species, {
     ...set,
@@ -140,19 +169,7 @@ export function createGen9Singles(): GameFormat {
     gameType: "singles",
     teamSize: 6,
     species() {
-      species ??= Array.from(gen.species).map((s) => ({
-        id: s.id,
-        name: s.name,
-        num: s.num,
-        sprite: toID(s.baseSpecies) + (s.forme && `-${toID(s.forme)}`),
-        types: [...s.types],
-        baseStats: { ...s.baseStats },
-        abilities: Object.values(s.abilities).filter((a): a is string => Boolean(a)),
-        evos: s.evos ?? [],
-        prevo: s.prevo || null,
-        tier: s.tier,
-        isNonstandard: s.isNonstandard ?? null,
-      }));
+      species ??= Array.from(gen.species).map(toFormatSpecies);
       return species;
     },
     types() {
@@ -175,6 +192,8 @@ export function createGen9Singles(): GameFormat {
       return gen.learnsets.canLearn(name, move, "Paldea");
     },
     withAbility(ability, attackingType, multiplier) {
+      // Terapagos resists everything it isn't immune to while its health is full.
+      if (ability === "Tera Shell") return multiplier === 0 ? 0 : 0.5;
       if (multiplier > 1 && SOFTENING_ABILITIES.includes(ability)) return multiplier * 0.75;
       return multiplier * (TYPE_ABILITIES[ability]?.[attackingType] ?? 1);
     },
@@ -188,14 +207,26 @@ export function createGen9Singles(): GameFormat {
       if (!tera || tera === "Stellar") return { stab: own, defending: own };
       return { stab: [...new Set([...own, tera])], defending: [tera] };
     },
-    attackWithTera({ name, attack }, { baseStats }, tera) {
-      if (!attack || !tera || name !== "Tera Blast") return attack;
-      const physical = baseStats.atk > baseStats.spa;
+    battleForm(own, tera) {
+      const forms = BATTLE_FORMS[own.name];
+      const name = tera ? forms?.tera : forms?.entry;
+      const form = name && gen.species.get(name);
+      return form ? toFormatSpecies(form) : own;
+    },
+    attackOf({ name, attack }, user, tera) {
+      if (!attack) return attack;
+      if (name === "Ivy Cudgel" && user.name.startsWith("Ogerpon")) {
+        // Its mask's type, or Grass without one.
+        return { ...attack, type: user.types[1] ?? attack.type };
+      }
+      const starstorm = name === "Tera Starstorm" && user.name === "Terapagos-Stellar";
+      if (!tera || !(name === "Tera Blast" || starstorm)) return attack;
+      const physical = user.baseStats.atk > user.baseStats.spa;
       return {
         ...attack,
         type: tera,
         category: physical ? "Physical" : "Special",
-        power: tera === "Stellar" ? 100 : attack.power,
+        power: name === "Tera Blast" && tera === "Stellar" ? 100 : attack.power,
         attackStat: physical ? "atk" : "spa",
         defenseStat: physical ? "def" : "spd",
       };

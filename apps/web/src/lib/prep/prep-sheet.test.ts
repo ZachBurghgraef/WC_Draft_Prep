@@ -4,7 +4,7 @@ import { fakeFormat, fakeSpecies } from "@/test/fake-format";
 import { dependableAttacks } from "./attacks";
 import { averageStats, sortByStat, statLevel } from "./base-stats";
 import { currentMatchup } from "./matchup";
-import { findPins } from "./pins";
+import { findPins, type HitTera } from "./pins";
 import { parseTera } from "./tera";
 import { rosterThreats, teraEffect } from "./threats";
 import { stabCoverage } from "./stab-coverage";
@@ -342,6 +342,78 @@ describe("Tera", () => {
       expect(parseTera(format, roster, wrong)).toBeUndefined();
     }
     expect(parseTera(format, roster, "Ogerpon-Wellspring:Fire")).toBeUndefined();
+  });
+});
+
+describe("Pokémon that change form in battle", () => {
+  const pins = async (attacker: string, target: string, tera: HitTera = {}) => {
+    const format = getFormat();
+    const from = species(format, attacker);
+    const attacks = await dependableAttacks(format, from, tera.attacker);
+    return findPins(format, from, attacks, species(format, target), tera);
+  };
+  const cudgel = async (attacker: string, target: string, tera?: HitTera) =>
+    (await pins(attacker, target, tera)).find((p) => p.move === "Ivy Cudgel");
+
+  it("keeps Ogerpon's mask on, and gives Ivy Cudgel the mask's type", async () => {
+    const found = await pins("Ogerpon-Hearthflame", "Scizor");
+    expect(found.length).toBeGreaterThan(0);
+    expect(new Set(found.map((p) => p.item))).toEqual(new Set(["Hearthflame Mask"]));
+    expect(found.find((p) => p.move === "Ivy Cudgel")?.type).toBe("Fire");
+  });
+
+  it("raises Hearthflame Ogerpon's Attack once it Terastallizes", async () => {
+    const before = await cudgel("Ogerpon-Hearthflame", "Scizor");
+    const after = await cudgel("Ogerpon-Hearthflame", "Scizor", { attacker: "Fire" });
+    // Its Fire STAB goes from 1.5x to 2x, and +1 Attack adds half again.
+    expect((after?.low ?? 0) / (before?.low ?? 1)).toBeCloseTo(2, 1);
+  });
+
+  it("raises Wellspring Ogerpon's Special Defense, and takes away Water Absorb", () => {
+    const format = getFormat();
+    const form = format.battleForm(species(format, "Ogerpon-Wellspring"), "Water");
+    expect(form.abilities).toEqual(["Embody Aspect (Wellspring)"]);
+    const taken = (name: string, ability: string, tera?: string) =>
+      format.damage(
+        { species: "Hoopa-Unbound", nature: "Modest", evs: { spa: 252 } },
+        { species: name, ability, tera, item: "Wellspring Mask", nature: "Calm", evs: { hp: 252 } },
+        "Dark Pulse",
+      ).high;
+    const drop =
+      taken(form.name, form.abilities[0]!, "Water") / taken("Ogerpon-Wellspring", "Water Absorb");
+    expect(drop).toBeCloseTo(2 / 3, 1);
+  });
+
+  it("can't save a masked Ogerpon with another item", async () => {
+    const found = await pins("Sneasler", "Ogerpon-Wellspring");
+    const ways = found.flatMap((p) => p.brokenBy);
+    expect(found.length).toBeGreaterThan(0);
+    expect(ways.filter((way) => /Berry|Vest|item/.test(way))).toEqual([]);
+  });
+
+  it("gives Terapagos its Terastal stats and Tera Shell, until it Terastallizes", async () => {
+    const format = getFormat();
+    const terapagos = species(format, "Terapagos");
+    expect(format.battleForm(terapagos).abilities).toEqual(["Tera Shell"]);
+    const cover = async (tera?: string) => {
+      const from = species(format, "Iron Valiant");
+      const team = tera ? { pokemon: "Terapagos", type: tera } : undefined;
+      const attacks = await dependableAttacks(format, from);
+      return stabCoverage(format, from, attacks, [terapagos], { team });
+    };
+    expect((await cover()).resisters).toMatchObject([{ multiplier: 0.5, ability: "Tera Shell" }]);
+    expect(await cover("Stellar")).toMatchObject({ resisters: [], superEffective: 1 });
+  });
+
+  it("makes Tera Starstorm Stellar once Terapagos Terastallizes", async () => {
+    const format = getFormat();
+    const type = async (tera?: string) =>
+      (await dependableAttacks(format, species(format, "Terapagos"), tera)).find(
+        (move) => move.name === "Tera Starstorm",
+      )?.attack.type;
+    expect(await type()).toBe("Normal");
+    expect(await type("Stellar")).toBe("Stellar");
+    expect(format.teraTypes("Terapagos")).toEqual(["Stellar"]);
   });
 });
 
