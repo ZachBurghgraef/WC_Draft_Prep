@@ -18,6 +18,7 @@ const TYPE_LOOKS: Record<string, { code: string; color: string } | undefined> = 
   Dark: { code: "DRK", color: "#624d4e" },
   Steel: { code: "STL", color: "#60a1b8" },
   Fairy: { code: "FRY", color: "#ef70ef" },
+  Stellar: { code: "STE", color: "#40b5a5" },
 };
 
 /** A type's short name on its own color. Hovering gives the full name. */

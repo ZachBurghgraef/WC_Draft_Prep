@@ -21,6 +21,8 @@ export type FormatSpecies = {
   baseStats: Readonly<Record<StatId, number>>;
   abilities: readonly string[];
   evos: readonly string[];
+  /** The one item it can hold, such as Ogerpon's masks. Null if it can hold any. */
+  requiredItem: string | null;
   prevo: string | null;
   /** Showdown's tier label, e.g. "OU", "Illegal". */
   tier: string;
@@ -50,6 +52,40 @@ export type FormatMove = {
   /** One plain sentence on what it does. */
   description: string;
   traits: readonly MoveTrait[];
+  /** What it hits with, or null for a status move. */
+  attack: FormatAttack | null;
+};
+
+export type FormatAttack = {
+  type: string;
+  category: "Physical" | "Special";
+  /** 0 when the power depends on the battle. */
+  power: number;
+  /** Chance that every hit lands, in percent. 100 also covers moves that can't miss. */
+  accuracy: number;
+  /** Fewest and most times it hits. */
+  hits: readonly [number, number];
+  /** The stats it uses, usually Attack against Defense or Special Attack against Special Defense. */
+  attackStat: StatId;
+  defenseStat: StatId;
+  /**
+   * Whether it can just be used each turn. Not so for moves that spend a turn, take the user down,
+   * or only work in some situations, such as Hyper Beam, Explosion or Sucker Punch.
+   */
+  dependable: boolean;
+};
+
+/** One Pokémon's side of a damage calculation: level 100 with the best IVs. */
+export type Fighter = {
+  species: string;
+  ability?: string;
+  item?: string;
+  nature: string;
+  evs: Partial<Record<StatId, number>>;
+  /** Stat stages, such as 1 for +1. */
+  boosts?: Partial<Record<StatId, number>>;
+  /** The type it has Terastallized into. */
+  tera?: string;
 };
 
 export type GameFormat = {
@@ -71,6 +107,30 @@ export type GameFormat = {
   learns(species: string, move: string): Promise<boolean>;
   /** A type's damage multiplier once the defender's ability is counted. */
   withAbility(ability: string, attackingType: string, multiplier: number): number;
+  /** The types a species can Terastallize into. Empty in formats without Terastallizing. */
+  teraTypes(species: string): readonly string[];
+  /** The types a Pokémon gets its same-type bonus on, and the types it defends with. */
+  typesWithTera(
+    species: FormatSpecies,
+    tera?: string,
+  ): { stab: readonly string[]; defending: readonly string[] };
+  /**
+   * The form a species fights in, which can have other stats and abilities. Terapagos changes as it
+   * enters, and both it and Ogerpon change again when they Terastallize.
+   */
+  battleForm(species: FormatSpecies, tera?: string): FormatSpecies;
+  /**
+   * An attack as its user has it, once it is in its battle form. Tera Blast, Ivy Cudgel and Tera
+   * Starstorm can change type.
+   */
+  attackOf(move: FormatMove, user: FormatSpecies, tera?: string): FormatAttack | null;
+  /** The berry that halves a super effective hit of this type, if there is one. */
+  resistBerry(type: string): string | undefined;
+  /**
+   * The lowest and highest damage an attack can do, as a share of the target's full health. It
+   * assumes no weather, terrain or critical hit, and the fewest hits the attacker can roll.
+   */
+  damage(attacker: Fighter, target: Fighter, move: string): { low: number; high: number };
   /** A stat as this generation works it out, at level 100 with the best IVs. */
   calcStat(stat: StatId, base: number, evs: number, nature?: string): number;
 };

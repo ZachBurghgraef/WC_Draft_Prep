@@ -232,8 +232,9 @@ export const STRATEGY_LESSONS: readonly Lesson[] = [
     title: "Speed tiers",
     summary: "Base Speed isn't the whole story.",
     situation:
-      "Your Garchomp (base Speed 102) is facing Zapdos (base Speed 100), and both are worn down. Your Garchomp has full Speed EVs and an Adamant nature, so its Speed is 303.",
+      "Your Garchomp is facing Zapdos, and both are worn down, so whoever moves first wins. Each bar shows how fast that Pokémon can be. You know where your Garchomp sits on its bar, but not where Zapdos does.",
     question: "Do you move first?",
+    speedChart: true,
     you: [
       {
         species: "Garchomp",
@@ -249,15 +250,15 @@ export const STRATEGY_LESSONS: readonly Lesson[] = [
     options: [
       {
         id: "always",
-        label: "Always, because 102 beats 100",
+        label: "Yes, Garchomp has the higher base Speed",
         turns: [
           {
             you: "move stoneedge",
             foe: "move hurricane",
-            note: "Zapdos moved first. This one has a Timid nature, which takes it to 328 Speed.",
+            note: "Zapdos moved first. This one went all in on Speed, so it sits at the far right of its bar, past your Garchomp.",
           },
         ],
-        why: "Base Speed only decides it when both Pokémon invest the same. A Speed nature adds 10%.",
+        why: "Garchomp's bar only starts a little further right. The two bars overlap, so what matters is where each Pokémon sits on its own bar. EVs and nature decide that.",
         claims: [
           { kind: "first", species: "Zapdos" },
           { kind: "faints", species: "Garchomp" },
@@ -265,7 +266,7 @@ export const STRATEGY_LESSONS: readonly Lesson[] = [
       },
       {
         id: "never",
-        label: "Never",
+        label: "No, Zapdos is always faster",
         foe: [
           {
             species: "Zapdos",
@@ -278,15 +279,15 @@ export const STRATEGY_LESSONS: readonly Lesson[] = [
           {
             you: "switch Corviknight",
             foe: "move hurricane",
-            note: "You ran from a race you would have won. This Zapdos is Modest, so it only has 299 Speed.",
+            note: "You ran from a race you would have won. This Zapdos has no Speed nature, so it sits just to the left of your Garchomp.",
           },
         ],
-        why: "Many Zapdos skip the Speed nature for more power or bulk. Those are slower than your 303.",
+        why: "Most of Zapdos's bar is to the left of your Garchomp. Many Zapdos give up some Speed for more power or bulk, and you move before all of those.",
         claims: [],
       },
       {
         id: "depends",
-        label: "Only if Zapdos isn't running full Speed with a Speed nature",
+        label: "Yes, unless Zapdos went all in on Speed",
         best: true,
         foe: [
           {
@@ -300,10 +301,10 @@ export const STRATEGY_LESSONS: readonly Lesson[] = [
           {
             you: "move stoneedge",
             foe: "move hurricane",
-            note: "This Zapdos is Modest. Your 303 beats its 299, and Stone Edge finishes it before it can move.",
+            note: "This Zapdos has no Speed nature, so it sits just to the left of your Garchomp. Stone Edge finishes it before it can move.",
           },
         ],
-        why: "Zapdos reaches 328 with Timid but only 299 without it. With a Jolly nature, Garchomp would have 333 and always win this race, unless Zapdos holds a Choice Scarf.",
+        why: "Only the right end of Zapdos's bar is past your Garchomp. The green bars show the same Pokémon with a +1 boost or a Choice Scarf. If Zapdos holds a Scarf, even its slowest version moves first.",
         claims: [
           { kind: "first", species: "Garchomp" },
           { kind: "faints", species: "Zapdos" },
@@ -311,7 +312,7 @@ export const STRATEGY_LESSONS: readonly Lesson[] = [
       },
     ],
     takeaway:
-      "Base Speed gives you the order when both invest the same. Nature and EVs decide close matchups.",
+      "Compare the bars, not just base Speed. Where they overlap, EVs and nature decide who moves first.",
   },
   {
     id: "entry-hazards",

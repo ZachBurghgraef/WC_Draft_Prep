@@ -2,6 +2,8 @@ import { createGen9Singles } from "./gen9-singles";
 import type { GameFormat } from "./types";
 
 export type {
+  Fighter,
+  FormatAttack,
   FormatMove,
   FormatSpecies,
   FormatType,

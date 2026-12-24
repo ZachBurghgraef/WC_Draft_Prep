@@ -274,7 +274,11 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     rosters until seasons have real ones.
   - [x] Main view: base Speed list, type gaps, support moves.
   - [x] Matchup facts tab: speed chart, full type charts, base stats.
-  - [ ] Pins and STAB coverage on the facts tab, team builder, damage calc, notes.
+  - [x] Pins and STAB coverage on the facts tab. Clicking a move adds it to the week's set, saved in the browser.
+    Menus above them Terastallize a Pokémon on each team.
+  - [ ] Save the week's sets in the database once seasons are there, and offer only Tera Captains in
+    the Tera menus.
+  - [ ] Team builder, damage calc, notes.
 - [ ] **M6 Spectating and replays.** Live spectator view with the live calc hidden from the
   players, replay viewer with live calc afterwards, per-Pokémon battle stats (KOs, damage,
   switches, reveals), import of main Showdown replays as a secondary source.
@@ -292,6 +296,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   - [x] 31 playable lessons at `/learn`: watch the mistake as a replay, rewind, make the better play.
     Positions live in `apps/web/src/lib/learn/lessons/`; `@pkmn/sim` plays them out at build time and
     Showdown's own battle scene animates the log in a sandboxed iframe.
+  - [x] The speed tiers lesson uses the prep page's speed chart instead of numbers.
   - [ ] Draft terms, drafting lessons, and links from other pages to the lesson that fits.
 - [ ] **Later:** a defined synergy metric (design in `.scratch/recommender/spec.md`) and glossary pass, several recommendation styles,
   team building from 8 or 9 picks, a model-driven battler, a trained win model, a player skill score
