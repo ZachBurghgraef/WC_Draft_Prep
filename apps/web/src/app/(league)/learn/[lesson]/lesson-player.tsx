@@ -150,7 +150,7 @@ export function LessonPlayer({ lesson, next }: Props) {
               {option.best ? "That's the better play" : isMistake ? "What went wrong" : "Not quite"}
             </h2>
             <p className="text-sm leading-6">{option.why}</p>
-            <LessonSpeeds option={option} played showBoosted={option.best} />
+            <LessonSpeeds option={option} played showPlusOne={option.best} />
             {option.best ? (
               <>
                 <p className="border-l-2 border-accent pl-3 text-sm leading-6">{lesson.takeaway}</p>
@@ -214,16 +214,23 @@ export function LessonPlayer({ lesson, next }: Props) {
 function LessonSpeeds({
   option,
   played = false,
-  showBoosted = false,
+  showPlusOne = false,
 }: {
   option: PlayableOption;
   played?: boolean;
-  showBoosted?: boolean;
+  showPlusOne?: boolean;
 }) {
   if (!option.speeds) return null;
   const rows = option.speeds.map((row) =>
     row.side === "you" || played ? row : { ...row, current: undefined },
   );
   const yours = rows.find((row) => row.side === "you");
-  return <SpeedChart rows={rows} showBoosted={showBoosted} line={yours?.current} />;
+  return (
+    <SpeedChart
+      rows={rows}
+      showPlusOne={showPlusOne}
+      boostMenu={false}
+      line={yours?.current?.speed}
+    />
+  );
 }

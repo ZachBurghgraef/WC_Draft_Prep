@@ -126,13 +126,14 @@ export function runOption(
   return { opening, turns, hadLuck: false };
 }
 
-/** The speed chart's rows for an option: both leads, each marked at the Speed it has here. */
+/** The speed chart's rows for an option: both leads, each with the Speed it has here. */
 function speedsFor(lesson: Lesson, option: LessonOption, format: GameFormat): SpeedRow[] {
   const { you, foe } = teamsFor(lesson, option);
-  return [
-    ...you.slice(0, 1).map((p) => speedRow(format, "you", toSet(p, format.gen))),
-    ...foe.slice(0, 1).map((p) => speedRow(format, "opponent", toSet(p, format.gen))),
-  ];
+  const row = (side: SpeedRow["side"]) => (lead: LessonPokemon) => {
+    const set = toSet(lead, format.gen);
+    return speedRow(format, side, set.species, set);
+  };
+  return [...you.slice(0, 1).map(row("you")), ...foe.slice(0, 1).map(row("opponent"))];
 }
 
 /**

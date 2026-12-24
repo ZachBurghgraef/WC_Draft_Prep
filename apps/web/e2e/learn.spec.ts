@@ -54,3 +54,17 @@ test("a lesson still works when Showdown can't be reached", async ({ page }) => 
   await page.getByRole("button", { name: "Watch the mistake" }).click();
   await expect(page.getByText("You took a hit for nothing")).toBeVisible();
 });
+
+test("the speed tiers lesson shows the opponent's Speed only once the turn has played", async ({
+  page,
+}) => {
+  await stubShowdown(page);
+  await page.goto("/learn/speed-tiers");
+  const yours = page.getByRole("listitem").filter({ hasText: "Garchomp" });
+  const theirs = page.getByRole("listitem").filter({ hasText: "Zapdos" });
+  await expect(yours).toContainText("Its Speed now: 303.");
+  await expect(theirs).toContainText("328 with 252 and a Speed-raising nature.");
+  await expect(theirs).not.toContainText("Its Speed now");
+  await page.getByRole("button", { name: "Watch the mistake" }).click();
+  await expect(theirs).toContainText("Its Speed now: 328.");
+});

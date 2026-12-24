@@ -284,6 +284,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   - [x] 31 playable lessons at `/learn`: watch the mistake as a replay, rewind, make the better play.
     Positions live in `apps/web/src/lib/learn/lessons/`; `@pkmn/sim` plays them out at build time and
     Showdown's own battle scene animates the log in a sandboxed iframe.
+  - [x] The speed tiers lesson uses the prep page's speed chart instead of numbers.
   - [ ] Draft terms, drafting lessons, and links from other pages to the lesson that fits.
 - [ ] **Later:** a defined synergy metric (design in `.scratch/recommender/spec.md`) and glossary pass, several recommendation styles,
   team building from 8 or 9 picks, a model-driven battler, a trained win model, a player skill score

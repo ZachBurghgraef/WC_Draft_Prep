@@ -58,17 +58,19 @@ Your **Garchomp** has Earthquake and Dragon Claw. This week's opponent has **Cor
 A speed tier is a group of Pokémon with similar Speed. Knowing them tells you who moves first before you find
 out the hard way.
 
-Your **Garchomp** (base 102) is facing **Zapdos** (base 100). Your Garchomp has full Speed EVs and an Adamant
-nature. Do you move first?
+Shown with the speed chart from the prep page instead of numbers (Zach, 2026-12-24). Each Pokémon has a bar for
+how fast it can be. The chart marks where your Garchomp is, and where Zapdos is only once the turn has played.
 
-- **Always, because 102 beats 100.** No.
-- **Only if Zapdos isn't running full Speed with a Speed nature.** Yes. Your Garchomp has 303 Speed. Zapdos
-  reaches 328 with Timid but only 299 without it.
-- **Never.** No.
+Your **Garchomp** (base 102) is facing **Zapdos** (base 100), and whoever moves first wins. Your Garchomp has full
+Speed EVs and an Adamant nature. Do you move first?
 
-With a Jolly nature Garchomp would have 333 and always win this race, unless Zapdos holds a Choice Scarf.
+- **Yes, Garchomp has the higher base Speed.** No. The bars overlap, so what matters is where each Pokémon sits on
+  its own bar.
+- **No, Zapdos is always faster.** No. Many Zapdos give up some Speed for more power or bulk.
+- **Yes, unless Zapdos went all in on Speed.** Yes. Only the right end of Zapdos's bar is past your Garchomp. If
+  Zapdos holds a Choice Scarf, even its slowest version moves first.
 
-**Lesson:** base Speed gives you the order when both invest the same. Nature and EVs decide close matchups.
+**Lesson:** compare the bars, not just base Speed. Where they overlap, EVs and nature decide who moves first.
 
 ## 5. Entry hazards
 
