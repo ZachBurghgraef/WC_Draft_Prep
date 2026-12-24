@@ -89,6 +89,7 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 ### Neon or Postgres on the VM
 
 - **Question:** Keep Postgres on Neon's free plan, or run it in the same Docker Compose file on the Oracle VM? Neon sleeps after 5 idle minutes, so the first request after a quiet spell waits for it to wake; Postgres on the VM avoids that and the network hop, but backups become ours to run.
+- **Privacy (2026-12-23):** on Neon, one more company would hold player data (ADR 0013). A point for keeping it on the VM.
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
 - **Status:** open (not needed for the first deploy: no code uses Postgres yet, 2026-12-22)
 
@@ -133,10 +134,16 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
 - **Status:** open
 
-### Real player IPs behind Caddy
+### Does cancelling Discord's token make it ask for permission every time
 
-- **Question:** Does Showdown see each player's real IP behind Caddy (needed for its bans and rate limits)? `services/showdown/config/config.js` trusts `X-Forwarded-For` from private Docker addresses (`proxyip`), and Caddy sets that header, but it's only been checked with one local client. Confirm on the VM with two players on different networks (`/ip` as an admin).
-- **Source:** Docker and Caddy setup (2026-12-21)
+- **Question:** The API cancels Discord's access token right after sign-in (ADR 0013). Does Discord then show its permission page at every sign-in, instead of only the first? The local stand-in can't tell. If it does, is one extra click every 30 days worth it? Check with the real Discord app.
+- **Source:** `services/api/src/wcd_api/access/discord.py` (2026-12-23)
+- **Status:** open
+
+### How long to keep saved Battles
+
+- **Question:** When M3 starts saving each **Battle**'s **Full Log**, how long are they kept, and what happens to a **Coach**'s name in them once the Coach has left (ADR 0013)?
+- **Source:** privacy check (2026-12-23)
 - **Status:** open
 
 ### Arm image size and build time on the VM
@@ -182,6 +189,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Status:** open
 
 ## Closed
+
+### Real player IPs behind Caddy
+
+- **Question:** Does Showdown see each player's real IP behind Caddy, which its bans and rate limits would need?
+- **Answer (2026-12-23):** It no longer should. Showdown is kept from seeing addresses, and each connection gets a made-up one, so nothing by address can hit everyone. See ADR 0013.
+- **Status:** closed
 
 ### Proving a Coach owns the Showdown name they link
 

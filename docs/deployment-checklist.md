@@ -134,7 +134,8 @@ These are what's missing from the repo today. Most belong to milestones M1 and M
 
 - [ ] 👤 SSH in and run `deploy/setup-vm.sh` (commands in `deploy/README.md`). It clones the repo.
 - [ ] 👤 As the `deploy` user, create `deploy/.env` from `.env.example` with the real
-  values (hostname, secrets).
+  values (hostname, secrets). Save a copy of `WCD_ID_KEY` in your password manager: if it's
+  lost, every coach needs a new invite (ADR 0013).
 - [ ] 👤 Run `docker compose -f deploy/compose.yaml up -d --build` (`deploy/README.md`).
 - [ ] 👤 Check it works, or ask Claude to walk through it with you:
   - `https://<hostname>/health` (API) answers.
@@ -166,7 +167,7 @@ automatically.
 - [ ] 👤 Turn on two-factor sign-in for Oracle, Neon, Vercel, Discord and GitHub. One
   compromised account takes the league down.
 - [ ] 🛠️ Back up Showdown's `logs/` and the battle recordings off the VM (Oracle's free object
-  storage, or a GitHub Actions job).
+  storage; not GitHub Actions, whose logs are public, ADR 0013).
 - [ ] 👤 Glance at Oracle's billing page once a month for the first few months to confirm $0.
 
 ---

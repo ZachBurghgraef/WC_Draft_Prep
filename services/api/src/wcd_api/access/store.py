@@ -6,12 +6,14 @@ gets an account; every later request carries a session. The **Battle Server** as
 `admission` at login, and `confirm_showdown_link` when a Coach proves they own a Showdown name.
 
 Secrets (invite and session tokens) are only ever stored as SHA-256 hashes, so a copy of the
-database can't be used to sign in or claim a slot.
+database can't be used to sign in or claim a slot. A Coach's Discord ID is stored only as a keyed
+hash (ADR 0013): enough to recognize them, useless without the key, which is not in the database.
 """
 
 from __future__ import annotations
 
 import hashlib
+import hmac
 import re
 import secrets
 from collections.abc import Callable
@@ -22,6 +24,7 @@ from typing import Any
 from sqlalchemy import (
     Boolean,
     Column,
+    ColumnElement,
     Connection,
     DateTime,
     Engine,
@@ -40,6 +43,7 @@ from sqlalchemy import (
 from sqlalchemy.types import TypeDecorator
 
 INVITE_LIFETIME = timedelta(days=7)
+DEAD_INVITE_KEPT = timedelta(days=30)  # so an old link can still say why it stopped working
 SESSION_LIFETIME = timedelta(days=30)
 LINK_CODE_LIFETIME = timedelta(minutes=30)
 LINK_CODE_LENGTH = 6
@@ -77,7 +81,8 @@ coaches = Table(
     "coach",
     metadata,
     Column("id", Integer, primary_key=True),
-    Column("discord_id", String(32), nullable=False, unique=True),
+    # HMAC of the Discord ID. A plain hash could be reversed by trying known Discord IDs.
+    Column("discord_id_hash", String(64), nullable=False, unique=True),
     Column("discord_username", String(64), nullable=False),
     Column("display_name", String(64), nullable=False),
     # Showdown's user id (lowercase letters and digits): what the Battle Server sees at login.
@@ -194,7 +199,6 @@ class CreatedInvite:
 @dataclass(frozen=True)
 class Coach:
     id: int
-    discord_id: str
     discord_username: str
     display_name: str
     showdown_userid: str | None
@@ -226,8 +230,12 @@ def utc_now() -> datetime:
 
 
 class AccessStore:
-    def __init__(self, engine: Engine, clock: Clock = utc_now) -> None:
+    def __init__(self, engine: Engine, *, id_key: str, clock: Clock = utc_now) -> None:
+        """`id_key` scrambles Discord IDs. Lose or change it and nobody's account is recognized."""
+        if not id_key:
+            raise ValueError("id_key is empty")
         self._engine = engine
+        self._id_key = id_key.encode()
         self._now = clock
         metadata.create_all(engine)
 
@@ -337,7 +345,7 @@ class AccessStore:
         claimed: SlotInfo | None = None
         with self._engine.begin() as db:
             coach_id = db.execute(
-                select(coaches.c.id).where(coaches.c.discord_id == identity.id)
+                select(coaches.c.id).where(coaches.c.discord_id_hash == self._id_hash(identity.id))
             ).scalar_one_or_none()
 
             if invite_token is not None:
@@ -400,7 +408,7 @@ class AccessStore:
             coach_id = _new_id(
                 db.execute(
                     insert(coaches).values(
-                        discord_id=identity.id,
+                        discord_id_hash=self._id_hash(identity.id),
                         discord_username=identity.username,
                         display_name=identity.display_name,
                         created_at=now,
@@ -443,6 +451,74 @@ class AccessStore:
     def sign_out(self, token: str) -> None:
         with self._engine.begin() as db:
             db.execute(sessions.delete().where(sessions.c.token_hash == _hash(token)))
+
+    # --- Forgetting people (ADR 0013) ----------------------------------------------------------
+
+    def remove_from_slot(self, slot_id: int) -> None:
+        """Take a Coach out of a slot, which is then open for a new invite. If it was their last
+        slot, their account and everything stored about them is deleted."""
+        with self._engine.begin() as db:
+            self._lock_leagues(db, slots.c.id == slot_id)
+            slot = db.execute(select(slots).where(slots.c.id == slot_id)).first()
+            if slot is None:
+                raise AccessError("unknown-slot", "No such coach slot.")
+            if slot.coach_id is None:
+                raise AccessError("slot-open", "This slot has no coach.")
+            self._keep_an_admin(db, slot)
+            self._open_slots(db, slots.c.id == slot_id)
+            left = db.execute(select(slots.c.id).where(slots.c.coach_id == slot.coach_id)).first()
+            if left is None:
+                self._forget(db, slot.coach_id)
+
+    def delete_account(self, coach_id: int) -> None:
+        """Delete a Coach's account at their own request, opening every slot they held."""
+        with self._engine.begin() as db:
+            self._lock_leagues(db, slots.c.coach_id == coach_id)
+            for slot in db.execute(select(slots).where(slots.c.coach_id == coach_id)).all():
+                self._keep_an_admin(db, slot)
+            self._open_slots(db, slots.c.coach_id == coach_id)
+            self._forget(db, coach_id)
+
+    def purge_expired(self) -> None:
+        """Delete what no longer does anything. The API runs this at startup and on a timer."""
+        now = self._now()
+        with self._engine.begin() as db:
+            db.execute(sessions.delete().where(sessions.c.expires_at <= now))
+            db.execute(link_requests.delete().where(link_requests.c.expires_at <= now))
+            db.execute(invites.delete().where(invites.c.expires_at <= now - DEAD_INVITE_KEPT))
+
+    @staticmethod
+    def _lock_leagues(db: Connection, which: ColumnElement[bool]) -> None:
+        """Make other removals in these slots' Leagues wait for this one. Otherwise two Admins
+        leaving at the same moment would each see the other and both go. A write that changes
+        nothing, because SQLite has no SELECT ... FOR UPDATE; it must come before any read."""
+        held = select(slots.c.league_id).where(which)
+        db.execute(update(leagues).where(leagues.c.id.in_(held)).values(name=leagues.c.name))
+
+    @staticmethod
+    def _keep_an_admin(db: Connection, slot: Row[Any]) -> None:
+        """Refuse to remove a League's only Admin: nobody could invite anyone afterwards."""
+        if not slot.is_admin:
+            return
+        other = db.execute(
+            select(slots.c.id)
+            .where(slots.c.league_id == slot.league_id)
+            .where(slots.c.is_admin.is_(True))
+            .where(slots.c.coach_id.is_not(None))
+            .where(slots.c.id != slot.id)
+        ).first()
+        if other is None:
+            raise AccessError("last-admin", "This is the league's only admin. Add another first.")
+
+    @staticmethod
+    def _open_slots(db: Connection, which: ColumnElement[bool]) -> None:
+        db.execute(update(slots).where(which).values(coach_id=None, claimed_at=None))
+
+    @staticmethod
+    def _forget(db: Connection, coach_id: int) -> None:
+        db.execute(sessions.delete().where(sessions.c.coach_id == coach_id))
+        db.execute(link_requests.delete().where(link_requests.c.coach_id == coach_id))
+        db.execute(coaches.delete().where(coaches.c.id == coach_id))
 
     # --- Showdown username and the Battle Server -----------------------------------------------
 
@@ -536,6 +612,9 @@ class AccessStore:
 
     # --- Helpers -----------------------------------------------------------------------------
 
+    def _id_hash(self, discord_id: str) -> str:
+        return hmac.new(self._id_key, discord_id.encode(), hashlib.sha256).hexdigest()
+
     def _invite_status(
         self, used_at: datetime | None, revoked_at: datetime | None, expires_at: datetime
     ) -> str:
@@ -575,7 +654,6 @@ class AccessStore:
             slot_rows = db.execute(self._slot_query().where(slots.c.coach_id == coach_id)).all()
         return Coach(
             id=row.id,
-            discord_id=row.discord_id,
             discord_username=row.discord_username,
             display_name=row.display_name,
             showdown_userid=row.showdown_userid,

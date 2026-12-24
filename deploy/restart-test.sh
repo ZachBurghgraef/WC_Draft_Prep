@@ -15,6 +15,7 @@ export HTTPS_PORT="${HTTPS_PORT:-8443}"
 export COMPOSE_FILE="${COMPOSE_FILE:-$here/compose.yaml:$here/compose.test.yaml}"
 # Compose needs a key; a throwaway one is fine for a test stack.
 export WCD_BATTLE_SERVER_KEY="${WCD_BATTLE_SERVER_KEY:-restart-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')}"
+export WCD_ID_KEY="${WCD_ID_KEY:-restart-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')}"
 compose=(docker compose)
 base="https://localhost:$HTTPS_PORT"
 

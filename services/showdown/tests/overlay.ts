@@ -32,9 +32,11 @@ export function buildOverlay(extraConfig: string): string {
   rmSync(config, { force: true });
   copyFileSync(join(here, "config/config.js"), config);
   writeFileSync(config, `${extraConfig}\n`, { flag: "a" });
-  const plugin = join(dest, "dist/server/chat-plugins/wcd-roster-login.js");
-  rmSync(plugin, { force: true });
-  copyFileSync(join(here, "chat-plugins/wcd-roster-login.js"), plugin);
+  for (const file of ["wcd-roster-login.js", "wcd-privacy.js"]) {
+    const plugin = join(dest, "dist/server/chat-plugins", file);
+    rmSync(plugin, { force: true });
+    copyFileSync(join(here, "chat-plugins", file), plugin);
+  }
   mkdirSync(join(dest, "config/chat-plugins"), { recursive: true });
   mkdirSync(join(dest, "logs/repl"), { recursive: true });
   return dest;
