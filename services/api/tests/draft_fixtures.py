@@ -1,5 +1,6 @@
 """A made-up format for Season and Draft tests: 40 Pokémon called Mon 0 to Mon 39, plus a few with
-a job. The default Tier List prices them all except Unpriced, and bans Koraidon."""
+a job. The default Tier List prices them all except Unpriced, and bans Koraidon. Star costs more as
+a Tera Captain, and Mon 5 can't be one."""
 
 from __future__ import annotations
 
@@ -23,8 +24,10 @@ DRAFT_DEX: dict[str, Any] = {
     ],
 }
 
+_POINTS = {**{f"mon{i}": 1 for i in range(40)}, "star": 19, "retiredmon": 5}
 DEFAULT_TIER_LIST = DefaultTierList(
     source="Test snapshot",
-    points={**{f"mon{i}": 1 for i in range(40)}, "star": 19, "retiredmon": 5},
+    points=_POINTS,
+    tera_points={**{k: v for k, v in _POINTS.items() if k != "mon5"}, "star": 22},
     banned=frozenset({"koraidon"}),
 )

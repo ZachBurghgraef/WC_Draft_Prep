@@ -4,8 +4,9 @@
         --data-urlencode "tqx=out:csv" --data-urlencode "sheet=Data"
     uv run python -m wcd_api.dev.smogon_tier_list data.csv "Smogon Autumn Seasonal 2026"
 
-Links to the sheets are in the tour's sign-up thread on Smogon's draft forum. Only the Pokémon and
-points columns are read: the same tab also holds the players' names, which we don't want.
+Links to the sheets are in the tour's sign-up thread on Smogon's draft forum. Only the Pokémon,
+points and Tera Captain columns are read: the same tab also holds the players' names, which we don't
+want.
 """
 
 from __future__ import annotations
@@ -48,8 +49,9 @@ def main() -> int:
     format_ = shipped_format()
     with Path(source_file).open(encoding="utf-8") as f:
         header, *rows = csv.reader(f)
-    name_at, points_at = header.index("Pokémon"), header.index("Pts.")
+    name_at, points_at, tera_at = (header.index(h) for h in ("Pokémon", "Pts.", "Ter."))
     points: dict[str, int] = {}
+    tera_points: dict[str, int] = {}
     banned: list[str] = []
     unknown: list[str] = []
     for row in rows:
@@ -63,10 +65,17 @@ def main() -> int:
             banned.append(key)
         else:
             points[key] = int(row[points_at])
+            if row[tera_at]:  # blank: it can't be a Tera Captain
+                tera_points[key] = int(row[tera_at])
     if unknown:
         print("Not in this format, or listed twice:", ", ".join(unknown), file=sys.stderr)
         return 1
-    listed = {"source": source, "points": dict(sorted(points.items())), "banned": sorted(banned)}
+    listed = {
+        "source": source,
+        "points": dict(sorted(points.items())),
+        "tera_points": dict(sorted(tera_points.items())),
+        "banned": sorted(banned),
+    }
     TIER_LISTS.mkdir(exist_ok=True)
     (TIER_LISTS / f"{format_.id}.json").write_text(json.dumps(listed, indent=1) + "\n")
     unlisted = [n for k, n in format_.species.items() if k not in points and k not in banned]

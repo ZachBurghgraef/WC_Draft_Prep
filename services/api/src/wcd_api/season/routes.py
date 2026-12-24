@@ -33,12 +33,13 @@ from pydantic import AwareDatetime, BaseModel, Field
 
 from wcd_api.access.routes import CurrentCoach, get_engine, require_admin
 from wcd_api.access.store import Coach
-from wcd_api.season.draft import DraftError
+from wcd_api.season.draft import DraftError, points_spent
 from wcd_api.season.format import shipped_format
 from wcd_api.season.store import (
     Board,
     DraftRoom,
     Pool,
+    Price,
     Season,
     SeasonError,
     SeasonSettings,
@@ -178,6 +179,7 @@ class TierEntryOut(BaseModel):
     species_id: str
     name: str
     points: int | None
+    tera_points: int | None
     banned: bool
 
 
@@ -191,6 +193,7 @@ class SeasonUpdate(NewSeason):
 
 class TierEntryBody(BaseModel):
     points: int | None = Field(ge=0, le=999)
+    tera_points: int | None = Field(ge=0, le=999)
     banned: bool
 
 
@@ -244,7 +247,7 @@ class RosterPick(BaseModel):
 class DraftCoach(BaseModel):
     slot_id: int
     name: str
-    points_left: int
+    points_left: int  # with Tera Captains at their captain price once they're named
     most_for_next_pick: int
     owed: int
     roster: list[RosterPick]
@@ -307,7 +310,7 @@ class RoomOut(BaseModel):
                 DraftCoach(
                     slot_id=s.slot_id,
                     name=s.coach_name or s.label,
-                    points_left=draft.points_left(s.slot_id) if draft else budget,
+                    points_left=budget - _spent(room, s.slot_id),
                     most_for_next_pick=draft.most_for_next_pick(s.slot_id) if draft else budget,
                     owed=draft.owed(s.slot_id) if draft else 0,
                     roster=rosters.get(s.slot_id, []),
@@ -321,6 +324,16 @@ class RoomOut(BaseModel):
             my_slot_id=slot_id,
             am_admin=coach.is_admin_of(room.season.league_id),
         )
+
+
+def _spent(room: DraftRoom, slot_id: int) -> int:
+    if room.draft is None:
+        return 0
+    return points_spent(
+        room.draft.rosters[slot_id],
+        room.tera_captains.get(slot_id, []),
+        room.draft.rules.captain_prices,
+    )
 
 
 # --- Seasons, for every Coach ----------------------------------------------------------------
@@ -428,7 +441,9 @@ def set_tier_entry(
     season_id: AdminSeason, species_id: str, body: TierEntryBody, store: Seasons
 ) -> None:
     with refusing():
-        store.set_tier_entry(season_id, species_id, body.points, banned=body.banned)
+        store.set_tier_entry(
+            season_id, species_id, Price(body.points, body.tera_points, body.banned)
+        )
 
 
 @router.post("/admin/seasons/{season_id}/tier-list/import")

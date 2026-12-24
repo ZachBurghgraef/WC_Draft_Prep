@@ -203,7 +203,8 @@ the core spec, ADR 0008 and the question tickets.
   Coaches from different pools can play each other if the admin schedules it.
 - **Draft:** live snake draft on our site, 8 Pokémon, 90-point budget, Smogon's Gen 9 Draft
   rules. Point values come from the most recent Smogon Gen 9 draft pool. Two Tera Captains
-  worth at most 25 points together. League bans on Last Respects, Shed Tail and Moody, plus
+  worth at most 25 points together, each at its captain price instead of its normal one, out of
+  the same 90. League bans on Last Respects, Shed Tail and Moody, plus
   items unreleased in SV. 5-minute pick timer: if it runs out the turn is skipped and the coach
   makes a catch-up pick on their next turn, never sooner. Missed picks add up. Async drafting comes later.
 - **Free agency:** up to five free-agent trades per coach in the first half of the season; no
@@ -276,7 +277,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     **Tier List**. `wcd_api.dev.smogon_tier_list` makes a new snapshot from a newer sheet.
 - [x] **M2 Draft planner and live draft.** Planner with point budget, type coverage and saved
   boards. Live snake draft room with the pick timer, skipped and catch-up picks, admin pause and
-  undo, Tera Captains after the draft (ADR 0015).
+  undo, Tera Captains after the draft (ADR 0015). Both show the Tier List as a draft board, one
+  column per Point Value with Tera Captain prices.
 - [ ] **M3 Battle server.** `services/showdown` overlay on the pinned `pokemon-showdown`
   package (confirmed to work on 0.11.11): `[Gen 9] WC Draft` format, roster-only team validation,
   roster-only login filter (done with M1 access, ADR 0010), recording plugin that saves the full log, input log and spectator
@@ -294,7 +296,11 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     rosters until seasons have real ones.
   - [x] Main view: base Speed list, type gaps, support moves.
   - [x] Matchup facts tab: speed chart, full type charts, base stats.
-  - [ ] Pins and STAB coverage on the facts tab, team builder, damage calc, notes.
+  - [x] Pins and STAB coverage on the facts tab. Clicking a move adds it to the week's set, saved in the browser.
+    Menus above them Terastallize a Pokémon on each team.
+  - [ ] Save the week's sets in the database once seasons are there, and offer only Tera Captains in
+    the Tera menus.
+  - [ ] Team builder, damage calc, notes.
 - [ ] **M6 Spectating and replays.** Live spectator view with the live calc hidden from the
   players, replay viewer with live calc afterwards, per-Pokémon battle stats (KOs, damage,
   switches, reveals), import of main Showdown replays as a secondary source.
@@ -312,6 +318,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   - [x] 31 playable lessons at `/learn`: watch the mistake as a replay, rewind, make the better play.
     Positions live in `apps/web/src/lib/learn/lessons/`; `@pkmn/sim` plays them out at build time and
     Showdown's own battle scene animates the log in a sandboxed iframe.
+  - [x] The speed tiers lesson uses the prep page's speed chart instead of numbers.
   - [ ] Draft terms, drafting lessons, and links from other pages to the lesson that fits.
 - [ ] **Later:** a defined synergy metric (design in `.scratch/recommender/spec.md`) and glossary pass, several recommendation styles,
   team building from 8 or 9 picks, a model-driven battler, a trained win model, a player skill score

@@ -14,7 +14,7 @@ import random
 from collections.abc import Sequence
 from dataclasses import dataclass, field, fields
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, NamedTuple
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import Connection, Engine, Row, func, insert, select, update
@@ -111,7 +111,16 @@ class TierEntry:
     species_id: str
     name: str
     points: int | None
+    tera_points: int | None  # what it costs as a Tera Captain; None: it can't be one
     banned: bool
+
+
+class Price(NamedTuple):
+    """A Pokémon's line in the Tier List."""
+
+    points: int | None
+    tera_points: int | None
+    banned: bool = False
 
 
 @dataclass(frozen=True)
@@ -167,7 +176,10 @@ class SeasonStore:
             )
             if last:
                 copied = select(
-                    tier_entries.c.species_id, tier_entries.c.points, tier_entries.c.banned
+                    tier_entries.c.species_id,
+                    tier_entries.c.points,
+                    tier_entries.c.tera_points,
+                    tier_entries.c.banned,
                 ).where(tier_entries.c.season_id == last.id)
                 rows = [{"season_id": season_id, **r._mapping} for r in db.execute(copied)]
                 if rows:
@@ -234,14 +246,13 @@ class SeasonStore:
                 species_id=key,
                 name=name,
                 points=known[key].points if key in known else None,
+                tera_points=known[key].tera_points if key in known else None,
                 banned=known[key].banned if key in known else False,
             )
             for key, name in sorted(self._format.species.items(), key=lambda kv: kv[1])
         ]
 
-    def set_tier_entry(
-        self, season_id: int, species_id: str, points: int | None, *, banned: bool
-    ) -> None:
+    def set_tier_entry(self, season_id: int, species_id: str, price: Price) -> None:
         if species_id not in self._format.species:
             raise SeasonError("unknown-pokemon", "There's no such Pokémon in this format.")
         with self._engine.begin() as db:
@@ -254,28 +265,23 @@ class SeasonStore:
             )
             db.execute(
                 insert(tier_entries).values(
-                    season_id=season_id, species_id=species_id, points=points, banned=banned
+                    season_id=season_id, species_id=species_id, **price._asdict()
                 )
             )
 
     def import_tier_list(self, season_id: int, text: str, source: str) -> list[str]:
-        """Replace the Tier List with pasted lines of "Pokémon, points" (a comma or a tab, as
-        copied from a spreadsheet; "ban" for points bans it). Returns the lines it couldn't read;
-        if there are any, nothing changes."""
-        entries: dict[str, tuple[int | None, bool]] = {}
+        """Replace the Tier List with pasted lines of "Pokémon, points" or "Pokémon, points,
+        points as a Tera Captain" (see `_read_price`). Returns the lines it couldn't read; if there
+        are any, nothing changes."""
+        entries: dict[str, Price] = {}
         problems = []
-        for line in filter(None, (raw.strip() for raw in text.splitlines())):
-            name, _, value = line.replace("\t", ",").rpartition(",")
-            key, value = species_key(name), value.strip().lower()
-            banned = value in ("ban", "banned")
-            if (
-                key not in self._format.species
-                or key in entries
-                or not (banned or (value.isascii() and value.isdigit() and int(value) <= 999))
-            ):
-                problems.append(line)
+        for line in filter(str.strip, text.splitlines()):
+            name, *values = line.replace("\t", ",").split(",")
+            key, price = species_key(name), _read_price(values)
+            if key not in self._format.species or key in entries or price is None:
+                problems.append(line.strip())
             else:
-                entries[key] = (None if banned else int(value), banned)
+                entries[key] = price
         if not entries and not problems:
             raise SeasonError("empty-tier-list", "There's nothing in that list.")
         if problems:
@@ -295,8 +301,8 @@ class SeasonStore:
 
     def _load_default_tier_list(self, db: Connection, season_id: int) -> None:
         default = self._format.default_tier_list
-        entries: dict[str, tuple[int | None, bool]] = {
-            key: (default.points.get(key), key in default.banned)
+        entries = {
+            key: Price(default.points.get(key), default.tera_points.get(key), key in default.banned)
             for key in (*default.points, *default.banned)
             if key in self._format.species
         }
@@ -304,15 +310,15 @@ class SeasonStore:
 
     @staticmethod
     def _replace_tier_list(
-        db: Connection, season_id: int, entries: dict[str, tuple[int | None, bool]], source: str
+        db: Connection, season_id: int, entries: dict[str, Price], source: str
     ) -> None:
         db.execute(tier_entries.delete().where(tier_entries.c.season_id == season_id))
         if entries:
             db.execute(
                 insert(tier_entries),
                 [
-                    {"season_id": season_id, "species_id": k, "points": p, "banned": b}
-                    for k, (p, b) in entries.items()
+                    {"season_id": season_id, "species_id": key, **price._asdict()}
+                    for key, price in entries.items()
                 ],
             )
         db.execute(update(seasons).where(seasons.c.id == season_id).values(tier_list_source=source))
@@ -504,8 +510,10 @@ class SeasonStore:
             check_tera_captains(
                 draft.rosters[slot_id],
                 species,
+                draft.rules.captain_prices,
                 most=season.settings.tera_captains,
-                budget=season.settings.tera_budget,
+                tera_budget=season.settings.tera_budget,
+                point_budget=season.settings.point_budget,
             )
             db.execute(
                 tera_captains.delete()
@@ -615,14 +623,14 @@ class SeasonStore:
 
     def _draftable(self, db: Connection, season_id: int) -> dict[str, Draftable]:
         rows = db.execute(
-            select(tier_entries.c.species_id, tier_entries.c.points)
+            select(tier_entries.c.species_id, tier_entries.c.points, tier_entries.c.tera_points)
             .where(tier_entries.c.season_id == season_id)
             .where(tier_entries.c.points.is_not(None))
             .where(tier_entries.c.banned.is_(False))
         )
         numbers = self._format.dex_number
         return {
-            r.species_id: Draftable(r.points, str(numbers[r.species_id]))
+            r.species_id: Draftable(r.points, str(numbers[r.species_id]), r.tera_points)
             for r in rows
             if r.species_id in numbers
         }
@@ -797,6 +805,30 @@ class SeasonStore:
 def slot_in_league(coach: Coach, league_id: int) -> int | None:
     """The Coach Slot this Coach holds in a League."""
     return next((s.id for s in coach.slots if s.league_id == league_id), None)
+
+
+def _read_price(values: Sequence[str]) -> Price | None:
+    """The values after a Pokémon's name in a pasted Tier List, or None if they make no sense:
+
+    - "17": 17 points, as a Tera Captain too
+    - "9, 13": 9 points, or 13 as a Tera Captain
+    - "17, -" or "17," (an empty cell): 17 points, and it can't be a Tera Captain
+    - "ban": nobody can draft it
+    """
+    points, *tera = [v.strip().lower() for v in values] or [""]
+    if points in ("ban", "banned"):
+        return Price(None, None, banned=True)
+    if len(tera) > 1 or not _is_points(points):
+        return None
+    if not tera:
+        return Price(int(points), int(points))
+    if tera[0] in ("", "-", "–", "—"):  # noqa: RUF001
+        return Price(int(points), None)
+    return Price(int(points), int(tera[0])) if _is_points(tera[0]) else None
+
+
+def _is_points(value: str) -> bool:
+    return value.isascii() and value.isdigit() and int(value) <= 999
 
 
 def _started(what: str) -> SeasonError:

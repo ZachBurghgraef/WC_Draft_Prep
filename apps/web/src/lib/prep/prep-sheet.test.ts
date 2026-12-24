@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { getFormat, type GameFormat } from "@/lib/format";
 import { fakeFormat, fakeSpecies } from "@/test/fake-format";
+import { dependableAttacks } from "./attacks";
 import { averageStats, sortByStat, statLevel } from "./base-stats";
 import { currentMatchup } from "./matchup";
+import { findPins, type HitTera } from "./pins";
+import { parseTeras } from "./tera";
+import { rosterThreats, teraEffect } from "./threats";
+import { stabCoverage } from "./stab-coverage";
 import { HAZARDS, JOBS, REMOVAL, STATUS, supportRows, type Tool } from "./support-moves";
 import { defensiveChart, typeGaps } from "./type-gaps";
 
@@ -150,6 +155,29 @@ describe("support moves", () => {
   });
 });
 
+describe("damage (from @smogon/calc)", () => {
+  it("matches the numbers checked for Choice Band Hoopa-Unbound on Slowking-Galar", () => {
+    const format = getFormat();
+    const damage = (item: string | undefined, move: string) => {
+      const { low, high } = format.damage(
+        {
+          species: "Hoopa-Unbound",
+          item: "Choice Band",
+          nature: "Adamant",
+          evs: { atk: 252 },
+        },
+        { species: "Slowking-Galar", item, nature: "Impish", evs: { hp: 252, def: 252 } },
+        move,
+      );
+      return [Math.floor(low * 100), Math.floor(high * 100)];
+    };
+    expect(damage("Leftovers", "Knock Off")).toEqual([128, 151]);
+    expect(damage(undefined, "Knock Off")).toEqual([85, 102]);
+    expect(damage("Colbur Berry", "Knock Off")).toEqual([64, 75]);
+    expect(damage("Leftovers", "Hyperspace Fury")).toEqual([132, 156]);
+  });
+});
+
 describe("move traits (from Showdown)", () => {
   const traits = (name: string) => getFormat().move(name)?.traits;
 
@@ -192,6 +220,254 @@ describe("base stats", () => {
       "mid",
       "low",
     ]);
+  });
+});
+
+describe("Pins", () => {
+  const pinsOn = async (attacker: string, target: string) => {
+    const format = getFormat();
+    const from = species(format, attacker);
+    return findPins(format, from, await dependableAttacks(format, from), species(format, target));
+  };
+  const pin = async (attacker: string, target: string, move: string) =>
+    (await pinsOn(attacker, target)).find((found) => found.move === move);
+
+  it("finds Zach's example, Hoopa-Unbound's Knock Off on Slowking-Galar", async () => {
+    // A Life Orb is already enough, so the Choice Band he named isn't needed.
+    expect(await pin("Hoopa-Unbound", "Slowking-Galar", "Knock Off")).toMatchObject({
+      nature: "Adamant",
+      evs: "252 Atk",
+      item: "Life Orb",
+      low: 111,
+      high: 131,
+      brokenBy: ["Colbur Berry", "holding no item", "+1 Defense"],
+    });
+  });
+
+  it("lists every move that is one, with sure hits and easy items first", async () => {
+    const found = await pinsOn("Hoopa-Unbound", "Slowking-Galar");
+    expect(found.length).toBeGreaterThan(1);
+    expect(found[0]).toMatchObject({ move: "Hyperspace Fury", item: "Life Orb", accuracy: 100 });
+    expect(found.map((p) => p.move)).toContain("Knock Off");
+    const accuracies = found.map((p) => p.accuracy);
+    expect(accuracies).toEqual(accuracies.toSorted((a, b) => b - a));
+  });
+
+  it("puts a more accurate move of the same type beside one that can miss", async () => {
+    const blast = await pin("Hoopa-Unbound", "Tyranitar", "Focus Blast");
+    expect(blast).toMatchObject({ accuracy: 70, safer: { accuracy: 100 } });
+    const format = getFormat();
+    expect(format.move(blast?.safer?.move ?? "")?.attack?.type).toBe("Fighting");
+    expect((await pin("Hoopa-Unbound", "Slowking-Galar", "Knock Off"))?.safer).toBeNull();
+  });
+
+  it("names an ability that breaks it, and finds none if every ability does", async () => {
+    // Azumarill could have Huge Power instead of Sap Sipper. Rotom-Wash always levitates.
+    const found = await pin("Rillaboom", "Azumarill", "Wood Hammer");
+    expect(found?.brokenBy).toContain("Sap Sipper");
+    expect(await pin("Garchomp", "Rotom-Wash", "Earthquake")).toBeUndefined();
+  });
+
+  it("holds an ordinary item for Any item, so Acrobatics isn't doubled", async () => {
+    // It would knock Breloom out while holding nothing, which isn't the same as any item.
+    expect((await pin("Talonflame", "Breloom", "Acrobatics"))?.item).toBe("Choice Band");
+  });
+
+  it("doesn't count a hit that Disguise takes", async () => {
+    expect(await pin("Gholdengo", "Mimikyu", "Make It Rain")).toBeUndefined();
+  });
+
+  it("leaves out moves that can't just be used each turn", async () => {
+    const format = getFormat();
+    const names = async (name: string) =>
+      (await dependableAttacks(format, species(format, name))).map((move) => move.name);
+    const hoopa = await names("Hoopa-Unbound");
+    expect(hoopa).toContain("Focus Blast");
+    expect(hoopa).not.toContain("Hyper Beam");
+    expect(hoopa).not.toContain("Phantom Force");
+    expect(await names("Weavile")).not.toContain("Fake Out");
+  });
+});
+
+describe("Tera", () => {
+  const tera = async (
+    attacker: string,
+    target: string,
+    teras: { roster?: string; targets?: string },
+  ) => {
+    const format = getFormat();
+    const [from, to] = [species(format, attacker), species(format, target)];
+    const before = await rosterThreats(format, [from], [to]);
+    const changed = {
+      roster: teras.roster ? [{ pokemon: attacker, type: teras.roster }] : [],
+      targets: teras.targets ? [{ pokemon: target, type: teras.targets }] : [],
+    };
+    const after = await rosterThreats(format, [from], [to], changed, before);
+    return { threat: after[0]!, effect: teraEffect(before[0]!, after[0]!) };
+  };
+
+  it("adds the attacker's Tera type to its STAB types and to Tera Blast", async () => {
+    const { threat, effect } = await tera("Hoopa-Unbound", "Tyranitar", { roster: "Fighting" });
+    expect(threat.coverage.types).toEqual(["Psychic", "Dark", "Fighting"]);
+    expect(threat.coverage).toMatchObject({ neutral: 1, superEffective: 1, resisters: [] });
+    expect(effect.neutralBefore).toBe(0);
+    const blast = threat.targets[0]?.pins.find((p) => p.move === "Tera Blast");
+    expect(blast).toMatchObject({ type: "Fighting", nature: "Modest" });
+    expect(effect.targets["Tyranitar"]?.gained).toContain("Tera Blast");
+  });
+
+  it("makes a target defend with only its Tera type", async () => {
+    // Fighting does 4x to Rock and Dark, and nothing to Ghost.
+    const { threat, effect } = await tera("Hoopa-Unbound", "Tyranitar", { targets: "Ghost" });
+    expect(threat.targets[0]?.pins.map((p) => p.type)).not.toContain("Fighting");
+    expect(effect.targets["Tyranitar"]?.lost.map((m) => m.name)).toContain("Focus Blast");
+    expect(effect.targets["Tyranitar"]?.gained).toContain("Knock Off");
+  });
+
+  it("leaves a Stellar Pokémon's own types alone", async () => {
+    const { threat } = await tera("Hoopa-Unbound", "Tyranitar", {
+      roster: "Stellar",
+      targets: "Stellar",
+    });
+    expect(threat.coverage.types).toEqual(["Psychic", "Dark"]);
+    expect(threat.coverage.resisters.map((r) => r.name)).toEqual(["Tyranitar"]);
+  });
+
+  it("only accepts a Tera that a Pokémon on the Roster could have", () => {
+    const format = getFormat();
+    const roster = [species(format, "Weavile"), species(format, "Ogerpon-Wellspring")];
+    const ice = { pokemon: "Weavile", type: "Ice" };
+    const water = { pokemon: "Ogerpon-Wellspring", type: "Water" };
+    expect(parseTeras(format, roster, "Weavile:Ice")).toEqual([ice]);
+    expect(parseTeras(format, roster, ["Weavile:Ice", "Ogerpon-Wellspring:Water"])).toEqual([
+      ice,
+      water,
+    ]);
+    // Ogerpon only has one type to pick, and a Pokémon can't have two.
+    const wrong = ["", "Weavile", "Weavile:Cheese", "Garchomp:Ice", "Ogerpon-Wellspring:Fire"];
+    expect(parseTeras(format, roster, wrong)).toEqual([]);
+    expect(parseTeras(format, roster, undefined)).toEqual([]);
+    expect(parseTeras(format, roster, ["Weavile:Ice", "Weavile:Fire"])).toEqual([ice]);
+  });
+});
+
+describe("Pokémon that change form in battle", () => {
+  const pins = async (attacker: string, target: string, tera: HitTera = {}) => {
+    const format = getFormat();
+    const from = species(format, attacker);
+    const attacks = await dependableAttacks(format, from, tera.attacker);
+    return findPins(format, from, attacks, species(format, target), tera);
+  };
+  const cudgel = async (attacker: string, target: string, tera?: HitTera) =>
+    (await pins(attacker, target, tera)).find((p) => p.move === "Ivy Cudgel");
+
+  it("keeps Ogerpon's mask on, and gives Ivy Cudgel the mask's type", async () => {
+    const found = await pins("Ogerpon-Hearthflame", "Scizor");
+    expect(found.length).toBeGreaterThan(0);
+    expect(new Set(found.map((p) => p.item))).toEqual(new Set(["Hearthflame Mask"]));
+    expect(found.find((p) => p.move === "Ivy Cudgel")?.type).toBe("Fire");
+  });
+
+  it("raises Hearthflame Ogerpon's Attack once it Terastallizes", async () => {
+    const before = await cudgel("Ogerpon-Hearthflame", "Scizor");
+    const after = await cudgel("Ogerpon-Hearthflame", "Scizor", { attacker: "Fire" });
+    // Its Fire STAB goes from 1.5x to 2x, and +1 Attack adds half again.
+    expect((after?.low ?? 0) / (before?.low ?? 1)).toBeCloseTo(2, 1);
+  });
+
+  it("raises Wellspring Ogerpon's Special Defense, and takes away Water Absorb", () => {
+    const format = getFormat();
+    const form = format.battleForm(species(format, "Ogerpon-Wellspring"), "Water");
+    expect(form.abilities).toEqual(["Embody Aspect (Wellspring)"]);
+    const taken = (name: string, ability: string, tera?: string) =>
+      format.damage(
+        { species: "Hoopa-Unbound", nature: "Modest", evs: { spa: 252 } },
+        { species: name, ability, tera, item: "Wellspring Mask", nature: "Calm", evs: { hp: 252 } },
+        "Dark Pulse",
+      ).high;
+    const drop =
+      taken(form.name, form.abilities[0]!, "Water") / taken("Ogerpon-Wellspring", "Water Absorb");
+    expect(drop).toBeCloseTo(2 / 3, 1);
+  });
+
+  it("can't save a masked Ogerpon with another item", async () => {
+    const found = await pins("Sneasler", "Ogerpon-Wellspring");
+    const ways = found.flatMap((p) => p.brokenBy);
+    expect(found.length).toBeGreaterThan(0);
+    expect(ways.filter((way) => /Berry|Vest|item/.test(way))).toEqual([]);
+  });
+
+  it("gives Terapagos its Terastal stats and Tera Shell, until it Terastallizes", async () => {
+    const format = getFormat();
+    const terapagos = species(format, "Terapagos");
+    expect(format.battleForm(terapagos).abilities).toEqual(["Tera Shell"]);
+    const cover = async (tera?: string) => {
+      const from = species(format, "Iron Valiant");
+      const team = tera ? [{ pokemon: "Terapagos", type: tera }] : [];
+      const attacks = await dependableAttacks(format, from);
+      return stabCoverage(format, from, attacks, [terapagos], { team });
+    };
+    expect((await cover()).resisters).toMatchObject([{ multiplier: 0.5, ability: "Tera Shell" }]);
+    expect(await cover("Stellar")).toMatchObject({ resisters: [], superEffective: 1 });
+  });
+
+  it("makes Tera Starstorm Stellar once Terapagos Terastallizes", async () => {
+    const format = getFormat();
+    const type = async (tera?: string) =>
+      (await dependableAttacks(format, species(format, "Terapagos"), tera)).find(
+        (move) => move.name === "Tera Starstorm",
+      )?.attack.type;
+    expect(await type()).toBe("Normal");
+    expect(await type("Stellar")).toBe("Stellar");
+    expect(format.teraTypes("Terapagos")).toEqual(["Stellar"]);
+  });
+});
+
+describe("STAB coverage", () => {
+  const cover = async (attacker: string, ...team: string[]) => {
+    const format = getFormat();
+    const from = species(format, attacker);
+    const attacks = await dependableAttacks(format, from);
+    return stabCoverage(
+      format,
+      from,
+      attacks,
+      team.map((name) => species(format, name)),
+    );
+  };
+
+  it("counts with the better STAB type and names what resists both", async () => {
+    const result = await cover("Hoopa-Unbound", "Tyranitar", "Toxapex", "Tinkaton", "Clefable");
+    expect(result).toMatchObject({ types: ["Psychic", "Dark"], neutral: 2, superEffective: 1 });
+    expect(result.resisters.map((r) => r.name)).toEqual(["Tyranitar", "Tinkaton"]);
+  });
+
+  it("says which ability a Pokémon needs to resist", async () => {
+    const { resisters } = await cover("Garchomp", "Orthworm", "Bronzong", "Clefable");
+    expect(resisters).toMatchObject([
+      { name: "Orthworm", multiplier: 0.5, ability: "Earth Eater" },
+      { name: "Bronzong", multiplier: 0.5, ability: "Levitate" },
+    ]);
+  });
+
+  it("lists the strongest move of each other type, and marks what answers a resister", async () => {
+    const { others } = await cover("Hoopa-Unbound", "Tyranitar");
+    expect(others.slice(0, 4).map((move) => move.name)).toEqual([
+      "Focus Blast",
+      "Gunk Shot",
+      "Energy Ball",
+      "Thunderbolt",
+    ]);
+    expect(others[0]).toMatchObject({
+      type: "Fighting",
+      accuracy: 70,
+      answers: [{ name: "Tyranitar" }],
+    });
+    expect(others[0]?.safer).toMatchObject({ accuracy: 100 });
+    expect(others[3]?.safer).toBeNull();
+    expect(others[1]?.answers).toEqual([]);
+    const types = others.map((move) => move.type);
+    expect(new Set(types).size).toBe(types.length);
   });
 });
 

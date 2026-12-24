@@ -7,6 +7,9 @@ import { importTierList, resetTierList, setTierEntry } from "./actions";
 import { useAct } from "./use-act";
 
 const SHOWN = 50;
+const number =
+  "w-16 rounded border border-border bg-surface px-2 py-1 text-right tabular-nums disabled:opacity-50";
+const text = (points: number | null) => (points === null ? "" : String(points));
 const input = "rounded border border-border bg-surface px-3 py-1.5 disabled:opacity-50";
 
 export function PointList({ season, mons }: { season: Season; mons: DraftMon[] }) {
@@ -27,7 +30,8 @@ export function PointList({ season, mons }: { season: Season; mons: DraftMon[] }
     <section className="space-y-4">
       <h2 className="text-lg font-medium">Point list</h2>
       <p className="max-w-2xl text-sm text-muted">
-        A Pokémon without a point value can&apos;t be drafted.{" "}
+        A Pokémon without a point value can&apos;t be drafted. The second number is what it costs
+        instead as a Tera Captain; leave it empty for one that can&apos;t be a captain.{" "}
         {season.tier_list_source && `Values from: ${season.tier_list_source}.`}
         {fixed && " The list is fixed because a draft has started."}
       </p>
@@ -53,7 +57,12 @@ export function PointList({ season, mons }: { season: Season; mons: DraftMon[] }
       </div>
       <ul className="grid gap-x-8 gap-y-1 text-sm lg:grid-cols-2">
         {found.slice(0, SHOWN).map((m) => (
-          <Entry key={`${m.id} ${m.points}`} seasonId={season.id} mon={m} fixed={fixed} />
+          <Entry
+            key={`${m.id} ${m.points} ${m.teraPoints}`}
+            seasonId={season.id}
+            mon={m}
+            fixed={fixed}
+          />
         ))}
       </ul>
       {found.length > SHOWN && (
@@ -67,15 +76,17 @@ export function PointList({ season, mons }: { season: Season; mons: DraftMon[] }
 }
 
 function Entry({ seasonId, mon, fixed }: { seasonId: number; mon: DraftMon; fixed: boolean }) {
-  const [points, setPoints] = useState(mon.points === null ? "" : String(mon.points));
+  const [points, setPoints] = useState(text(mon.points));
+  const [tera, setTera] = useState(text(mon.teraPoints));
   const { run, pending, problem } = useAct();
   const value = points === "" ? null : Number(points);
+  const teraValue = value === null || tera === "" ? null : Number(tera);
   return (
     <li>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          run(() => setTierEntry(seasonId, mon.id, value, mon.banned));
+          run(() => setTierEntry(seasonId, mon.id, value, teraValue, mon.banned));
         }}
         className="flex items-center gap-3"
       >
@@ -87,13 +98,28 @@ function Entry({ seasonId, mon, fixed }: { seasonId: number; mon: DraftMon; fixe
           aria-label={`Points for ${mon.name}`}
           value={points}
           disabled={fixed}
-          onChange={(e) => setPoints(e.target.value)}
-          className="w-20 rounded border border-border bg-surface px-2 py-1 text-right tabular-nums disabled:opacity-50"
+          onChange={(e) => {
+            // One price for both stays one price.
+            if (tera === points) setTera(e.target.value);
+            setPoints(e.target.value);
+          }}
+          className={number}
+        />
+        <input
+          type="number"
+          min={0}
+          max={999}
+          aria-label={`Tera Captain points for ${mon.name}`}
+          placeholder="–"
+          value={tera}
+          disabled={fixed || value === null}
+          onChange={(e) => setTera(e.target.value)}
+          className={number}
         />
         {!fixed && (
           <>
             <button
-              disabled={pending || value === mon.points}
+              disabled={pending || (value === mon.points && teraValue === mon.teraPoints)}
               aria-label={`Save points for ${mon.name}`}
               className="text-accent underline disabled:opacity-30"
             >
@@ -103,7 +129,9 @@ function Entry({ seasonId, mon, fixed }: { seasonId: number; mon: DraftMon; fixe
               type="button"
               disabled={pending}
               aria-label={`${mon.banned ? "Unban" : "Ban"} ${mon.name}`}
-              onClick={() => run(() => setTierEntry(seasonId, mon.id, mon.points, !mon.banned))}
+              onClick={() =>
+                run(() => setTierEntry(seasonId, mon.id, mon.points, mon.teraPoints, !mon.banned))
+              }
               className="w-12 text-left text-muted underline disabled:opacity-30"
             >
               {mon.banned ? "Unban" : "Ban"}
@@ -126,8 +154,10 @@ function Import({ season }: { season: Season }) {
       <summary className="cursor-pointer text-accent">Replace the whole list</summary>
       <p className="text-muted">
         Paste one Pokémon per line with its points, straight from a spreadsheet or as
-        &quot;Garchomp, 19&quot;. Write &quot;ban&quot; instead of points to ban it. Pokémon you
-        leave out can&apos;t be drafted.
+        &quot;Corviknight, 13&quot;. If it costs something else as a Tera Captain, add that after
+        it: &quot;Kingambit, 9, 13&quot;, or &quot;Garchomp, 17, -&quot; if it can&apos;t be one.
+        Write &quot;ban&quot; instead of points to ban it. Pokémon you leave out can&apos;t be
+        drafted.
       </p>
       <textarea
         aria-label="Point list to paste"

@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("a coach assigns a speed to one of their Pokémon", async ({ page }) => {
-  await page.getByRole("button", { name: "Garchomp" }).click();
+  await page.getByRole("button", { name: "Garchomp", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Assign a Speed to Garchomp" });
   await dialog.getByLabel("Speed to reach").fill("300");
   await dialog.getByRole("button", { name: /Assign 300.*240 Speed EVs, neutral nature/ }).click();
@@ -15,10 +15,10 @@ test("a coach assigns a speed to one of their Pokémon", async ({ page }) => {
   await expect(page.getByRole("figure")).toContainText("Its Speed now: 300.");
 
   // A speed only a Choice Scarf reaches, then back to one without it.
-  await page.getByRole("button", { name: "Garchomp" }).click();
+  await page.getByRole("button", { name: "Garchomp", exact: true }).click();
   await dialog.getByLabel("Speed to reach").fill("499");
   await dialog.getByRole("button", { name: "Assign 499 with Choice Scarf" }).click();
-  await page.getByRole("button", { name: "Garchomp" }).click();
+  await page.getByRole("button", { name: "Garchomp", exact: true }).click();
   await dialog.getByLabel("Speed to reach").fill("333");
   await expect(dialog.getByText("takes off its Choice Scarf")).toBeVisible();
 });
@@ -47,7 +47,8 @@ test("clicking a bar offers that speed, and asks about a Scarf where ranges over
 
 test("a boost moves only that Pokémon, and an opponent's can't be assigned", async ({ page }) => {
   await page.getByLabel("Speed boost for Tyranitar").filter({ visible: true }).selectOption("+1");
-  const row = (name: string) => page.getByRole("listitem").filter({ hasText: name });
+  const row = (name: string) =>
+    page.getByRole("figure").getByRole("listitem").filter({ hasText: name });
   await expect(row("Tyranitar")).toContainText("364 with 252 and a Speed-raising nature");
   await expect(row("Heatran")).toContainText("278 with 252 and a Speed-raising nature");
 
@@ -89,4 +90,114 @@ test("each team's base stats sort on their own", async ({ page }) => {
   await table("Your Roster").getByRole("button", { name: "Atk" }).click();
   await expect(first("Your Roster")).toContainText("Rotom-Wash");
   await expect(first("Opponent")).toContainText("Iron Valiant");
+});
+
+test("Pins show one chosen Pokémon against the other team", async ({ page }) => {
+  const hoopa = page.getByRole("button", { name: /^Hoopa-Unbound, has a Pin/ });
+  const table = page.getByRole("table", { name: "Hoopa-Unbound's Pins" });
+  await expect(async () => {
+    await hoopa.click();
+    await expect(table).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await expect(table.getByRole("row", { name: /^Tyranitar/ })).toContainText(
+    /Focus Blast.*70%.*or /,
+  );
+
+  const slowking = table.getByRole("row", { name: /^Slowking-Galar/ });
+  await slowking.getByRole("button", { name: "Hyperspace Fury" }).click();
+  const popUp = page.getByRole("dialog");
+  await expect(popUp).toContainText("Hoopa-Unbound's set: Adamant, 252 Atk, Life Orb.");
+  await expect(popUp).toContainText("Slowking-Galar can survive with: Colbur Berry");
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: /^Rillaboom, has a Pin/ }).click();
+  await expect(page.getByRole("table", { name: "Rillaboom's Pins" })).toContainText("Garchomp");
+
+  const coverage = page.getByRole("table", { name: "Your Roster STAB coverage" });
+  await expect(coverage.getByRole("row", { name: /^Hoopa-Unbound/ })).toContainText("Focus Blast");
+});
+
+test("clicking a move adds it to the week's set, and a full set swaps one out", async ({
+  page,
+}) => {
+  const coverage = page.getByRole("table", { name: "Your Roster STAB coverage" });
+  const hoopa = coverage.getByRole("row", { name: /^Hoopa-Unbound/ });
+  const popUp = page.getByRole("dialog");
+  const add = async (move: string) => {
+    await expect(async () => {
+      await hoopa.getByRole("button", { name: move }).click();
+      await expect(popUp).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await popUp.getByRole("button", { name: `Add ${move}` }).click();
+  };
+  for (const move of ["Focus Blast", "Gunk Shot", "Energy Ball", "Thunderbolt"]) {
+    await add(move);
+    await popUp.getByRole("button", { name: "Close" }).click();
+  }
+  await add("Ice Punch");
+  await expect(popUp).toContainText("Which move should Ice Punch replace?");
+  await popUp.getByRole("button", { name: "Replace Gunk Shot" }).click();
+  await page.reload();
+  await expect(hoopa.getByRole("button", { name: /Ice Punch.*in this week's set/ })).toBeVisible();
+  await expect(hoopa.getByRole("button", { name: "Gunk Shot", exact: true })).toBeVisible();
+
+  // Only your own Pokémon have a set to add to.
+  const theirs = page.getByRole("table", { name: "Opponent STAB coverage" });
+  await theirs.getByRole("button", { name: "Hammer Arm" }).click();
+  await expect(popUp).toBeVisible();
+  await expect(popUp.getByRole("button", { name: /^Add/ })).toHaveCount(0);
+});
+
+test("hovering a yellow move shows who it is for", async ({ page }) => {
+  const coverage = page.getByRole("table", { name: "Your Roster STAB coverage" });
+  const blast = coverage.getByRole("button", { name: "Focus Blast" }).first();
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await blast.hover();
+    await expect(page.getByRole("tooltip")).toContainText("Tyranitar resists", { timeout: 500 });
+  }).toPass();
+});
+
+test("the Tera menus change Pins and STAB coverage, and the address keeps them", async ({
+  page,
+}) => {
+  await expect(async () => {
+    await page.getByRole("button", { name: /^Hoopa-Unbound, has a Pin/ }).click();
+    await expect(page.getByRole("table", { name: "Hoopa-Unbound's Pins" })).toBeVisible({
+      timeout: 500,
+    });
+  }).toPass();
+  const yours = page.getByRole("group", { name: "Your Roster Tera" });
+  const theirs = page.getByRole("group", { name: "Opponent Tera" });
+  await theirs.getByLabel("Tera Pokémon 1").selectOption("Tyranitar");
+  await theirs.getByLabel("Tera type 1").selectOption("Ghost");
+  const tyranitar = page
+    .getByRole("table", { name: "Hoopa-Unbound's Pins" })
+    .getByRole("row", { name: /^Tyranitar/ });
+  await expect(tyranitar).toContainText("New with Tera");
+  await expect(tyranitar).toContainText(/Lost to Tera:.*Focus Blast/);
+
+  await yours.getByLabel("Tera Pokémon 1").selectOption("Clefable");
+  await yours.getByLabel("Tera type 1").selectOption("Fire");
+  const clefable = page
+    .getByRole("table", { name: "Your Roster STAB coverage" })
+    .getByRole("row", { name: /^Clefable/ });
+  await expect(clefable).toContainText("was 5");
+
+  // Each team has a second one, which can't be the same Pokémon.
+  await expect(yours.getByLabel("Tera Pokémon 2")).not.toContainText("Clefable");
+  await yours.getByLabel("Tera Pokémon 2").selectOption("Weavile");
+  await yours.getByLabel("Tera type 2").selectOption("Fighting");
+  const weavile = page
+    .getByRole("table", { name: "Your Roster STAB coverage" })
+    .getByRole("row", { name: /^Weavile/ });
+  await expect(weavile.getByTitle("Fighting").first()).toBeVisible();
+  await expect(weavile.getByRole("rowheader")).toContainText("Tera");
+  await expect(clefable).toContainText("was 5");
+  await page.reload();
+  await expect(yours.getByLabel("Tera Pokémon 2")).toHaveValue("Weavile");
+  await expect(clefable).toContainText("was 5");
+  await yours.getByLabel("Tera Pokémon 1").selectOption("");
+  await expect(clefable).not.toContainText("was 5");
+  await expect(page).toHaveURL(/facts\?you=Weavile%3AFighting&opponent=Tyranitar%3AGhost$/);
 });

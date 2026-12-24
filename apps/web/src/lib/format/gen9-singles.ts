@@ -1,7 +1,16 @@
 import "server-only";
 import { Dex, toID } from "@pkmn/dex";
-import { Generations, type Move } from "@pkmn/data";
-import type { FormatMove, FormatSpecies, FormatType, GameFormat, MoveTrait } from "./types";
+import { Generations, type Move, type Specie } from "@pkmn/data";
+import { calculate, Move as CalcMove, Pokemon, type State } from "@smogon/calc";
+import type {
+  Fighter,
+  FormatAttack,
+  FormatMove,
+  FormatSpecies,
+  FormatType,
+  GameFormat,
+  MoveTrait,
+} from "./types";
 
 /**
  * Abilities that change what an attacking type does to their Pokémon. Showdown keeps these as
@@ -48,11 +57,97 @@ function moveTraits(move: Move): MoveTrait[] {
   return (Object.keys(traits) as MoveTrait[]).filter((trait) => traits[trait]);
 }
 
+/** Moves that only work in some situations. Showdown keeps the conditions as code, not data. */
+const SITUATIONAL_MOVES = [
+  "Belch",
+  "Dream Eater",
+  "Electro Ball",
+  "Fake Out",
+  "First Impression",
+  "Fling",
+  "Focus Punch",
+  "Gyro Ball",
+  "Last Resort",
+  "Snore",
+  "Spit Up",
+  "Steel Roller",
+  "Sucker Punch",
+  "Synchronoise",
+  "Thunderclap",
+  "Upper Hand",
+];
+
+function toAttack(move: Move): FormatAttack | null {
+  if (move.category === "Status") return null;
+  const hits = typeof move.multihit === "number" ? [move.multihit] : (move.multihit ?? [1]);
+  const [fewest = 1, most = fewest] = hits;
+  const accuracy = move.accuracy === true ? 100 : move.accuracy;
+  const special = move.category === "Special";
+  const { charge, recharge, futuremove } = move.flags;
+  return {
+    type: move.type,
+    category: move.category,
+    power: move.basePower,
+    // Moves such as Triple Axel check their accuracy again for each hit.
+    accuracy: move.multiaccuracy ? Math.round(100 * (accuracy / 100) ** most) : accuracy,
+    hits: [fewest, most],
+    attackStat: move.overrideOffensiveStat ?? (special ? "spa" : "atk"),
+    defenseStat: move.overrideDefensiveStat ?? (special ? "spd" : "def"),
+    dependable: !(
+      charge ||
+      recharge ||
+      futuremove ||
+      move.selfdestruct ||
+      move.ohko ||
+      // Foul Play hits with the target's Attack, which its Coach can lower.
+      move.overrideOffensivePokemon === "target" ||
+      SITUATIONAL_MOVES.includes(move.name)
+    ),
+  };
+}
+
+/**
+ * Forms that species take in battle: on entering, and on Terastallizing. Showdown keeps when they
+ * change as code, not data.
+ */
+const BATTLE_FORMS: Readonly<Record<string, { entry?: string; tera: string } | undefined>> = {
+  Ogerpon: { tera: "Ogerpon-Teal-Tera" },
+  "Ogerpon-Cornerstone": { tera: "Ogerpon-Cornerstone-Tera" },
+  "Ogerpon-Hearthflame": { tera: "Ogerpon-Hearthflame-Tera" },
+  "Ogerpon-Wellspring": { tera: "Ogerpon-Wellspring-Tera" },
+  Terapagos: { entry: "Terapagos-Terastal", tera: "Terapagos-Stellar" },
+};
+
+function toFormatSpecies(s: Specie): FormatSpecies {
+  return {
+    id: s.id,
+    name: s.name,
+    num: s.num,
+    sprite: toID(s.baseSpecies) + (s.forme && `-${toID(s.forme)}`),
+    types: [...s.types],
+    baseStats: { ...s.baseStats },
+    abilities: Object.values(s.abilities).filter((a): a is string => Boolean(a)),
+    evos: s.evos ?? [],
+    requiredItem: s.requiredItem ?? s.requiredItems?.[0] ?? null,
+    prevo: s.prevo || null,
+    tier: s.tier,
+    isNonstandard: s.isNonstandard ?? null,
+  };
+}
+
+function toCalc({ species, tera, ...set }: Fighter) {
+  return new Pokemon(9, species, {
+    ...set,
+    teraType: tera as State.Pokemon["teraType"],
+  });
+}
+
 function toFormatMove(move: Move): FormatMove {
   return {
     name: move.name,
     description: move.shortDesc || move.desc,
     traits: moveTraits(move),
+    attack: toAttack(move),
   };
 }
 
@@ -65,6 +160,7 @@ export function createGen9Singles(): GameFormat {
   let species: FormatSpecies[] | undefined;
   let types: FormatType[] | undefined;
   let moves: FormatMove[] | undefined;
+  let berries: Map<string, string> | undefined;
 
   return {
     id: "gen9-singles-6v6",
@@ -73,19 +169,7 @@ export function createGen9Singles(): GameFormat {
     gameType: "singles",
     teamSize: 6,
     species() {
-      species ??= Array.from(gen.species).map((s) => ({
-        id: s.id,
-        name: s.name,
-        num: s.num,
-        sprite: toID(s.baseSpecies) + (s.forme && `-${toID(s.forme)}`),
-        types: [...s.types],
-        baseStats: { ...s.baseStats },
-        abilities: Object.values(s.abilities).filter((a): a is string => Boolean(a)),
-        evos: s.evos ?? [],
-        prevo: s.prevo || null,
-        tier: s.tier,
-        isNonstandard: s.isNonstandard ?? null,
-      }));
+      species ??= Array.from(gen.species).map(toFormatSpecies);
       return species;
     },
     types() {
@@ -108,8 +192,68 @@ export function createGen9Singles(): GameFormat {
       return gen.learnsets.canLearn(name, move, "Paldea");
     },
     withAbility(ability, attackingType, multiplier) {
+      // Terapagos resists everything it isn't immune to while its health is full.
+      if (ability === "Tera Shell") return multiplier === 0 ? 0 : 0.5;
       if (multiplier > 1 && SOFTENING_ABILITIES.includes(ability)) return multiplier * 0.75;
       return multiplier * (TYPE_ABILITIES[ability]?.[attackingType] ?? 1);
+    },
+    teraTypes(name) {
+      // Ogerpon and Terapagos can each only have one.
+      const only = gen.dex.species.get(name).requiredTeraType;
+      return only ? [only] : Array.from(gen.types, (t) => t.name);
+    },
+    typesWithTera({ types: own }, tera) {
+      // A Stellar Pokémon keeps defending with its own types.
+      if (!tera || tera === "Stellar") return { stab: own, defending: own };
+      return { stab: [...new Set([...own, tera])], defending: [tera] };
+    },
+    battleForm(own, tera) {
+      const forms = BATTLE_FORMS[own.name];
+      const name = tera ? forms?.tera : forms?.entry;
+      const form = name && gen.species.get(name);
+      return form ? toFormatSpecies(form) : own;
+    },
+    attackOf({ name, attack }, user, tera) {
+      if (!attack) return attack;
+      if (name === "Ivy Cudgel" && user.name.startsWith("Ogerpon")) {
+        // Its mask's type, or Grass without one.
+        return { ...attack, type: user.types[1] ?? attack.type };
+      }
+      const starstorm = name === "Tera Starstorm" && user.name === "Terapagos-Stellar";
+      if (!tera || !(name === "Tera Blast" || starstorm)) return attack;
+      const physical = user.baseStats.atk > user.baseStats.spa;
+      return {
+        ...attack,
+        type: tera,
+        category: physical ? "Physical" : "Special",
+        power: name === "Tera Blast" && tera === "Stellar" ? 100 : attack.power,
+        attackStat: physical ? "atk" : "spa",
+        defenseStat: physical ? "def" : "spd",
+      };
+    },
+    resistBerry(type) {
+      berries ??= new Map(
+        Array.from(gen.items).flatMap((item) => {
+          const halved = /^Halves damage taken from a (?:supereffective )?(\w+)-type attack/.exec(
+            item.desc,
+          );
+          return halved?.[1] ? [[halved[1], item.name] as const] : [];
+        }),
+      );
+      return berries.get(type);
+    },
+    damage(attacker, target, moveName) {
+      const multihit = gen.moves.get(moveName)?.multihit;
+      const range = typeof multihit === "number" ? [multihit] : multihit;
+      const hits = attacker.ability === "Skill Link" ? range?.at(-1) : range?.[0];
+      const defender = toCalc(target);
+      const move = new CalcMove(9, moveName, {
+        hits,
+        // Stellar only strengthens the first move of each type.
+        isStellarFirstUse: attacker.tera === "Stellar",
+      });
+      const [low, high] = calculate(9, toCalc(attacker), defender, move).range();
+      return { low: low / defender.maxHP(), high: high / defender.maxHP() };
     },
     calcStat(stat, base, evs, nature) {
       return gen.stats.calc(stat, base, 31, evs, 100, nature ? gen.natures.get(nature) : undefined);

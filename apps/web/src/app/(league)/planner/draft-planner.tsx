@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { MonButton, MonOnBoard, TILE_GRID } from "@/app/(league)/draft/mon-tile";
+import { useState, useTransition } from "react";
+import { DraftBoard, type MonState } from "@/app/(league)/draft/draft-board";
+import { MonOnBoard, TILE_GRID } from "@/app/(league)/draft/mon-tile";
 import { ConfirmButton } from "@/components/confirm-button";
 import { damageMultiplier, type TypeChart } from "@/lib/coverage";
 import { boardMons, pointsLeft, whyNot, type BoardRules } from "@/lib/planner/board";
@@ -26,17 +27,15 @@ export function DraftPlanner({ seasonId, mons, boards, rules, types, chart }: Pr
   const [openId, setOpenId] = useState<number | null>(first?.id ?? null);
   const [name, setName] = useState(first?.name ?? "Board 1");
   const [picks, setPicks] = useState<DraftMon[]>(boardMons(first?.species ?? [], mons));
-  const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return mons
-      .filter((m) => m.name.toLowerCase().includes(q) && !picks.some((p) => p.id === m.id))
-      .slice(0, 9);
-  }, [query, mons, picks]);
+  const stateOf = (m: DraftMon): MonState =>
+    picks.some((p) => p.id === m.id)
+      ? { chosen: true }
+      : { refused: whyNot(picks, m, rules) ?? undefined };
+  const toggle = (m: DraftMon) =>
+    setPicks(picks.some((p) => p.id === m.id) ? picks.filter((p) => p.id !== m.id) : [...picks, m]);
 
   const open = (board: Board | null) => {
     setOpenId(board?.id ?? null);
@@ -122,49 +121,35 @@ export function DraftPlanner({ seasonId, mons, boards, rules, types, chart }: Pr
           )}
         </div>
       )}
-      <div className="grid gap-6 lg:grid-cols-[20rem_1fr]">
-        <div className="space-y-3">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search Pokémon"
-            placeholder={`Search Pokémon (${picks.length}/${rules.rosterSize})`}
-            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
-          />
-          {results.length > 0 && (
-            <ul aria-label="Search results" className={TILE_GRID}>
-              {results.map((m) => (
-                <li key={m.id}>
-                  <MonButton
-                    mon={m}
-                    refused={whyNot(picks, m, rules) ?? undefined}
-                    onClick={() => {
-                      setPicks([...picks, m]);
-                      setQuery("");
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
+      <section aria-label="On this board" className="space-y-3">
+        <p className="text-sm">
+          <span className="text-muted">
+            {picks.length} of {rules.rosterSize} Pokémon
+          </span>
           {left !== null && (
-            <p className="text-sm">
+            <>
+              <span className="text-muted">, </span>
               <span className={`font-medium tabular-nums ${left < 0 ? "text-red-400" : ""}`}>
                 {left}
               </span>{" "}
               <span className="text-muted">of {rules.pointBudget} points left</span>
-            </p>
+            </>
           )}
-          <ul aria-label="On this board" className={TILE_GRID}>
+        </p>
+        {picks.length === 0 ? (
+          <p className="text-sm text-muted">Pick Pokémon from the board below to add them.</p>
+        ) : (
+          <ul className={TILE_GRID}>
             {picks.map((p) => (
               <li key={p.id}>
-                <MonOnBoard mon={p} onRemove={() => setPicks(picks.filter((x) => x.id !== p.id))} />
+                <MonOnBoard mon={p} onRemove={() => toggle(p)} />
               </li>
             ))}
           </ul>
-        </div>
-        <Coverage picks={picks} types={types} chart={chart} />
-      </div>
+        )}
+      </section>
+      <DraftBoard mons={mons} stateOf={stateOf} onPick={toggle} searchLabel="Search Pokémon" />
+      <Coverage picks={picks} types={types} chart={chart} />
     </div>
   );
 }
