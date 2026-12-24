@@ -65,6 +65,7 @@ test("the speed tiers lesson shows the opponent's Speed only once the turn has p
   await expect(yours).toContainText("Its Speed now: 303.");
   await expect(theirs).toContainText("328 with 252 and a Speed-raising nature.");
   await expect(theirs).not.toContainText("Its Speed now");
-  await page.getByRole("button", { name: "Watch the mistake" }).click();
+  // Opened straight from a link, the replay can load before the page does; it must still be used.
+  await page.getByRole("button", { name: "Watch the mistake" }).click({ timeout: 5_000 });
   await expect(theirs).toContainText("Its Speed now: 328.");
 });

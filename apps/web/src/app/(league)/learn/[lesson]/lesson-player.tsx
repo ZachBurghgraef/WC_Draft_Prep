@@ -47,6 +47,8 @@ export function LessonPlayer({ lesson, next }: Props) {
       else dispatch({ type: "done" });
     };
     window.addEventListener("message", onMessage);
+    // With Showdown's scripts cached, the frame can be ready before this page is.
+    send({ type: "hello" });
     const timer = setTimeout(
       () => setReplay((state) => (state === "loading" ? "unavailable" : state)),
       LOAD_TIMEOUT_MS,
@@ -55,7 +57,7 @@ export function LessonPlayer({ lesson, next }: Props) {
       window.removeEventListener("message", onMessage);
       clearTimeout(timer);
     };
-  }, []);
+  }, [send]);
 
   // Back to the start of the play whenever one is about to begin.
   const atStart = phase === "intro" || phase === "choose" || (phase === "playing" && step === 0);
