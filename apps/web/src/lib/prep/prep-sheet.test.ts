@@ -270,7 +270,7 @@ describe("Pins", () => {
 
   it("holds an ordinary item for Any item, so Acrobatics isn't doubled", async () => {
     // It would knock Breloom out while holding nothing, which isn't the same as any item.
-    expect((await pin("Corviknight", "Breloom", "Acrobatics"))?.item).toBe("Choice Band");
+    expect((await pin("Talonflame", "Breloom", "Acrobatics"))?.item).toBe("Choice Band");
   });
 
   it("doesn't count a hit that Disguise takes", async () => {
