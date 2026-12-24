@@ -4,10 +4,13 @@ import { SIDES, type Side } from "@/components/team-label";
 /** A team's card on the facts tab, with its color along the top. */
 export function TeamCard({
   side,
+  title = SIDES[side].label,
   note,
   children,
 }: {
   side: Side;
+  /** The team's name, unless the card is about something else. */
+  title?: string;
   note?: string;
   children: React.ReactNode;
 }) {
@@ -16,7 +19,7 @@ export function TeamCard({
       className={`overflow-hidden rounded-xl border border-t-[3px] border-border bg-surface ${SIDES[side].edge}`}
     >
       <header className="flex items-baseline justify-between border-b border-border bg-surface-2 px-4 py-2.5">
-        <h3 className={`text-base font-bold ${SIDES[side].text}`}>{SIDES[side].label}</h3>
+        <h3 className={`text-base font-bold ${SIDES[side].text}`}>{title}</h3>
         {note && <p className="text-xs text-muted">{note}</p>}
       </header>
       <div className="overflow-x-auto p-2">{children}</div>

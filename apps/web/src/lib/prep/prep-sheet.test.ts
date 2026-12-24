@@ -4,7 +4,7 @@ import { fakeFormat, fakeSpecies } from "@/test/fake-format";
 import { dependableAttacks } from "./attacks";
 import { averageStats, sortByStat, statLevel } from "./base-stats";
 import { currentMatchup } from "./matchup";
-import { findPin } from "./pins";
+import { findPins } from "./pins";
 import { stabCoverage } from "./stab-coverage";
 import { HAZARDS, JOBS, REMOVAL, STATUS, supportRows, type Tool } from "./support-moves";
 import { defensiveChart, typeGaps } from "./type-gaps";
@@ -222,13 +222,13 @@ describe("base stats", () => {
 });
 
 describe("Pins", () => {
-  const pin = async (attacker: string, target: string, only?: string) => {
+  const pinsOn = async (attacker: string, target: string) => {
     const format = getFormat();
     const from = species(format, attacker);
-    const attacks = await dependableAttacks(format, from);
-    const usable = attacks.filter((move) => !only || move.name === only);
-    return findPin(format, from, usable, species(format, target));
+    return findPins(format, from, await dependableAttacks(format, from), species(format, target));
   };
+  const pin = async (attacker: string, target: string, move: string) =>
+    (await pinsOn(attacker, target)).find((found) => found.move === move);
 
   it("finds Zach's example, Hoopa-Unbound's Knock Off on Slowking-Galar", async () => {
     // A Life Orb is already enough, so the Choice Band he named isn't needed.
@@ -242,20 +242,32 @@ describe("Pins", () => {
     });
   });
 
-  it("prefers the item that is easiest to spare", async () => {
-    const found = await pin("Hoopa-Unbound", "Slowking-Galar");
-    expect(found).toMatchObject({ move: "Hyperspace Fury", item: "Life Orb" });
+  it("lists every move that is one, with sure hits and easy items first", async () => {
+    const found = await pinsOn("Hoopa-Unbound", "Slowking-Galar");
+    expect(found.length).toBeGreaterThan(1);
+    expect(found[0]).toMatchObject({ move: "Hyperspace Fury", item: "Life Orb", accuracy: 100 });
+    expect(found.map((p) => p.move)).toContain("Knock Off");
+    const accuracies = found.map((p) => p.accuracy);
+    expect(accuracies).toEqual(accuracies.toSorted((a, b) => b - a));
+  });
+
+  it("puts a more accurate move of the same type beside one that can miss", async () => {
+    const blast = await pin("Hoopa-Unbound", "Tyranitar", "Focus Blast");
+    expect(blast).toMatchObject({ accuracy: 70, safer: { accuracy: 100 } });
+    const format = getFormat();
+    expect(format.move(blast?.safer?.move ?? "")?.attack?.type).toBe("Fighting");
+    expect((await pin("Hoopa-Unbound", "Slowking-Galar", "Knock Off"))?.safer).toBeNull();
   });
 
   it("names an ability that breaks it, and finds none if every ability does", async () => {
     // Azumarill could have Huge Power instead of Sap Sipper. Rotom-Wash always levitates.
     const found = await pin("Rillaboom", "Azumarill", "Wood Hammer");
     expect(found?.brokenBy).toContain("Sap Sipper");
-    expect(await pin("Garchomp", "Rotom-Wash", "Earthquake")).toBeNull();
+    expect(await pin("Garchomp", "Rotom-Wash", "Earthquake")).toBeUndefined();
   });
 
   it("doesn't count a hit that Disguise takes", async () => {
-    expect(await pin("Gholdengo", "Mimikyu", "Make It Rain")).toBeNull();
+    expect(await pin("Gholdengo", "Mimikyu", "Make It Rain")).toBeUndefined();
   });
 
   it("leaves out moves that can't just be used each turn", async () => {
@@ -305,7 +317,13 @@ describe("STAB coverage", () => {
       "Energy Ball",
       "Thunderbolt",
     ]);
-    expect(others[0]).toMatchObject({ type: "Fighting", accuracy: 70, answers: ["Tyranitar"] });
+    expect(others[0]).toMatchObject({
+      type: "Fighting",
+      accuracy: 70,
+      answers: [{ name: "Tyranitar" }],
+    });
+    expect(others[0]?.safer).toMatchObject({ accuracy: 100 });
+    expect(others[3]?.safer).toBeNull();
     expect(others[1]?.answers).toEqual([]);
     const types = others.map((move) => move.type);
     expect(new Set(types).size).toBe(types.length);

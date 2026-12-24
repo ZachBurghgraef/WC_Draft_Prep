@@ -261,9 +261,10 @@ Both moves are legal for Hoopa-Unbound in Gen 9.
 **Proposed (built 2026-12-24,** `apps/web/src/lib/prep/pins.ts`**):** the rules above, with these choices.
 
 - Only guaranteed one-hit knockouts count, and who moves first isn't considered.
-- One **Pin** is shown for each pair: the most accurate move first, then the item easiest to spare (any item, then
-  Life Orb, then a Choice item), then the one with the fewest ways out. Every move is assumed to hit, with its accuracy
-  shown.
+- Every attack that is a **Pin** is listed (Zach, 2026-12-24): the most accurate first, then the item easiest to spare
+  (any item, then Life Orb, then a Choice item), then the one with the fewest ways out. Every move is assumed to hit,
+  with its accuracy shown. One that can miss also shows the damage of the strongest more accurate attack of its type,
+  whether or not that knocks out.
 - The target has an ordinary item, 252 HP, 252 in the defense that the move hits, and a nature that raises it.
 - The ways out checked are its other abilities, the berry that halves the type, Air Balloon, Assault Vest, Eviolite,
   no item, and one boost. A Focus Sash or Tera could save anything, so the page says that once. **Tera Captains** don't

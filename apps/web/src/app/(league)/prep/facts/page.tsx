@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { BOTH_SIDES, type Side } from "@/components/team-label";
 import { currentMatchup } from "@/lib/prep/matchup";
-import { rosterThreats } from "@/lib/prep/threats";
+import { rosterThreats, type Threat } from "@/lib/prep/threats";
 import { speedRow } from "@/lib/speed";
 import { Card } from "../card";
 import { BaseStats } from "./base-stats";
+import { MoveDialogProvider } from "./move-dialog";
 import { Pins } from "./pins";
 import { SpeedTiers } from "./speed-tiers";
 import { StabCoverageTables } from "./stab-coverage";
@@ -22,6 +23,9 @@ async function threatsOfBoth() {
   ]);
   return { you: yours, opponent: theirs };
 }
+
+/** Only what the browser needs to show a Pokémon's Pins. */
+const pinsOf = ({ name, sprite, targets, pinless }: Threat) => ({ name, sprite, targets, pinless });
 
 export default async function FactsPage() {
   const matchup = currentMatchup();
@@ -43,8 +47,10 @@ export default async function FactsPage() {
       >
         <SpeedTiers rows={speeds} />
       </Card>
-      <Pins {...threats} />
-      <StabCoverageTables {...threats} />
+      <MoveDialogProvider>
+        <Pins you={threats.you.map(pinsOf)} opponent={threats.opponent.map(pinsOf)} />
+        <StabCoverageTables {...threats} />
+      </MoveDialogProvider>
       <TypeCharts you={typeChartOf("you")} opponent={typeChartOf("opponent")} />
       <BaseStats you={statsOf("you")} opponent={statsOf("opponent")} />
     </div>

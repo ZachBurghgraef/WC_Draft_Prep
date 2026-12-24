@@ -1,9 +1,10 @@
 import { Sprite } from "@/components/sprite";
 import { BOTH_SIDES, SIDES, type Side } from "@/components/team-label";
 import { TypeBadge } from "@/components/type-badge";
-import type { OtherMove, Resister } from "@/lib/prep/stab-coverage";
+import type { Resister } from "@/lib/prep/stab-coverage";
 import type { Threat } from "@/lib/prep/threats";
 import { SectionHeading } from "../section-heading";
+import { CoverageMove } from "./coverage-move";
 import { PokemonName, TeamCard } from "./team-card";
 
 const OTHER: Record<Side, Side> = { you: "opponent", opponent: "you" };
@@ -15,8 +16,9 @@ export function StabCoverageTables(threats: Record<Side, readonly Threat[]>) {
     <section>
       <SectionHeading eyebrow="General threats" title="STAB coverage">
         <p className="max-w-xl text-right">
-          STAB is the bonus for moves of a Pokémon&apos;s own type. Outlined moves hit something
-          that resists its STAB types. Strongest moves come first
+          STAB is the bonus for moves of a Pokémon&apos;s own type. Yellow moves do at least normal
+          damage to something that resists its STAB types. Hover to see what, or click to add the
+          move to your set
         </p>
       </SectionHeading>
       <div className="space-y-4">
@@ -53,7 +55,7 @@ export function StabCoverageTables(threats: Record<Side, readonly Threat[]>) {
                 </tr>
               </thead>
               <tbody>
-                {threats[side].map(({ name, sprite, pins, coverage }) => (
+                {threats[side].map(({ name, sprite, targets, coverage }) => (
                   <tr key={name} className="border-t border-border">
                     <th scope="row" className="px-3 py-1.5 whitespace-nowrap">
                       <PokemonName name={name} sprite={sprite} />
@@ -69,7 +71,7 @@ export function StabCoverageTables(threats: Record<Side, readonly Threat[]>) {
                       <span className={coverage.resisters.length === 0 ? "text-[#a5dc95]" : ""}>
                         {coverage.neutral}
                       </span>
-                      <span className="text-muted">/{pins.length}</span>
+                      <span className="text-muted">/{targets.length}</span>
                     </td>
                     <td className="px-3 font-mono text-sm">{coverage.superEffective}</td>
                     <td className="px-3 py-1.5">
@@ -78,7 +80,7 @@ export function StabCoverageTables(threats: Record<Side, readonly Threat[]>) {
                     <td className="px-3 py-1.5">
                       <ul className="flex flex-wrap gap-1">
                         {coverage.others.map((move) => (
-                          <Move key={move.name} move={move} />
+                          <CoverageMove key={move.name} side={side} pokemon={name} move={move} />
                         ))}
                       </ul>
                     </td>
@@ -111,25 +113,5 @@ function Resisters({ side, resisters }: { side: Side; resisters: readonly Resist
         );
       })}
     </ul>
-  );
-}
-
-function Move({ move }: { move: OtherMove }) {
-  const { name, type, category, accuracy, answers } = move;
-  const title = [
-    `${type}, ${category.toLowerCase()}, ${accuracy === 100 ? "always hits" : `hits ${accuracy}% of the time`}`,
-    ...(answers.length > 0 ? [`Hits ${answers.join(", ")} for at least normal damage`] : []),
-  ].join("\n");
-  return (
-    <li
-      title={title}
-      className={`flex items-center gap-1 rounded-md border bg-surface-2 py-0.5 pr-1.5 pl-0.5 whitespace-nowrap ${
-        answers.length > 0 ? "border-accent" : "border-border text-muted"
-      }`}
-    >
-      <TypeBadge type={type} className="w-8 text-[0.6rem]" />
-      {name}
-      {accuracy < 100 && <span className="text-[0.6rem] text-muted">{accuracy}%</span>}
-    </li>
   );
 }

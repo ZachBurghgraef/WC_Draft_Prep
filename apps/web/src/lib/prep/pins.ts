@@ -1,5 +1,5 @@
-import type { Fighter, FormatSpecies, GameFormat } from "@/lib/format";
-import type { AttackMove } from "./attacks";
+import type { Fighter, FormatSpecies, GameFormat, StatId } from "@/lib/format";
+import { saferAttack, type AttackMove } from "./attacks";
 
 /**
  * A knockout that one Pokémon's Set forces: its lowest damage takes the target from full health,
@@ -19,7 +19,12 @@ export type Pin = {
   high: number;
   /** What the target can still survive with, besides a Focus Sash or Terastallizing. */
   brokenBy: string[];
+  /** If the move can miss, what the strongest more accurate move of its type does instead. */
+  safer: SaferHit | null;
 };
+
+/** It uses the same kind of item as the Pin, against the same target. It may not knock out. */
+export type SaferHit = { move: string; accuracy: number; low: number; high: number };
 
 /** Any item the target might hold that doesn't change the damage. */
 const ORDINARY_ITEM = "Leftovers";
@@ -34,23 +39,24 @@ const BUILDS = {
   spd: { nature: "Careful", evs: "252 SpD", choice: null },
 } as const;
 
-/** The Pin one Pokémon has on another, or null. Prefers sure hits, then the item easiest to spare. */
-export function findPin(
+/**
+ * Every move that is a Pin on the target. Sure hits come first, then the items easiest to spare,
+ * then the Pins with the fewest ways out.
+ */
+export function findPins(
   format: GameFormat,
   attacker: FormatSpecies,
   attacks: readonly AttackMove[],
   target: FormatSpecies,
-): Pin | null {
-  const pins = attacks.flatMap((move) => pinWith(format, attacker, move, target) ?? []);
+): Pin[] {
+  const pins = attacks.flatMap((move) => pinWith(format, attacker, move, attacks, target) ?? []);
   const itemCost = (pin: Pin) => (pin.item === null ? 0 : pin.item === "Life Orb" ? 1 : 2);
-  return (
-    pins.toSorted(
-      (a, b) =>
-        b.accuracy - a.accuracy ||
-        itemCost(a) - itemCost(b) ||
-        a.brokenBy.length - b.brokenBy.length ||
-        b.low - a.low,
-    )[0] ?? null
+  return pins.toSorted(
+    (a, b) =>
+      b.accuracy - a.accuracy ||
+      itemCost(a) - itemCost(b) ||
+      a.brokenBy.length - b.brokenBy.length ||
+      b.low - a.low,
   );
 }
 
@@ -58,20 +64,14 @@ function pinWith(
   format: GameFormat,
   attacker: FormatSpecies,
   move: AttackMove,
+  attacks: readonly AttackMove[],
   target: FormatSpecies,
 ): Pin | null {
   const { attackStat, defenseStat, type, accuracy } = move.attack;
-  // Moves that use Speed or HP to hit aren't built for here.
-  if (!(attackStat in BUILDS)) return null;
-  const build = BUILDS[attackStat as keyof typeof BUILDS];
+  const build = buildFor(attackStat);
+  if (!build) return null;
 
-  const bulkiest = (changes: Partial<Fighter> = {}): Fighter => ({
-    species: target.name,
-    item: ORDINARY_ITEM,
-    nature: defenseStat === "spd" ? "Calm" : "Bold",
-    evs: { hp: 252, [defenseStat]: 252 },
-    ...changes,
-  });
+  const bulkiest = (changes?: Partial<Fighter>) => bulkiestAgainst(defenseStat, target, changes);
   const falls = (from: Fighter, to: Fighter) =>
     !SAVES_FROM_ONE_HIT.includes(to.ability ?? "") && format.damage(from, to, move.name).low >= 1;
 
@@ -111,7 +111,20 @@ function pinWith(
         ? [`+1 ${defenseStat === "spd" ? "Sp. Def" : "Defense"}`]
         : []),
     ];
-    const { low, high } = format.damage(me, bulkiest({ ability: usual }), move.name);
+    const saferDamage = (other: AttackMove) => {
+      const { attackStat: stat, defenseStat: against } = other.attack;
+      const its = buildFor(stat);
+      if (!its) return { low: 0, high: 0 };
+      const same: Fighter = {
+        species: attacker.name,
+        ability,
+        item: (item === build.choice ? its.choice : item) ?? undefined,
+        nature: its.nature,
+        evs: { [stat]: 252 },
+      };
+      return format.damage(same, bulkiestAgainst(against, target, { ability: usual }), other.name);
+    };
+    const safer = saferAttack(move, attacks, (other) => saferDamage(other).low);
     return {
       move: move.name,
       type,
@@ -120,10 +133,37 @@ function pinWith(
       evs: build.evs,
       item,
       ability: working.length < attacker.abilities.length ? ability : null,
-      low: Math.floor(low * 100),
-      high: Math.floor(high * 100),
+      ...percent(format.damage(me, bulkiest({ ability: usual }), move.name)),
       brokenBy,
+      safer: safer && {
+        move: safer.name,
+        accuracy: safer.attack.accuracy,
+        ...percent(saferDamage(safer)),
+      },
     };
   }
   return null;
+}
+
+/** The Set that hits hardest from a stat. Moves that use Speed or HP to hit aren't built for here. */
+function buildFor(stat: StatId) {
+  return stat in BUILDS ? BUILDS[stat as keyof typeof BUILDS] : null;
+}
+
+function bulkiestAgainst(
+  defenseStat: StatId,
+  target: FormatSpecies,
+  changes: Partial<Fighter> = {},
+): Fighter {
+  return {
+    species: target.name,
+    item: ORDINARY_ITEM,
+    nature: defenseStat === "spd" ? "Calm" : "Bold",
+    evs: { hp: 252, [defenseStat]: 252 },
+    ...changes,
+  };
+}
+
+function percent({ low, high }: { low: number; high: number }) {
+  return { low: Math.floor(low * 100), high: Math.floor(high * 100) };
 }

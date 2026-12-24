@@ -289,9 +289,19 @@ shown for both teams, say who is dangerous and why, so there is no separate thre
 Nothing here comes from the opponent's real **Sets**. The detailed rules, including how a **Pin** is
 checked, belong to `../player-skill/spec.md` and are not repeated here.
 
-**Proposed (built 2026-12-24):** each team's **Pins** are a grid, its own Pokémon down the side and the other team
-across the top. A filled square names the move and the item it needs, and clicking it gives the **Set**, the damage
-and what the target can survive with. STAB coverage is a table under it.
+**Decided (Zach, 2026-12-24):**
+
+- The **Coach** picks one Pokémon from either team, and the other team is stacked below it. Each row lists every attack
+  that is a **Pin** there. The picked Pokémon's attacks that aren't a **Pin** on anyone are listed last.
+- An attack that can miss comes with the next more accurate one of its type, here and in STAB coverage.
+- Coverage moves that answer something resisting the STAB types stay yellow. Hovering over one shows pictures of what it
+  answers; the pictures aren't on the move itself.
+- Clicking a move opens a pop-up that adds it to that Pokémon's **Set** for the week.
+
+**Proposed (built 2026-12-24):** "next more accurate" means the strongest attack of the type that misses less often. Only
+the **Coach's** own Pokémon have a **Set** to add to. A full **Set** asks which move to replace. Only moves are added, not
+the item or EVs behind a **Pin**. Until a **Season's** weeks are in the database, these **Sets** are saved in the browser,
+so the opponent can't see them. The [team builder](#team-builder-tab) should start from them.
 
 ### Notes tab
 

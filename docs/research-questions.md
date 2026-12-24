@@ -174,7 +174,7 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** The strong **Sets** tab finds **Pins**: outcomes one Pokémon's **Set** forces on another. They are offensive only, so walls don't count. Do they go beyond guaranteed one-hit knockouts, and how easily broken can one be before it is left off? Zach's example, Choice Band Hoopa-Unbound's Knock Off on Galarian Slowking, always knocks out a maximum-bulk Slowking holding an ordinary item (128 to 151%), but usually not one with no item (86 to 102%). The tab also shows how well each Pokémon's STAB types cover the other team. After STAB it lists the highest-damaging move of each other type, one per type. Is power times the attacking stat used, leaving out moves that cost a turn, the right way to pick it?
 - **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). Decide before M5.
-- **Status:** open. A first version is built with the proposed rules (2026-12-24): one-hit knockouts only, every breaker listed, coverage moves ranked by power times stat. The sample rosters give 22 and 21 **Pins** out of 64 pairs each, and Speed isn't counted. Zach to say whether that is too many, and whether a **Pin** should need to move first.
+- **Status:** open. A first version is built with the proposed rules (2026-12-24): one-hit knockouts only, every breaker listed, coverage moves ranked by power times stat. Zach asked to see every move that is a **Pin**, for one chosen Pokémon at a time, with a more accurate move beside any that can miss (2026-12-24). Speed isn't counted. Zach to say whether a **Pin** should need to move first.
 
 ### Limits on slow graph queries and repeated requests
 

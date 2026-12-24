@@ -1,6 +1,6 @@
 import type { FormatSpecies, GameFormat } from "@/lib/format";
 import { dependableAttacks } from "./attacks";
-import { findPin, type Pin } from "./pins";
+import { findPins, type Pin } from "./pins";
 import { stabCoverage, type StabCoverage } from "./stab-coverage";
 
 /** What one Pokémon threatens the other Roster with. */
@@ -8,7 +8,9 @@ export type Threat = {
   name: string;
   sprite: string;
   /** One for each target, in Roster order. */
-  pins: { target: string; sprite: string; pin: Pin | null }[];
+  targets: { name: string; sprite: string; pins: Pin[] }[];
+  /** Attacks that aren't a Pin on anyone, in name order. */
+  pinless: { name: string; type: string }[];
   coverage: StabCoverage;
 };
 
@@ -21,14 +23,20 @@ export function rosterThreats(
   return Promise.all(
     roster.map(async (species) => {
       const attacks = await dependableAttacks(format, species);
+      const pinned = targets.map((target) => ({
+        name: target.name,
+        sprite: target.sprite,
+        pins: findPins(format, species, attacks, target),
+      }));
+      const pinning = new Set(pinned.flatMap(({ pins }) => pins.map((pin) => pin.move)));
       return {
         name: species.name,
         sprite: species.sprite,
-        pins: targets.map((target) => ({
-          target: target.name,
-          sprite: target.sprite,
-          pin: findPin(format, species, attacks, target),
-        })),
+        targets: pinned,
+        pinless: attacks
+          .filter((move) => !pinning.has(move.name))
+          .map(({ name, attack }) => ({ name, type: attack.type }))
+          .toSorted((a, b) => a.name.localeCompare(b.name)),
         coverage: stabCoverage(format, species, attacks, targets),
       };
     }),

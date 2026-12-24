@@ -1,7 +1,7 @@
 import { damageMultiplier } from "@/lib/coverage";
 import { typeChart } from "@/lib/dex";
 import type { FormatSpecies, GameFormat } from "@/lib/format";
-import type { AttackMove } from "./attacks";
+import { saferAttack, type AttackMove } from "./attacks";
 
 export type Resister = {
   name: string;
@@ -18,7 +18,9 @@ export type OtherMove = {
   category: "Physical" | "Special";
   accuracy: number;
   /** Pokémon that resist the STAB types but take at least normal damage from this. */
-  answers: string[];
+  answers: { name: string; sprite: string }[];
+  /** If it can miss, the strongest more accurate move of its type. */
+  safer: { name: string; accuracy: number } | null;
 };
 
 export type StabCoverage = {
@@ -58,10 +60,12 @@ export function stabCoverage(
   // Moves that hit two to five times count as their average.
   const strength = ({ attack: { power, hits, attackStat } }: AttackMove) =>
     ((power * (hits[0] + hits[1])) / 2) * attacker.baseStats[attackStat];
+  // A move whose power depends on the battle can't be ranked.
+  const ranked = attacks.filter((move) => move.attack.power > 0);
   const strongest = new Map<string, AttackMove>();
-  for (const move of attacks) {
-    const { type, power } = move.attack;
-    if (attacker.types.includes(type) || power === 0) continue;
+  for (const move of ranked) {
+    const { type } = move.attack;
+    if (attacker.types.includes(type)) continue;
     const current = strongest.get(type);
     if (!current || strength(move) > strength(current)) strongest.set(type, move);
   }
@@ -77,14 +81,19 @@ export function stabCoverage(
     })),
     others: [...strongest.values()]
       .toSorted((a, b) => strength(b) - strength(a))
-      .map(({ name, attack }) => ({
-        name,
-        type: attack.type,
-        category: attack.category,
-        accuracy: attack.accuracy,
-        answers: resisters
-          .filter(({ target }) => taken([attack.type], target).multiplier >= 1)
-          .map(({ target }) => target.name),
-      })),
+      .map((move) => {
+        const { type, category, accuracy } = move.attack;
+        const safer = saferAttack(move, ranked, strength);
+        return {
+          name: move.name,
+          type,
+          category,
+          accuracy,
+          answers: resisters
+            .filter(({ target }) => taken([type], target).multiplier >= 1)
+            .map(({ target: { name, sprite } }) => ({ name, sprite })),
+          safer: safer && { name: safer.name, accuracy: safer.attack.accuracy },
+        };
+      }),
   };
 }
