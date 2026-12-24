@@ -188,6 +188,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). Decide before M5.
 - **Status:** open
 
+### Limits on slow graph queries and repeated requests
+
+- **Question:** Any signed-in **Coach** can send a graph query that runs for as long as it likes (one over a 1,000-fact test graph was still going after 15 seconds), and the API has no request limits. What time limit fits real queries, and does the API need request limits for a league of 12 to 30 people?
+- **Source:** security check against common flaws in AI-written sites (2026-12-24)
+- **Status:** open
+
 ## Closed
 
 ### Guests on the Battle Server
