@@ -1,6 +1,7 @@
 # Notes for Claude Code sessions
 
 - Read `docs/PLAN.md` first. Work milestone by milestone and keep the plan's checklist current.
+- Branch from `dev` and open pull requests against `dev`, not `main`. See `docs/branches.md`.
 - Before you finish, run `scripts/verify.sh` (the same checks CI runs; `scripts/verify.sh web|api|showdown` for one part).
 - Front end: `apps/web` (Next.js 16, App Router, Tailwind 4). Read `apps/web/AGENTS.md`;
   this Next.js version differs from older docs, so check `node_modules/next/dist/docs/`.

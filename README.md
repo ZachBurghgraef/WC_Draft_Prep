@@ -16,6 +16,8 @@ See [docs/PLAN.md](docs/PLAN.md) for the full plan and milestones.
 | `deploy/` | Docker Compose and Caddy for the back end on one VM. |
 | `docs/` | Plan and design notes. |
 
+New work goes to the `dev` branch first, then to `main`: [docs/branches.md](docs/branches.md).
+
 ## Running locally
 
 Front end (Node 22.12+):
