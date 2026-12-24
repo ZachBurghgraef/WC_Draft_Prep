@@ -1,7 +1,19 @@
 /** Names and colors for the two sides of a matchup. */
 export const SIDES = {
-  you: { label: "Your Roster", color: "bg-you" },
-  opponent: { label: "Opponent", color: "bg-opponent" },
+  you: {
+    label: "Your Roster",
+    color: "bg-you",
+    text: "text-you",
+    edge: "border-t-you",
+    tile: "border-you/35 bg-you/10",
+  },
+  opponent: {
+    label: "Opponent",
+    color: "bg-opponent",
+    text: "text-opponent",
+    edge: "border-t-opponent",
+    tile: "border-opponent/35 bg-opponent/10",
+  },
 } as const;
 
 export type Side = keyof typeof SIDES;

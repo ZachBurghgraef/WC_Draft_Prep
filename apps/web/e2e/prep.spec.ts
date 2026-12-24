@@ -26,8 +26,12 @@ test("a coach assigns a speed to one of their Pokémon", async ({ page }) => {
 test("clicking a bar offers that speed, and asks about a Scarf where ranges overlap", async ({
   page,
 }) => {
-  await bar(page, "Amoonguss").hover();
-  await expect(page.getByText(/^Speed \d+$/)).toBeVisible();
+  // A hover before the page is interactive does nothing, so move onto the bar again until it does.
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await bar(page, "Amoonguss").hover();
+    await expect(page.getByText(/^Speed \d+$/)).toBeVisible({ timeout: 500 });
+  }).toPass();
 
   // Amoonguss's 252+ mark is at 174, inside the range a Choice Scarf gives it.
   const mark = await bar(page, "Amoonguss").locator(".bg-you").last().boundingBox();
@@ -57,12 +61,32 @@ test("the main view answers a matchup at a glance, and links to the facts", asyn
   await expect(speeds.first()).toContainText("Weavile125");
   await expect(page.getByRole("row", { name: /Ground/ }).first()).toBeVisible();
 
-  const defog = page.getByRole("row", { name: /Defog/ });
-  await expect(defog).toContainText("Corviknight");
-  await defog.getByRole("button", { name: "Defog" }).click();
-  await expect(page.locator("#move-defog")).toBeVisible();
+  const defog = page.getByRole("list", { name: "removal" }).getByRole("listitem");
+  const row = defog.filter({ has: page.getByRole("button", { name: "Defog" }) });
+  await expect(row).toContainText("Corviknight: Defog");
+  await row.getByRole("button", { name: "Defog" }).click();
+  await expect(page.locator("#support-removal-defog")).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.getByRole("link", { name: "Matchup facts" }).click();
   await expect(page.getByRole("heading", { name: "Base stats" })).toBeVisible();
+});
+
+test("the type chart counts abilities and folds its counts away", async ({ page }) => {
+  const chart = page.getByRole("table", { name: "How Your Roster takes each type" });
+  await expect(chart.getByTitle("Rotom-Wash takes 0× from Ground with Levitate")).toHaveText("0");
+  await expect(chart.getByRole("row", { name: /Immune/ })).toBeVisible();
+  await chart.getByRole("button", { name: "Overall" }).click();
+  await expect(chart.getByRole("row", { name: /Immune/ })).toHaveCount(0);
+});
+
+test("each team's base stats sort on their own", async ({ page }) => {
+  const table = (side: string) => page.getByRole("table", { name: `${side} base stats` });
+  const first = (side: string) => table(side).getByRole("row").nth(1);
+  await expect(first("Your Roster")).toContainText("Weavile");
+  await table("Your Roster").getByRole("button", { name: "Atk" }).click();
+  await expect(first("Your Roster")).toContainText("Hoopa-Unbound");
+  await table("Your Roster").getByRole("button", { name: "Atk" }).click();
+  await expect(first("Your Roster")).toContainText("Rotom-Wash");
+  await expect(first("Opponent")).toContainText("Iron Valiant");
 });

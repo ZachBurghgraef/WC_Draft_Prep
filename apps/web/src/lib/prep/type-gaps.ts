@@ -1,16 +1,48 @@
-import { damageMultiplier, type TypeChart } from "@/lib/coverage";
+import { damageMultiplier } from "@/lib/coverage";
+import { typeChart } from "@/lib/dex";
+import type { FormatSpecies, GameFormat } from "@/lib/format";
 
-export type Defender = { name: string; types: readonly string[] };
+/** The attacking types in the order the games list them. */
+const TYPE_ORDER = [
+  "Normal",
+  "Fire",
+  "Water",
+  "Electric",
+  "Grass",
+  "Ice",
+  "Fighting",
+  "Poison",
+  "Ground",
+  "Flying",
+  "Psychic",
+  "Bug",
+  "Rock",
+  "Ghost",
+  "Dragon",
+  "Dark",
+  "Steel",
+  "Fairy",
+];
 
-/** How a Roster takes one attacking type, by type alone: abilities and items aren't counted. */
+export type TypeCell = {
+  multiplier: number;
+  /** The ability that brings the multiplier down, if one does. */
+  ability: string | null;
+};
+
+/**
+ * How a Roster takes one attacking type. Each Pokémon counts with the ability it could have that
+ * takes the type best, as Draft Lab does. Items aren't counted.
+ */
 export type TypeRow = {
   type: string;
-  /** Damage multiplier for each Pokémon, in Roster order. */
-  multipliers: number[];
+  /** One for each Pokémon, in Roster order. */
+  cells: TypeCell[];
   weak: number;
-  /** Resists or is immune. */
+  /** Takes less than normal damage, but some. */
   resist: number;
-  /** Weak minus resist. */
+  immune: number;
+  /** Weak minus resist and immune. */
   gap: number;
 };
 
@@ -24,16 +56,31 @@ export type TypeGaps = {
 const SHOWN = 3;
 
 export function defensiveChart(
-  roster: readonly Defender[],
-  types: readonly string[],
-  chart: TypeChart,
+  format: GameFormat,
+  roster: readonly Pick<FormatSpecies, "types" | "abilities">[],
 ): TypeRow[] {
-  return types.map((type) => {
-    const multipliers = roster.map((p) => damageMultiplier(chart, type, p.types));
-    const weak = multipliers.filter((m) => m > 1).length;
-    const resist = multipliers.filter((m) => m < 1).length;
-    return { type, multipliers, weak, resist, gap: weak - resist };
-  });
+  const { types, chart } = typeChart(format);
+  const place = (type: string) => TYPE_ORDER.indexOf(type);
+  return types
+    .toSorted((a, b) => place(a) - place(b))
+    .map((type) => {
+      const cells = roster.map((p) => {
+        const byType = damageMultiplier(chart, type, p.types);
+        return p.abilities.reduce<TypeCell>(
+          (best, ability) => {
+            const multiplier = format.withAbility(ability, type, byType);
+            return multiplier < best.multiplier ? { multiplier, ability } : best;
+          },
+          { multiplier: byType, ability: null },
+        );
+      });
+      const count = (test: (m: number) => boolean) =>
+        cells.filter((c) => test(c.multiplier)).length;
+      const weak = count((m) => m > 1);
+      const resist = count((m) => m > 0 && m < 1);
+      const immune = count((m) => m === 0);
+      return { type, cells, weak, resist, immune, gap: weak - resist - immune };
+    });
 }
 
 /** The few types a Roster handles worst, picked in the three ways the design asks for. */
@@ -44,6 +91,6 @@ export function typeGaps(rows: readonly TypeRow[]): TypeGaps {
   const picked = new Set([...byGap.slice(0, SHOWN), ...byWeak.slice(0, SHOWN)]);
   return {
     worst: byGap.filter((row) => picked.has(row)),
-    unresisted: risky.filter((row) => row.resist === 0).map((row) => row.type),
+    unresisted: risky.filter((row) => row.resist + row.immune === 0).map((row) => row.type),
   };
 }

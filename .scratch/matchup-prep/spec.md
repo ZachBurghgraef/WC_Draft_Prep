@@ -57,6 +57,14 @@ earlier "style only". Its code, text and artwork are still not copied.
 **Decided, nothing carries over by default (Zach, 2026-12-22):** he would rather change some things about it.
 Each piece of information is put to him, and is added to this doc only after he says yes.
 
+**Decided (Zach, 2026-12-24):** three sections match Draft Lab's layout: the support moves on the main view, and the
+type charts and base stats on the matchup facts tab. The code and the explaining text are still our own, and the
+Pokémon pictures come from Showdown. The site keeps its own font and its yellow accent. The opponent is red across the
+site, as in Draft Lab.
+
+**Decided (Zach, 2026-12-24):** build for a desktop screen only for now. Phone layouts come later, and until then a wide
+section may scroll sideways on a phone. Decisions below that mention phones wait for that.
+
 **Decided, one change so far:** Draft Lab puts a lot of matchup information in one place. Some of that
 moves to the matchup facts tab. **Open:** what else he would change.
 
@@ -104,12 +112,21 @@ worst, such as three weak and none that resist.
 **Proposed:** the first two share one small table with the counts, because they often name the same types, and the
 third is a line under it. Only types that somebody is weak to count for the third.
 
-**Open:** should an ability that every one of a species has, such as Rotom-Wash's Levitate, count as an immunity? As
-built, the charts go by type alone and say so, so Rotom-Wash counts as weak to Ground.
+**Decided (Zach, 2026-12-24, by matching Draft Lab):** abilities count. Each Pokémon takes each type with whichever
+ability it could have that takes the type best, so Rotom-Wash is immune to Ground, and Heatran to Fire even though it
+might have Flame Body instead. Hovering a number names the ability. The main view's type gaps use the same numbers.
 
-**Proposed (built 2026-12-24):** the support move grid lists moves somebody can learn, and folds the rest of each group
-into a "Nobody learns" line. Doubles moves are a group of their own. Learning goes by Scarlet and Violet only, not
-moves from older games. The move list is ours, in `apps/web/src/lib/prep/support-moves.ts`, not copied from Draft Lab.
+**Decided (Zach, 2026-12-24):** the support moves look like Draft Lab's: your Pokémon's pictures on the left, the job in
+the middle and the opponent's on the right, with a card for each hazard and status. A row can cover several moves or
+abilities, and hovering a Pokémon says which it has. Learning goes by Scarlet and Violet only.
+
+**Proposed (built 2026-12-24):** rows come from `apps/web/src/lib/prep/support-moves.ts`. Moves that Scarlet and Violet
+lack aren't named, such as Aromatherapy. Four rows (priority, boosting, weakening and speed-lowering attacks) are worked
+out from Showdown's data, so they can list more moves than Draft Lab does, such as Chilling Water. Moves that only heal
+their user, such as Recover, are no longer listed, because Draft Lab doesn't list them.
+
+**Open:** does Zach want Draft Lab's search box ("who has it") and its switch between small cards and one long table?
+Neither is built.
 
 **Decided (Zach, 2026-12-23):** apart from base Speed in the list below, base stats are not on the main view, only on
 the matchup facts tab. This replaces his pick from the day before to have them in both places.
