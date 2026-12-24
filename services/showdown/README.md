@@ -7,6 +7,9 @@ recording plugin arrive in M3.
 What's here today:
 
 - `package.json` pins `pokemon-showdown` exactly. Upgrading Showdown is a version bump here.
+  It also forces `websocket-driver` 0.8.3: the version Showdown's connection library asks for has
+  known bugs that let someone crash the server. Drop the override once a Showdown upgrade brings
+  0.8.3 or later by itself.
 - `config/config.js`: our settings, merged over Showdown's defaults (port, trusted proxy,
   no backdoor, no REPL).
 - `chat-plugins/wcd-roster-login.js`: the roster login filter (ADR 0007, ADR 0010). A login is

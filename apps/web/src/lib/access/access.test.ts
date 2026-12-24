@@ -44,7 +44,19 @@ describe("site access (M1)", () => {
 
   it("only redirects back to paths on this site", () => {
     expect(safeNext("/planner")).toBe("/planner");
-    for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", null, ""]) {
+    expect(safeNext("/prep?week=3#speed")).toBe("/prep?week=3#speed");
+    for (const bad of [
+      "https://evil.example",
+      "//evil.example",
+      "/\\evil.example",
+      "/\t/evil.example",
+      "/\n/evil.example",
+      "/\t\\evil.example",
+      "/.//evil.example",
+      "//",
+      null,
+      "",
+    ]) {
       expect(safeNext(bad)).toBe("/");
     }
   });
