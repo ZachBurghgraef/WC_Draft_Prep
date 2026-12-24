@@ -102,7 +102,7 @@ test("a coach deletes their account, and an admin removes a coach", async ({ pag
   await brock.getByRole("button", { name: "Delete my account" }).click();
   await brock.getByRole("button", { name: "Yes, delete my account" }).click();
   await expect(brock).toHaveURL(E2E.siteUrl + "/");
-  await expect(brock.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(brock.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
 
   const erika = await join("Slot 4", "Erika");
   await expect(page.getByRole("cell", { name: "Brock", exact: true })).toHaveCount(0);
