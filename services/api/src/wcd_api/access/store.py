@@ -14,11 +14,13 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import re
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from threading import Lock
 from typing import Any
 
 from sqlalchemy import (
@@ -47,6 +49,8 @@ DEAD_INVITE_KEPT = timedelta(days=30)  # so an old link can still say why it sto
 SESSION_LIFETIME = timedelta(days=30)
 LINK_CODE_LIFETIME = timedelta(minutes=30)
 LINK_CODE_LENGTH = 6
+BATTLE_TICKET_LIFETIME = timedelta(minutes=1)  # only has to survive one redirect
+BATTLE_PASS_LIFETIME = timedelta(hours=12)
 LINK_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I to misread
 
 
@@ -137,6 +141,18 @@ sessions = Table(
     Column("expires_at", UtcDateTime, nullable=False),
 )
 
+# How a Coach's browser gets through to the Battle Server (ADR 0011). The site hands it a ticket;
+# presenting the ticket lets in the network it came from. Passes are not a table: they say where a
+# Coach is, so they live only in memory (see BattlePasses).
+battle_tickets = Table(
+    "battle_ticket",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("session_id", ForeignKey("session.id"), nullable=False),
+    Column("token_hash", String(64), nullable=False, unique=True),
+    Column("expires_at", UtcDateTime, nullable=False),
+)
+
 
 def _new_id(key: Any) -> int:
     """The id of a just-inserted row."""
@@ -151,6 +167,55 @@ def _hash(token: str) -> str:
 def showdown_id(name: str) -> str:
     """Showdown's `toID`: lowercase, letters and digits only."""
     return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+def client_network(address: str, *, allow_private: bool = False) -> str | None:
+    """The network a battle pass covers: one IPv4 address, or an IPv6 /64 (one household; devices
+    change address within it). None for anything that isn't a public address: seeing one means a
+    proxy or Docker is hiding the real client, and a pass for it would let everyone in."""
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return None
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    if not (ip.is_global or allow_private):
+        return None
+    prefix = 32 if ip.version == 4 else 64
+    return str(ipaddress.ip_network((ip, prefix), strict=False))
+
+
+class BattlePasses:
+    """Which networks may reach the Battle Server, and through which sign-in session.
+
+    A Coach's address is personal, so it's never written down: only a keyed hash is kept, only in
+    this process's memory, and the key is made at startup. A restart ends every pass."""
+
+    def __init__(self) -> None:
+        self._key = secrets.token_bytes(32)
+        self._lock = Lock()
+        self._expiry: dict[tuple[bytes, int], datetime] = {}
+
+    def _digest(self, network: str) -> bytes:
+        return hashlib.blake2b(network.encode(), key=self._key).digest()
+
+    def add(self, network: str, session_id: int, expires_at: datetime) -> None:
+        with self._lock:
+            self._expiry[self._digest(network), session_id] = expires_at
+
+    def sessions_for(self, network: str, now: datetime) -> list[int]:
+        """Sessions with a live pass for this network."""
+        digest = self._digest(network)
+        with self._lock:
+            return [s for (d, s), end in self._expiry.items() if d == digest and end > now]
+
+    def forget_expired(self, now: datetime) -> None:
+        with self._lock:
+            self._expiry = {k: end for k, end in self._expiry.items() if end > now}
+
+    def end(self, session_id: int) -> None:
+        with self._lock:
+            self._expiry = {k: end for k, end in self._expiry.items() if k[1] != session_id}
 
 
 class AccessError(Exception):
@@ -237,6 +302,7 @@ class AccessStore:
         self._engine = engine
         self._id_key = id_key.encode()
         self._now = clock
+        self._passes = BattlePasses()
         metadata.create_all(engine)
 
     # --- Admin setup -------------------------------------------------------------------------
@@ -450,7 +516,76 @@ class AccessStore:
 
     def sign_out(self, token: str) -> None:
         with self._engine.begin() as db:
-            db.execute(sessions.delete().where(sessions.c.token_hash == _hash(token)))
+            self._end_sessions(db, sessions.c.token_hash == _hash(token))
+
+    def _end_sessions(self, db: Connection, which: ColumnElement[bool]) -> None:
+        """Delete sessions with their battle tickets and pass. Always delete sessions through here:
+        the database may reuse a deleted session's id, and the new one would inherit its pass."""
+        ids = db.execute(select(sessions.c.id).where(which)).scalars().all()
+        db.execute(battle_tickets.delete().where(battle_tickets.c.session_id.in_(ids)))
+        db.execute(sessions.delete().where(sessions.c.id.in_(ids)))
+        for session_id in ids:
+            self._passes.end(session_id)
+
+    # --- Reaching the Battle Server (ADR 0011) -------------------------------------------------
+
+    def create_battle_ticket(self, session_token: str) -> str:
+        """A one-time ticket the Coach's browser swaps for a battle pass."""
+        ticket = secrets.token_urlsafe(32)
+        now = self._now()
+        with self._engine.begin() as db:
+            session_id = db.execute(
+                select(sessions.c.id)
+                .where(sessions.c.token_hash == _hash(session_token))
+                .where(sessions.c.expires_at > now)
+            ).scalar_one_or_none()
+            if session_id is None:
+                raise AccessError("signed-out", "Sign in first.")
+            db.execute(
+                insert(battle_tickets).values(
+                    session_id=session_id,
+                    token_hash=_hash(ticket),
+                    expires_at=now + BATTLE_TICKET_LIFETIME,
+                )
+            )
+        return ticket
+
+    def use_battle_ticket(self, ticket: str, network: str | None) -> None:
+        """Spend a ticket and let its Coach's network reach the Battle Server for a while."""
+        now = self._now()
+        with self._engine.begin() as db:
+            row = db.execute(
+                select(battle_tickets.c.id, battle_tickets.c.session_id)
+                .where(battle_tickets.c.token_hash == _hash(ticket))
+                .where(battle_tickets.c.expires_at > now)
+            ).first()
+            # One-time: only the request that deletes the ticket may use it.
+            if (
+                row is None
+                or db.execute(battle_tickets.delete().where(battle_tickets.c.id == row.id)).rowcount
+                != 1
+            ):
+                raise AccessError("bad-battle-ticket", "This ticket was used or has expired.")
+        if network is None:
+            raise AccessError("hidden-address", "The server can't see this browser's address.")
+        self._passes.add(network, row.session_id, now + BATTLE_PASS_LIFETIME)
+
+    def may_reach_battle_server(self, network: str | None) -> bool:
+        """Whether a signed-in Coach who still holds a Coach Slot has a pass for this network."""
+        if network is None:
+            return False
+        now = self._now()
+        session_ids = self._passes.sessions_for(network, now)
+        if not session_ids:
+            return False
+        with self._engine.connect() as db:
+            row = db.execute(
+                select(sessions.c.id)
+                .join(slots, slots.c.coach_id == sessions.c.coach_id)
+                .where(sessions.c.id.in_(session_ids))
+                .where(sessions.c.expires_at > now)
+            ).first()
+        return row is not None
 
     # --- Forgetting people (ADR 0013) ----------------------------------------------------------
 
@@ -482,8 +617,10 @@ class AccessStore:
     def purge_expired(self) -> None:
         """Delete what no longer does anything. The API runs this at startup and on a timer."""
         now = self._now()
+        self._passes.forget_expired(now)
         with self._engine.begin() as db:
-            db.execute(sessions.delete().where(sessions.c.expires_at <= now))
+            db.execute(battle_tickets.delete().where(battle_tickets.c.expires_at <= now))
+            self._end_sessions(db, sessions.c.expires_at <= now)
             db.execute(link_requests.delete().where(link_requests.c.expires_at <= now))
             db.execute(invites.delete().where(invites.c.expires_at <= now - DEAD_INVITE_KEPT))
 
@@ -514,9 +651,8 @@ class AccessStore:
     def _open_slots(db: Connection, which: ColumnElement[bool]) -> None:
         db.execute(update(slots).where(which).values(coach_id=None, claimed_at=None))
 
-    @staticmethod
-    def _forget(db: Connection, coach_id: int) -> None:
-        db.execute(sessions.delete().where(sessions.c.coach_id == coach_id))
+    def _forget(self, db: Connection, coach_id: int) -> None:
+        self._end_sessions(db, sessions.c.coach_id == coach_id)
         db.execute(link_requests.delete().where(link_requests.c.coach_id == coach_id))
         db.execute(coaches.delete().where(coaches.c.id == coach_id))
 

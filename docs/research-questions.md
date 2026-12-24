@@ -134,28 +134,22 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
 - **Status:** open
 
-### Does cancelling Discord's token make it ask for permission every time
-
-- **Question:** The API cancels Discord's access token right after sign-in (ADR 0013). Does Discord then show its permission page at every sign-in, instead of only the first? The local stand-in can't tell. If it does, is one extra click every 30 days worth it? Check with the real Discord app.
-- **Source:** `services/api/src/wcd_api/access/discord.py` (2026-12-23)
-- **Status:** open
-
 ### How long to keep saved Battles
 
 - **Question:** When M3 starts saving each **Battle**'s **Full Log**, how long are they kept, and what happens to a **Coach**'s name in them once the Coach has left (ADR 0013)?
 - **Source:** privacy check (2026-12-23)
 - **Status:** open
 
+### How often a battle pass gets in a Coach's way
+
+- **Question:** A pass covers one network for 12 hours (ADR 0011). How often do **Coaches** lose access because their address changes (phones, VPNs, iCloud Private Relay), and is 12 hours right? If it's a nuisance, hosting our own client would let a cookie replace it.
+- **Source:** ADR 0011 (2026-12-23)
+- **Status:** open
+
 ### Arm image size and build time on the VM
 
 - **Question:** How long does `docker compose up --build` take on the 2-core Arm VM, and is the disk enough? The API image's first stage installs the whole web app to run `export-dex`. If builds are slow, build the images in GitHub Actions (free Arm runners) and pull them from GHCR instead of building on the VM.
 - **Source:** Docker and Caddy setup (2026-12-21)
-- **Status:** open
-
-### Guests on the Battle Server
-
-- **Question:** Guests (connected but not logged in) can't chat, challenge or enter battle rooms, but they can still open the server and see the lobby's user list. Is that enough for ADR 0007, or should the server drop any connection that doesn't log in with a roster name within a minute?
-- **Source:** `services/showdown/chat-plugins/wcd-roster-login.js` (2026-12-21)
 - **Status:** open
 
 ### SQLite or Postgres for league data
@@ -189,6 +183,24 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Status:** open
 
 ## Closed
+
+### Does cancelling Discord's token make it ask for permission every time
+
+- **Question:** The API cancels Discord's access token right after sign-in (ADR 0013). Does Discord then show its permission page at every sign-in, and is that worth it?
+- **Answer (Zach, 2026-12-24):** Yes, and it's worth it: keep cancelling. After signing out of the live site, Zach was asked for permission again although the site sends `prompt=none`, which skips the page for someone who has already agreed. Cancelling the token is the likely cause; signing in without cancelling wasn't tried. It costs a **Coach** one click per sign-in, about every 30 days.
+- **Status:** closed
+
+### Does Caddy see real visitor addresses on the VM
+
+- **Question:** "Open the battle server" lets in the network Caddy says the **Coach** came from (ADR 0011), which had only been checked with local containers. Does Docker hide real addresses on the VM?
+- **Answer (2026-12-24, on the VM):** No, it sees them. Zach opened the **Battle Server** from a computer and linked a Showdown name there, while a phone, asked to be on mobile data, got no reply. Not yet tried with two **Coaches** on different networks.
+- **Status:** closed
+
+### Guests on the Battle Server
+
+- **Question:** Guests could still open the server and see the lobby's user list. Is that enough for ADR 0007, or should the server drop any connection that doesn't log in?
+- **Answer (Zach, 2026-12-23):** No guests: someone is logged in as a **Coach** or not on the server. Until they log in they see nothing, and they're disconnected after 2 minutes. See ADR 0012.
+- **Status:** closed
 
 ### Real player IPs behind Caddy
 

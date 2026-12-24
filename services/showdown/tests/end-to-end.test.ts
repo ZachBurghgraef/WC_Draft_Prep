@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { createSign, generateKeyPairSync } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildOverlay, startOverlay, type OverlayServer } from "./overlay";
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -21,7 +21,8 @@ function freePort(): Promise<number> {
   });
 }
 
-/** A stand-in for the API: "misty" and "erika" are linked; "ash" has a link request with code ABC234. */
+/** A stand-in for the API: Misty, Erika and Surge are linked; "ash" has a link request with code ABC234. */
+const LINKED = ["misty", "erika", "surge"];
 function fakeApi(): Promise<{ server: Server; url: string; calls: string[] }> {
   const calls: string[] = [];
   const server = createServer((req, res) => {
@@ -35,7 +36,7 @@ function fakeApi(): Promise<{ server: Server; url: string; calls: string[] }> {
       req.on("data", (d: Buffer) => (raw += d.toString()));
       req.on("end", () => {
         const { name, code } = JSON.parse(raw) as { name: string; code: string };
-        const ok = name === "ash" && code === "ABC234";
+        const ok = name === "ash" && code.toUpperCase() === "ABC234";
         res.writeHead(ok ? 200 : 422, { "content-type": "application/json" });
         res.end(JSON.stringify(ok ? { linked: true, coach: "Ash K" } : {}));
       });
@@ -43,7 +44,7 @@ function fakeApi(): Promise<{ server: Server; url: string; calls: string[] }> {
     }
     const name = decodeURIComponent((req.url ?? "").split("/").pop() ?? "");
     res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ admitted: ["misty", "erika"].includes(name), pending: name === "ash" }));
+    res.end(JSON.stringify({ admitted: LINKED.includes(name), pending: name === "ash" }));
   });
   return new Promise((resolve) =>
     server.listen(0, "127.0.0.1", () => {
@@ -57,11 +58,13 @@ class Client {
   messages: string[] = [];
   private ws: WebSocket;
   private waiters: (() => void)[] = [];
+  closed = false;
   constructor(port: number, forwardedFor = "203.0.113.1") {
     // The header is how Caddy passes on a player's address. Node's WebSocket takes headers as an
     // extra option that the browser type doesn't know.
     const options = { headers: { "X-Forwarded-For": forwardedFor } } as unknown as string[];
     this.ws = new WebSocket(`ws://127.0.0.1:${port}/showdown/websocket`, options);
+    this.ws.addEventListener("close", () => (this.closed = true));
     this.ws.addEventListener("message", (e) => {
       this.messages.push(String(e.data));
       for (const w of this.waiters.splice(0)) w();
@@ -87,6 +90,9 @@ class Client {
     const data = `${challenge},${userid},${usertype},${Math.floor(Date.now() / 1000)},localhost`;
     const sig = createSign("RSA-SHA1").update(data).sign(privateKey, "hex");
     this.ws.send(`|/trn ${name},0,${data};${sig}`);
+  }
+  saw(pattern: RegExp) {
+    return this.messages.some((m) => pattern.test(m));
   }
   send(msg: string) {
     this.ws.send(msg);
@@ -121,7 +127,7 @@ describe("overlay end to end (M3)", () => {
         `exports.loginserver = 'http://127.0.0.1:${(mainSite.address() as AddressInfo).port}/';`,
         `exports.subprocesses = 0;`,
       ].join("\n"),
-      { WCD_API_URL: api.url, WCD_BATTLE_SERVER_KEY: KEY },
+      { WCD_API_URL: api.url, WCD_BATTLE_SERVER_KEY: KEY, WCD_LOGIN_SECONDS: "6" },
     );
   }, 90_000);
 
@@ -159,11 +165,14 @@ describe("overlay end to end (M3)", () => {
   it("links a name when its logged-in owner types the code from the site", async () => {
     const c = new Client(server.port);
     await c.login("Ash", "2");
-    await c.waitFor(/\|popup\|To finish linking/);
+    await c.waitFor(/^>leaguelink\n\|init\|chat[^]*To finish linking/);
+    expect(c.saw(/Lobby/)).toBe(false); // sees nothing else until it's linked
+    c.send("leaguelink|hello?"); // goes nowhere
     c.send("|/leaguelink WRONG1");
     await c.waitFor(/\|popup\|That code didn't work/);
-    c.send("|/leaguelink ABC234");
+    c.send("leaguelink|abc234"); // just the code, typed in that tab
     await c.waitFor(/\|popup\|Linked to Ash K's league account/);
+    await c.waitFor(/\|title\|Lobby/);
     c.close();
   }, 30_000);
 
@@ -173,6 +182,78 @@ describe("overlay end to end (M3)", () => {
     await c.waitFor(/\|popup\|This is the WC Draft League's private battle server/);
     c.close();
   });
+
+  it("shows a guest nothing, then runs what they asked for once they log in", async () => {
+    const coach = new Client(server.port);
+    await coach.login("Misty", "2");
+    await coach.waitFor(/\|init\|chat/);
+
+    const c = new Client(server.port);
+    await c.waitFor(/\|challstr\|/);
+    c.send("|/autojoin lobby");
+    c.send("|/join lobby");
+    c.send("|/cmd rooms");
+    c.send("|/cmd userdetails misty");
+    c.send("|/pm misty, hello");
+    coach.send("lobby|for coaches only");
+    await coach.waitFor(/for coaches only/);
+    await new Promise((r) => setTimeout(r, 700));
+    expect(c.saw(/\|init\||queryresponse|for coaches only|misty/i)).toBe(false);
+    expect(coach.saw(/hello/)).toBe(false);
+
+    await c.login("Misty", "2");
+    await c.waitFor(/\|init\|chat/);
+    await c.waitFor(/queryresponse\|rooms/);
+    await c.waitFor(/queryresponse\|userdetails/);
+    coach.close();
+    c.close();
+  });
+
+  it("shows nothing to a refused name", async () => {
+    const c = new Client(server.port);
+    await c.login("Brock", "2");
+    c.send("|/autojoin lobby");
+    await c.waitFor(/\|popup\|"Brock" isn't linked/);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(c.saw(/\|init\|/)).toBe(false);
+    c.close();
+  });
+
+  it("takes a coach who logs out out of every room, then disconnects them", async () => {
+    const c = new Client(server.port);
+    await c.login("Misty", "2");
+    await c.waitFor(/\|init\|chat/);
+    c.send("|/logout");
+    await c.waitFor(/\|deinit/);
+    await c.waitFor(/\|popup\|Disconnected: /, 15_000);
+    await vi.waitFor(() => expect(c.closed).toBe(true));
+  }, 20_000);
+
+  it("lets two coaches battle, and puts one who reconnects back in the battle", async () => {
+    const misty = new Client(server.port);
+    const surge = new Client(server.port);
+    await misty.login("Misty", "2");
+    await surge.login("Surge", "2");
+    await misty.waitFor(/\|init\|chat/);
+    await surge.waitFor(/\|init\|chat/);
+    misty.send("|/challenge surge, gen9randombattle");
+    await surge.waitFor(/challenge/i);
+    surge.send("|/accept misty");
+    const init = await misty.waitFor(/^>battle-.*\n\|init\|battle/);
+    await surge.waitFor(/^>battle-.*\n\|init\|battle/);
+
+    surge.close();
+    const again = new Client(server.port);
+    await again.login("Surge", "2");
+    expect((await again.waitFor(/^>battle-.*\n\|init\|battle/)).split("\n")[0]).toBe(
+      init.split("\n")[0],
+    );
+    // Finish it, or Misty is put back in it at her next login too.
+    again.send(`${init.slice(1, init.indexOf("\n"))}|/forfeit`);
+    await misty.waitFor(/\|win\|Misty/);
+    misty.close();
+    again.close();
+  }, 30_000);
 
   // ADR 0013.
   it("never learns players' addresses, and sends nothing to the main Showdown site", async () => {
@@ -193,11 +274,12 @@ describe("overlay end to end (M3)", () => {
     expect(addresses[1]).toMatch(/^10\./);
     expect(addresses[0]).not.toBe(addresses[1]); // or one ban would hit everyone
 
-    misty.send("|/utm null");
-    misty.send("|/challenge erika, gen9randombattle");
-    await erika.waitFor(/\|\/challenge gen9randombattle/);
+    // Erika challenges: Misty just did in the test above, and Showdown makes her wait 10 seconds.
     erika.send("|/utm null");
-    erika.send("|/accept misty");
+    erika.send("|/challenge misty, gen9randombattle");
+    await misty.waitFor(/\|\/challenge gen9randombattle/);
+    misty.send("|/utm null");
+    misty.send("|/accept erika");
     const init = await misty.waitFor(/^>battle-gen9randombattle-\d+\n\|init\|battle/);
     const room = init.slice(1, init.indexOf("\n"));
     misty.send(`${room}|/savereplay`);

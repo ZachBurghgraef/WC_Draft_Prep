@@ -1,12 +1,13 @@
 # Test-only additions to compose.yaml: the local Discord stand-in, so tests can sign a Coach in
 # through the real sign-in path. NEVER use this file on the VM: with it, anyone can sign in as
-# anyone. Used by deploy/restart-test.sh.
+# anyone. Used by deploy/smoke-test.sh and deploy/restart-test.sh.
 services:
   api:
     environment:
       DISCORD_CLIENT_ID: test-client
       DISCORD_CLIENT_SECRET: test-secret
       DISCORD_API_URL: http://fake-discord:8099/api
+      WCD_ALLOW_PRIVATE_CLIENTS: "1" # every local address is private
 
   fake-discord:
     build:

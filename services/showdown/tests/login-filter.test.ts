@@ -10,10 +10,13 @@ const plugin = require("../chat-plugins/wcd-roster-login.js") as {
     confirmLink?: (userid: string, code: string) => Promise<string | null>;
     defer?: (fn: () => void) => void;
     log?: (msg: string) => void;
+    onAdmit?: (user: FakeUser) => void;
+    onHold?: (user: FakeUser) => void;
   }) => {
-    admitted: Set<string>;
+    isAdmitted: (user: FakeUser) => boolean;
+    isPending: (user: FakeUser) => boolean;
     loginfilter: (user: FakeUser, oldUser: null, usertype: string) => Promise<void> | undefined;
-    handlers: { onBeforeRoomJoin: (room: { battle: object | null }, user: FakeUser) => void };
+    handlers: { onDisconnect: (user: FakeUser) => void };
     commands: { leaguelink: (target: string, room: null, user: FakeUser) => Promise<void> };
   };
   apiClient: (opts: { apiUrl: string; key?: string; fetchImpl: typeof fetch }) => {
@@ -21,11 +24,14 @@ const plugin = require("../chat-plugins/wcd-roster-login.js") as {
     confirmLink: (userid: string, code: string) => Promise<string | null>;
   };
   messages: Record<string, unknown>;
+  LOGIN_MS: number;
+  LINK_MS: number;
+  createHold: (opts: object) => { install: () => void; sweep: () => void };
 };
 
 class FakeUser {
   popups: string[] = [];
-  left: object[] = [];
+  sent: string[] = [];
   named = true;
   registered = true;
   constructor(
@@ -35,12 +41,13 @@ class FakeUser {
   popup(msg: string) {
     this.popups.push(msg);
   }
+  send(msg: string) {
+    this.sent.push(msg);
+  }
   resetName() {
+    this.named = false;
     this.id = "guest1";
     this.name = "Guest 1";
-  }
-  leaveRoom(room: object) {
-    this.left.push(room);
   }
 }
 
@@ -56,8 +63,10 @@ function gate(roster: string[] | Error, codes: Record<string, string> = {}) {
   const confirmLink = vi.fn((userid: string, code: string) =>
     Promise.resolve(codes[userid] === code ? "Misty" : null),
   );
-  const g = plugin.createRosterGate({ checkAdmission, confirmLink, defer: (fn) => fn(), log: () => {} });
-  return { ...g, checkAdmission, confirmLink };
+  const onAdmit = vi.fn();
+  const onHold = vi.fn();
+  const g = plugin.createRosterGate({ checkAdmission, confirmLink, defer: (fn) => fn(), log: () => {}, onAdmit, onHold });
+  return { ...g, checkAdmission, confirmLink, onAdmit, onHold };
 }
 
 describe("login filter plugin (M3)", () => {
@@ -67,7 +76,8 @@ describe("login filter plugin (M3)", () => {
     await g.loginfilter(user, null, REGISTERED);
     expect(user.id).toBe("misty");
     expect(user.popups).toEqual([]);
-    expect(g.admitted.has("misty")).toBe(true);
+    expect(g.isAdmitted(user)).toBe(true);
+    expect(g.onAdmit).toHaveBeenCalledWith(user);
   });
 
   it("turns away a username that isn't on the roster", async () => {
@@ -114,31 +124,86 @@ describe("login filter plugin (M3)", () => {
     expect(user.popups).toEqual([]);
   });
 
-  it("keeps guests and refused users out of battle rooms, not other rooms", async () => {
+  it("stops trusting a user who changes name, logs out or disconnects", async () => {
     const g = gate(["misty"]);
-    const battle = { battle: {} };
-    const lobby = { battle: null };
-    const guest = new FakeUser("guest7");
-    g.handlers.onBeforeRoomJoin(battle, guest);
-    g.handlers.onBeforeRoomJoin(lobby, guest);
-    expect(guest.left).toEqual([battle]);
+    const user = new FakeUser("misty");
+    await g.loginfilter(user, null, REGISTERED);
+    user.id = "brock";
+    expect(g.isAdmitted(user)).toBe(false);
+    user.id = "misty";
+    expect(g.isAdmitted(user)).toBe(true);
+    g.handlers.onDisconnect(user);
+    expect(g.isAdmitted(user)).toBe(false);
+  });
 
-    const misty = new FakeUser("misty");
-    await g.loginfilter(misty, null, REGISTERED);
-    g.handlers.onBeforeRoomJoin(battle, misty);
-    expect(misty.left).toEqual([]);
+  it("keeps a coach who is already in when a second tab logs in during an API hiccup", async () => {
+    const g = gate(["misty"]);
+    const user = new FakeUser("misty");
+    await g.loginfilter(user, null, REGISTERED);
+    g.checkAdmission.mockRejectedValueOnce(new Error("timeout"));
+    await g.loginfilter(user, null, REGISTERED);
+    expect(g.isAdmitted(user)).toBe(true);
+    expect(user.popups).toEqual([]);
+  });
+});
+
+describe("disconnecting whoever doesn't log in (ADR 0012)", () => {
+  function sweeper() {
+    let time = 0;
+    const user = { admitted: false, pending: false };
+    const connection = { user, popup: vi.fn(), destroy: vi.fn() };
+    class User {}
+    const { sweep } = plugin.createHold({
+      Users: { User, connections: new Map([["1", connection]]) },
+      Rooms: {},
+      Chat: {},
+      isAdmitted: (u: typeof user) => u.admitted,
+      isPending: (u: typeof user) => u.pending,
+      now: () => time,
+    });
+    sweep();
+    const after = (ms: number) => {
+      time += ms;
+      sweep();
+      return connection.destroy.mock.calls.length > 0;
+    };
+    return { user, connection, after };
+  }
+
+  it("gives a guest a short time, then says why and disconnects", () => {
+    const { connection, after } = sweeper();
+    expect(after(plugin.LOGIN_MS - 1)).toBe(false);
+    expect(after(1)).toBe(true);
+    expect(connection.popup).toHaveBeenCalledWith(plugin.messages.timedOut);
+  });
+
+  it("gives a name waiting for its link code longer", () => {
+    const { user, after } = sweeper();
+    user.pending = true;
+    expect(after(plugin.LINK_MS - 1)).toBe(false);
+    expect(after(1)).toBe(true);
+  });
+
+  it("leaves admitted coaches alone, and starts the clock when they log out", () => {
+    const { user, after } = sweeper();
+    user.admitted = true;
+    expect(after(plugin.LINK_MS * 10)).toBe(false);
+    user.admitted = false;
+    expect(after(0)).toBe(false);
+    expect(after(plugin.LOGIN_MS)).toBe(true);
   });
 });
 
 describe("linking a Showdown name with a code (ADR 0010)", () => {
-  it("lets a name with a link request stay logged in, outside battles, and asks for the code", async () => {
+  it("lets a name with a link request stay logged in, held, and asks for the code", async () => {
     const g = gate([], { misty: "ABC234" });
     const user = new FakeUser("misty");
     await g.loginfilter(user, null, REGISTERED);
     expect(user.id).toBe("misty");
-    expect(user.popups[0]).toContain("/leaguelink");
-    g.handlers.onBeforeRoomJoin({ battle: {} }, user);
-    expect(user.left).toHaveLength(1);
+    expect(user.sent[0]).toMatch(/\|init\|chat\n.*\n\|raw\|To finish linking/);
+    expect(g.isPending(user)).toBe(true);
+    expect(g.isAdmitted(user)).toBe(false);
+    expect(g.onAdmit).not.toHaveBeenCalled();
   });
 
   it("admits the name once its owner types the right code", async () => {
@@ -146,9 +211,10 @@ describe("linking a Showdown name with a code (ADR 0010)", () => {
     const user = new FakeUser("misty");
     await g.loginfilter(user, null, REGISTERED);
     await g.commands.leaguelink(" ABC234 ", null, user);
+    expect(user.sent.at(-1)).toBe(">leaguelink\n|deinit");
     expect(g.confirmLink).toHaveBeenCalledWith("misty", "ABC234");
     expect(user.popups.at(-1)).toContain("Linked to Misty");
-    expect(g.admitted.has("misty")).toBe(true);
+    expect(g.isAdmitted(user)).toBe(true);
   });
 
   it("refuses a wrong code, and a guest or unregistered user", async () => {
@@ -160,7 +226,7 @@ describe("linking a Showdown name with a code (ADR 0010)", () => {
     guest.named = false;
     await g.commands.leaguelink("ABC234", null, guest);
     expect(guest.popups.at(-1)).toContain("Log in");
-    expect(g.admitted.size).toBe(0);
+    expect(g.onAdmit).not.toHaveBeenCalled();
   });
 });
 

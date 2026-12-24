@@ -23,5 +23,6 @@ Rules for later work:
 ## Consequences
 
 - If `WCD_ID_KEY` is lost or changed, nobody's account is recognized and every Coach needs a new invite. Keep a copy, away from the database's backups: together they would allow checking whether a known Discord ID is in the league.
+- Discord asks for permission at every sign-in, because the token was cancelled after the last one. Zach chose to keep it that way (2026-12-24).
 - Someone removed while on the Battle Server stays connected until they disconnect; they can't log in again.
 - Showdown (its client and login), Discord and Vercel still see their own visitors' addresses.
