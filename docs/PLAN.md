@@ -16,6 +16,7 @@ This is the overview. The detail lives in the files the repo's Matt Pocock skill
 | `.scratch/battle-analytics/spec.md` | Per-coach battle metrics, starting with good switches. Draft. |
 | `.scratch/player-skill/spec.md` | Scoring a **Battle's** state and a coach's skill from how they play. Draft with open questions. |
 | `docs/research-questions.md` | Project-wide log of open experiments and research questions. |
+| `.scratch/site-structure/spec.md` | The site's sections, landing page, pools and matchup entry. Draft with open questions. |
 | `docs/pr-review.md` | How pull requests are reviewed out loud, and the evidence each one must state. |
 | `docs/agents/` | Config for the skills (local-markdown issues, default triage labels, one domain). |
 
@@ -40,7 +41,7 @@ and the site makes that advantage easy to use. One website runs the league end t
   hosts' environment settings in production. Because our code is already public, Showdown's
   AGPL client is less of a constraint: if we ever change it, publishing our changes is no
   extra effort.
-- **Invite-only.** The landing page can be public, but every feature (planner, prep, replays,
+- **Invite-only.** The landing page shows only sign-in. Every feature (planner, prep, replays,
   battles, graph) sits behind Discord sign-in, and an account can only be created with an
   invite link from a league admin (ADR 0007).
 - **Priority.** Draft prep, the live draft, scheduling and league battles must work end to end
@@ -194,6 +195,11 @@ the core spec, ADR 0008 and the question tickets.
 - **Format:** Gen 9 6v6 singles on Showdown's `[Gen 9] Draft` ruleset with Tera preview, best of
   one, no ties, closed team sheets (opponents see your Roster, not your Sets). The code supports
   several formats; only this one ships.
+- **Sets after a match:** once a match ends, both players' full sets are open to the whole league,
+  including anything never revealed in the battle.
+- **Pools:** a season can have several pools of coaches. Each drafts at its own time on its own
+  board; a coach is in one pool, and all pools share one point list and rules.
+  Coaches from different pools can play each other if the admin schedules it.
 - **Draft:** live snake draft on our site, 8 Pokémon, 90-point budget, Smogon's Gen 9 Draft
   rules. Point values come from the most recent Smogon Gen 9 draft pool. Two Tera Captains
   worth at most 25 points together. League bans on Last Respects, Shed Tail and Moody, plus
@@ -201,7 +207,8 @@ the core spec, ADR 0008 and the question tickets.
   makes a catch-up pick on their next turn. Async drafting comes later.
 - **Free agency:** up to five free-agent trades per coach in the first half of the season; no
   coach-to-coach trades.
-- **Schedule:** round robin unless an admin enters one, plus a catch-up week at the end.
+- **Schedule:** an admin enters the matchups (a round robin can be the starting point), and can
+  hide a rivalry week's matchups until that week, plus a catch-up week at the end.
 - **Matches:** coaches enter availability by a weekly deadline (set at season setup, default
   Sunday 11:59 PM Eastern) and the site matches a time, or they pick one. Agreed times are
   visible to the whole league. Coaches have ±5 hours around the agreed time. No overlap or a
@@ -239,6 +246,9 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     battle server (ADR 0010).
   - [x] The battle server gives strangers no reply (ADR 0011), and shows nothing to anyone who
     isn't logged in as a coach (ADR 0012).
+  - [x] Little kept about people (ADR 0013): scrambled Discord IDs, expired records deleted,
+    Coaches can delete their account and Admins can remove a Coach, and the battle server learns no
+    addresses and sends nothing to the main Showdown site.
   - [ ] Admin panel: create season, format, tier list import (Smogon Gen 9 draft pool) and
     editing, budget, roster size, pick timer, weekly deadline.
 - [ ] **M2 Draft planner and live draft.** Planner with point budget and type coverage
@@ -249,7 +259,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   roster-only login filter (done with M1 access, ADR 0010), recording plugin that saves the full log, input log and spectator
   view and reports the result. `/battle` page embedding the official client with an
   open-in-new-tab fallback. Deployed on the free VM.
-- [ ] **M4 Scheduling and results.** Round-robin schedule, availability entry and time matching,
+- [ ] **M4 Scheduling and results.** Admin-entered matchups with an optional
+  round-robin start, hidden rivalry weeks, availability entry and time matching,
   weekly deadline, match window, postponements, forfeits, no-show alerts, league-wide match
   times, catch-up week, automatic results from the battle server, standings, free-agent trades.
 - [ ] **M5 Prep sheet.** Pick an opponent, see their roster, threats,
@@ -269,6 +280,11 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   1v1s won, `.scratch/player-skill/spec.md`), using revealed information plus likely sets.
 - [ ] **M10 Knowledge graph explorer.** Browse entities, canned SPARQL ("what resists Fire and
   Ice?"), inferred species weaknesses, moves and learnsets; feeds beginner explainers.
+- [ ] **Learn** (not tied to a milestone; needs only sign-in).
+  - [x] 31 playable lessons at `/learn`: watch the mistake as a replay, rewind, make the better play.
+    Positions live in `apps/web/src/lib/learn/lessons/`; `@pkmn/sim` plays them out at build time and
+    Showdown's own battle scene animates the log in a sandboxed iframe.
+  - [ ] Draft terms, drafting lessons, and links from other pages to the lesson that fits.
 - [ ] **Later:** a defined synergy metric (design in `.scratch/recommender/spec.md`) and glossary pass, several recommendation styles,
   team building from 8 or 9 picks, a model-driven battler, a trained win model, a player skill score
   (design in `.scratch/player-skill/spec.md`), bluff scoring,
@@ -286,7 +302,7 @@ stack (Caddy, API, Battle Server) is in `deploy/`, with a local smoke test: `dep
 | `apps/web` (Next.js, invite-gated) | **Vercel Hobby** (non-commercial fits) | $0 |
 | `services/showdown` + `services/api` + light worker | **One Oracle Cloud Always Free Arm VM** (2 cores, 12 GB), Docker Compose with Caddy for HTTPS | $0 |
 | Postgres | **Neon free plan** (or Postgres in the same VM) | $0 |
-| Heavy, occasional jobs (season-wide sims, graph rebuilds) | **GitHub Actions** on the public repo | $0 |
+| Heavy, occasional jobs (season-wide sims, graph rebuilds) | **GitHub Actions** on the public repo, never with player data (ADR 0013) | $0 |
 | Knowledge graph | pyoxigraph file inside the API container | $0 |
 
 A real VM keeps WebSockets open with no platform proxy in between, and Showdown runs as the

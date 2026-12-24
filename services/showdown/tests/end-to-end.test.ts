@@ -21,7 +21,8 @@ function freePort(): Promise<number> {
   });
 }
 
-/** A stand-in for the API: "misty" and "surge" are linked; "ash" has a link request with code ABC234. */
+/** A stand-in for the API: Misty, Erika and Surge are linked; "ash" has a link request with code ABC234. */
+const LINKED = ["misty", "erika", "surge"];
 function fakeApi(): Promise<{ server: Server; url: string; calls: string[] }> {
   const calls: string[] = [];
   const server = createServer((req, res) => {
@@ -43,7 +44,7 @@ function fakeApi(): Promise<{ server: Server; url: string; calls: string[] }> {
     }
     const name = decodeURIComponent((req.url ?? "").split("/").pop() ?? "");
     res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ admitted: name === "misty" || name === "surge", pending: name === "ash" }));
+    res.end(JSON.stringify({ admitted: LINKED.includes(name), pending: name === "ash" }));
   });
   return new Promise((resolve) =>
     server.listen(0, "127.0.0.1", () => {
@@ -58,8 +59,11 @@ class Client {
   private ws: WebSocket;
   private waiters: (() => void)[] = [];
   closed = false;
-  constructor(port: number) {
-    this.ws = new WebSocket(`ws://127.0.0.1:${port}/showdown/websocket`);
+  constructor(port: number, forwardedFor = "203.0.113.1") {
+    // The header is how Caddy passes on a player's address. Node's WebSocket takes headers as an
+    // extra option that the browser type doesn't know.
+    const options = { headers: { "X-Forwarded-For": forwardedFor } } as unknown as string[];
+    this.ws = new WebSocket(`ws://127.0.0.1:${port}/showdown/websocket`, options);
     this.ws.addEventListener("close", () => (this.closed = true));
     this.ws.addEventListener("message", (e) => {
       this.messages.push(String(e.data));
@@ -101,15 +105,26 @@ class Client {
 describe("overlay end to end (M3)", () => {
   let server: OverlayServer;
   let api: Awaited<ReturnType<typeof fakeApi>>;
+  const mainSiteRequests: string[] = [];
+  const mainSite = createServer((req, res) => {
+    let body = "";
+    req.on("data", (d: Buffer) => (body += d.toString()));
+    req.on("end", () => {
+      mainSiteRequests.push(decodeURIComponent(body || (req.url ?? "")));
+      res.end("]{}");
+    });
+  });
 
   beforeAll(async () => {
     api = await fakeApi();
+    await new Promise<void>((r) => mainSite.listen(0, "127.0.0.1", r));
     const pem = publicKey.export({ type: "spki", format: "pem" }).toString();
     server = await startOverlay(
       await freePort(),
       [
         `exports.loginserverpublickey = ${JSON.stringify(pem)};`,
         `exports.loginserverkeyalgo = 'RSA-SHA1';`,
+        `exports.loginserver = 'http://127.0.0.1:${(mainSite.address() as AddressInfo).port}/';`,
         `exports.subprocesses = 0;`,
       ].join("\n"),
       { WCD_API_URL: api.url, WCD_BATTLE_SERVER_KEY: KEY, WCD_LOGIN_SECONDS: "6" },
@@ -119,6 +134,7 @@ describe("overlay end to end (M3)", () => {
   afterAll(() => {
     server?.stop();
     api?.server.close();
+    mainSite.close();
   });
 
   it("builds the pinned pokemon-showdown package with our overlay copied in", () => {
@@ -232,9 +248,50 @@ describe("overlay end to end (M3)", () => {
     expect((await again.waitFor(/^>battle-.*\n\|init\|battle/)).split("\n")[0]).toBe(
       init.split("\n")[0],
     );
+    // Finish it, or Misty is put back in it at her next login too.
+    again.send(`${init.slice(1, init.indexOf("\n"))}|/forfeit`);
+    await misty.waitFor(/\|win\|Misty/);
     misty.close();
     again.close();
   }, 30_000);
+
+  // ADR 0013.
+  it("never learns players' addresses, and sends nothing to the main Showdown site", async () => {
+    const misty = new Client(server.port, "203.0.113.71");
+    const erika = new Client(server.port, "203.0.113.72");
+    await misty.login("Misty", "2");
+    await erika.login("Erika", "2");
+    await misty.waitFor(/\|updateuser\|\s?Misty\|1\|/);
+    await erika.waitFor(/\|updateuser\|\s?Erika\|1\|/);
+
+    const addresses: string[] = [];
+    for (const c of [misty, erika]) {
+      c.send("|/ip");
+      const reply = await c.waitFor(/ IPs?: /);
+      addresses.push(/whatismyipaddress\.com\/ip\/([\d.]+)/.exec(reply)![1]!);
+    }
+    expect(addresses[0]).toMatch(/^10\./);
+    expect(addresses[1]).toMatch(/^10\./);
+    expect(addresses[0]).not.toBe(addresses[1]); // or one ban would hit everyone
+
+    // Erika challenges: Misty just did in the test above, and Showdown makes her wait 10 seconds.
+    erika.send("|/utm null");
+    erika.send("|/challenge misty, gen9randombattle");
+    await misty.waitFor(/\|\/challenge gen9randombattle/);
+    misty.send("|/utm null");
+    misty.send("|/accept erika");
+    const init = await misty.waitFor(/^>battle-gen9randombattle-\d+\n\|init\|battle/);
+    const room = init.slice(1, init.indexOf("\n"));
+    misty.send(`${room}|/savereplay`);
+    await misty.waitFor(/aren't uploaded to Pokémon Showdown/);
+    erika.send(`${room}|/forfeit`);
+    await misty.waitFor(/\|win\|Misty/);
+    await new Promise((r) => setTimeout(r, 1500)); // requests to the main site are batched
+    expect(mainSiteRequests).toEqual([]);
+    expect(server.output()).not.toContain("203.0.113.");
+    misty.close();
+    erika.close();
+  }, 40_000);
 
   it.todo("two roster coaches log in and finish a battle on our server");
 });

@@ -244,7 +244,7 @@ function createHold({ Users, Rooms, Chat, isAdmitted, isPending, now = Date.now 
       if (!isAdmitted(this)) hold(this);
       return result;
     };
-    // Showdown loads plugins a few seconds after it starts, so someone may already be in.
+    // Normally nobody is in yet (config.js loads plugins first), but never assume it.
     for (const user of new Set(Users.users.values())) if (!isAdmitted(user)) hold(user);
   }
 

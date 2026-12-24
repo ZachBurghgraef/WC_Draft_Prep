@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import os
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, suppress
 from functools import lru_cache
 from typing import Any
 
@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from rdflib import Graph
 from rdflib.query import ResultRow
+from sqlalchemy.exc import SQLAlchemyError
 
 from wcd_api.access.routes import current_coach, get_store
 from wcd_api.access.routes import router as access_router
@@ -22,6 +23,8 @@ from wcd_api.kg.query import query_local
 
 DEFAULT_CORS_ORIGINS = "http://localhost:3000"
 PURGE_SECONDS = 10 * 60
+
+logger = logging.getLogger(__name__)
 
 
 def cors_origins(env: str | None = None) -> list[str]:
@@ -35,21 +38,23 @@ def cors_origins(env: str | None = None) -> list[str]:
 
 async def purge_forever() -> None:
     while True:
+        await asyncio.sleep(PURGE_SECONDS)
         try:
             await asyncio.to_thread(get_store().purge_expired)
-        except Exception:
-            logging.getLogger(__name__).exception("Couldn't delete expired records")
-        await asyncio.sleep(PURGE_SECONDS)
+        except SQLAlchemyError:
+            logger.exception("Couldn't clear out expired records; trying again next time.")
 
 
-@asynccontextmanager
+@contextlib.asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Delete expired records at startup and every few minutes, so none wait for a visitor."""
-    task = asyncio.create_task(purge_forever())
-    yield
-    task.cancel()
-    with suppress(asyncio.CancelledError):
-        await task
+    """Clears out expired sessions, battle passes and the like at startup, then every few minutes
+    (ADR 0011, ADR 0013)."""
+    await asyncio.to_thread(get_store().purge_expired)
+    timer = asyncio.create_task(purge_forever())
+    try:
+        yield
+    finally:
+        timer.cancel()
 
 
 # The interactive docs list every endpoint, so they're off unless asked for (local work).

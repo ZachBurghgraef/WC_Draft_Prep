@@ -15,6 +15,7 @@ export HTTPS_PORT="${HTTPS_PORT:-8443}"
 export COMPOSE_FILE="${COMPOSE_FILE:-$here/compose.yaml:$here/compose.test.yaml}"
 # A throwaway key for the Battle Server's login filter, unless deploy/.env or the caller set one.
 export WCD_BATTLE_SERVER_KEY="${WCD_BATTLE_SERVER_KEY:-smoke-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')}"
+export WCD_ID_KEY="${WCD_ID_KEY:-smoke-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')}"
 compose=(docker compose)
 base="https://localhost:$HTTPS_PORT"
 source "$here/test-lib.sh"

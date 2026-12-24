@@ -1,7 +1,28 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { DiscordButton } from "@/components/discord-button";
+import { SignInPanel } from "@/components/sign-in-panel";
 import { NAV_ITEMS } from "@/components/site-nav";
+import { currentCoach } from "@/lib/access/session";
 
-export default function Home() {
+export default function HomePage() {
+  return (
+    <Suspense>
+      <Home />
+    </Suspense>
+  );
+}
+
+// Anyone who isn't signed in sees only the sign-in panel (.scratch/site-structure/spec.md).
+async function Home() {
+  const coach = await currentCoach().catch(() => null);
+  if (!coach) {
+    return (
+      <SignInPanel>
+        <DiscordButton href="/auth/discord/start?next=%2F" />
+      </SignInPanel>
+    );
+  }
   return (
     <div className="space-y-10">
       <section className="space-y-3">

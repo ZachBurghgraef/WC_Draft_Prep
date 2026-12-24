@@ -4,13 +4,14 @@ open `/battle-pass/{ticket}`.
 - `POST /auth/discord`        Discord code (+ optional invite) -> session token
 - `POST /auth/sign-out`       end the session
 - `GET  /me`                  the signed-in Coach
+- `DELETE /me`                delete the signed-in Coach's account
 - `POST /me/showdown-link`     start linking a Showdown name: returns a one-time code
 - `POST /me/battle-ticket`    a one-time ticket for `/battle-pass/{ticket}`
 - `GET  /battle-pass/{ticket}` the Coach's browser: lets its network reach the Battle Server, then
   sends it to the Showdown client (ADR 0011)
 - `GET  /invites/{token}`     what an Invite Link page may show before sign-in
 - `GET/POST /admin/leagues/{id}/slots`, `POST /admin/slots/{id}/invite`,
-  `DELETE /admin/slots/{id}/invite`                                         Admins only
+  `DELETE /admin/slots/{id}/invite`, `DELETE /admin/slots/{id}/coach`       Admins only
 - `GET  /battle-server/admission/{name}`  the Battle Server's login filter (shared key)
 - `POST /battle-server/showdown-link`     the Battle Server confirms a code typed by the name's
   owner (shared key)
@@ -43,7 +44,10 @@ router = APIRouter()
 @lru_cache(maxsize=1)
 def get_store() -> AccessStore:
     url = os.environ.get("WCD_DATABASE_URL", DEFAULT_DATABASE_URL)
-    return AccessStore(create_engine(url))
+    id_key = os.environ.get("WCD_ID_KEY")
+    if not id_key:
+        raise RuntimeError("Set WCD_ID_KEY, the key that scrambles Discord IDs (deploy/README.md).")
+    return AccessStore(create_engine(url), id_key=id_key)
 
 
 def get_discord() -> DiscordClient:
@@ -221,6 +225,14 @@ def me(coach: CurrentCoach, store: Store) -> CoachOut:
     return CoachOut.of(coach, store)
 
 
+@router.delete("/me", status_code=204)
+def delete_me(coach: CurrentCoach, store: Store) -> None:
+    try:
+        store.delete_account(coach.id)
+    except AccessError as err:
+        raise refuse(err, 409) from None
+
+
 @router.post("/me/showdown-link", status_code=201)
 def request_showdown_link(body: ShowdownName, coach: CurrentCoach, store: Store) -> LinkRequestOut:
     """Nothing is linked yet: the code proves ownership once typed on the Battle Server."""
@@ -336,6 +348,16 @@ def create_invite(slot_id: int, coach: CurrentCoach, store: Store) -> InviteOut:
 def revoke_invite(slot_id: int, coach: CurrentCoach, store: Store) -> dict[str, int]:
     _admin_slot(slot_id, coach, store)
     return {"revoked": store.revoke_invites(slot_id)}
+
+
+@router.delete("/admin/slots/{slot_id}/coach", status_code=204)
+def remove_coach(slot_id: int, coach: CurrentCoach, store: Store) -> None:
+    """Deletes the account too, unless the Coach holds a slot in another League."""
+    _admin_slot(slot_id, coach, store)
+    try:
+        store.remove_from_slot(slot_id)
+    except AccessError as err:
+        raise refuse(err, 409) from None
 
 
 # --- Battle Server --------------------------------------------------------------------------

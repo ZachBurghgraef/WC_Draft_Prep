@@ -4,8 +4,8 @@
 # a linux/arm64 image.
 #
 # The overlay so far: config/config.js and the roster login filter (ADR 0007), which asks the API
-# at WCD_API_URL, with WCD_BATTLE_SERVER_KEY, whether each login holds a Coach Slot. The league
-# format and recording plugin come with M3.
+# at WCD_API_URL, with WCD_BATTLE_SERVER_KEY, whether each login holds a Coach Slot; and
+# wcd-privacy.js, which keeps players' information on this server (ADR 0013). The league format and recording plugin come with M3.
 
 FROM node:22-slim
 
@@ -18,7 +18,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 # The overlay: copy our files into the installed server. Showdown loads every .js file in
 # dist/server/chat-plugins/ as a chat plugin. M3 adds the format and recording plugin here.
 COPY config/config.js node_modules/pokemon-showdown/config/config.js
-COPY chat-plugins/wcd-roster-login.js node_modules/pokemon-showdown/dist/server/chat-plugins/
+COPY chat-plugins/wcd-roster-login.js chat-plugins/wcd-privacy.js node_modules/pokemon-showdown/dist/server/chat-plugins/
 
 WORKDIR /srv/wcd-showdown/node_modules/pokemon-showdown
 # Showdown writes chat-plugin state here and logs under logs/ (a volume in deploy/compose.yaml).

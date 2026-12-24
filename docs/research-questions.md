@@ -89,13 +89,43 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 ### Neon or Postgres on the VM
 
 - **Question:** Keep Postgres on Neon's free plan, or run it in the same Docker Compose file on the Oracle VM? Neon sleeps after 5 idle minutes, so the first request after a quiet spell waits for it to wake; Postgres on the VM avoids that and the network hop, but backups become ours to run.
+- **Privacy (2026-12-23):** on Neon, one more company would hold player data (ADR 0013). A point for keeping it on the VM.
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
-- **Status:** open (Neon is the default for now)
+- **Status:** open (not needed for the first deploy: no code uses Postgres yet, 2026-12-22)
 
 ### Reliability of Oracle's free Arm VM
 
 - **Question:** Does the Always Free Arm VM stay up without being reclaimed or limited, even on Pay As You Go? Note how long it runs without trouble before the first **Season**.
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
+- **Status:** open
+
+### MVP race formula for Pokémon
+
+- **Question:** How should the season MVP race rank Pokémon? KOs minus faints is the placeholder, but it favours attackers over walls and support. Should indirect KOs credit the Pokémon that caused them, and does a second race (damage taken, healing) cover support? How did the league's old Excel sheets rank it, and which past stats can be imported?
+- **Source:** `.scratch/site-structure/spec.md` (Zach, 2026-12-23). Zach will share the sheets in a later session.
+- **Status:** open
+
+### Forcing progress against a team
+
+- **Question:** How do you force progress against a team, meaning every answer the opponent has costs them something? Can our knowledge graph experiments find the combinations that do it?
+- **Zach's example:** Galarian Slowking uses Future Sight, then Hoopa-Unbound comes in and can click almost any move, because whatever switches in has to take the attack and Future Sight together. This isn't the same as breaking a defensive core.
+- **Possible experiment (proposed):** use the graph to find pairs where one Pokémon's delayed or lasting pressure (Future Sight, hazards, status, trapping) hits what normally checks its partner. Then see in replays whether **Teams** with those pairs gain ground more often, allowing for player skill.
+- **Relates to:** "Player skill in the recommender", "Loop scoring" and "Game-state score" (a way to measure ground gained).
+- **Source:** Learn section planning, `.scratch/learn/battle-strategy.md` (Zach, 2026-12-23). Come back to it when we run the knowledge graph experiments. Zach put the Learn lesson on hold until then.
+- **Status:** open
+
+### Do the Learn lessons work?
+
+- **Question:** Do **Coaches** make fewer of the mistakes a lesson covers after playing it? Possible signals: whether their first pick after the rewind is the better play, and how often the same mistake shows up in their **Battles** before and after. Nothing is recorded today.
+- **Relates to:** "Player skill from battle decisions", since a **Coach** who improves for other reasons looks the same.
+- **Source:** playable Learn lessons, `apps/web/src/lib/learn/` (2026-12-23)
+- **Status:** open
+
+### Playoffs
+
+- **Question:** How do playoffs work, and do they bring **Pools** together? Not designed yet.
+- **Settled so far:** **Pools** can play each other during the regular **Season**, depending on the **Season** and its **Schedule** (Zach, 2026-12-24).
+- **Source:** `.scratch/site-structure/spec.md` (2026-12-23)
 - **Status:** open
 
 ### Login inside the embedded Showdown client
@@ -104,11 +134,22 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
 - **Status:** open
 
-### Real player IPs behind Caddy
+### Does cancelling Discord's token make it ask for permission every time
 
-- **Question:** Does Showdown see each player's real IP behind Caddy (needed for its bans and rate limits)? `services/showdown/config/config.js` trusts `X-Forwarded-For` from private Docker addresses (`proxyip`), and Caddy sets that header, but it's only been checked with one local client. Confirm on the VM with two players on different networks (`/ip` as an admin).
-- **Source:** Docker and Caddy setup (2026-12-21)
-- **Update (2026-12-23):** this now also decides whether **Coaches** can reach the **Battle Server** at all (ADR 0011). If Caddy only sees a private address, "Open the battle server" sends the Coach back to `/battle` with a message.
+- **Question:** The API cancels Discord's access token right after sign-in (ADR 0013). Does Discord then show its permission page at every sign-in, instead of only the first? The local stand-in can't tell. If it does, is one extra click every 30 days worth it? Check with the real Discord app.
+- **Source:** `services/api/src/wcd_api/access/discord.py` (2026-12-23)
+- **Status:** open
+
+### How long to keep saved Battles
+
+- **Question:** When M3 starts saving each **Battle**'s **Full Log**, how long are they kept, and what happens to a **Coach**'s name in them once the Coach has left (ADR 0013)?
+- **Source:** privacy check (2026-12-23)
+- **Status:** open
+
+### Does Caddy see real visitor addresses on the VM
+
+- **Question:** "Open the battle server" lets in the network Caddy says the **Coach** came from (ADR 0011), which has only been checked with local containers. If Docker hides real addresses on the VM, the Coach is sent back to `/battle` with a message and nobody can reach the **Battle Server**. Confirm with two people on different networks.
+- **Source:** ADR 0011 (2026-12-23)
 - **Status:** open
 
 ### How often a battle pass gets in a Coach's way
@@ -153,6 +194,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** Guests could still open the server and see the lobby's user list. Is that enough for ADR 0007, or should the server drop any connection that doesn't log in?
 - **Answer (Zach, 2026-12-23):** No guests: someone is logged in as a **Coach** or not on the server. Until they log in they see nothing, and they're disconnected after 2 minutes. See ADR 0012.
+- **Status:** closed
+
+### Real player IPs behind Caddy
+
+- **Question:** Does Showdown see each player's real IP behind Caddy, which its bans and rate limits would need?
+- **Answer (2026-12-23):** It no longer should. Showdown is kept from seeing addresses, and each connection gets a made-up one, so nothing by address can hit everyone. See ADR 0013.
 - **Status:** closed
 
 ### Proving a Coach owns the Showdown name they link

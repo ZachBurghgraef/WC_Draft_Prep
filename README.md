@@ -16,6 +16,8 @@ See [docs/PLAN.md](docs/PLAN.md) for the full plan and milestones.
 | `deploy/` | Docker Compose and Caddy for the back end on one VM. |
 | `docs/` | Plan and design notes. |
 
+New work goes to the `dev` branch first, then to `main`: [docs/branches.md](docs/branches.md).
+
 ## Running locally
 
 Front end (Node 22.12+):
@@ -49,7 +51,7 @@ cd services/api && uv run uvicorn wcd_api.dev.fake_discord:app --port 8099
 
 # 2. API, pointed at the stand-in
 cd services/api
-export DISCORD_CLIENT_ID=dev DISCORD_CLIENT_SECRET=dev DISCORD_API_URL=http://localhost:8099/api
+export WCD_ID_KEY=dev DISCORD_CLIENT_ID=dev DISCORD_CLIENT_SECRET=dev DISCORD_API_URL=http://localhost:8099/api
 uv run uvicorn wcd_api.main:app --reload --port 8000
 
 # 3. Site, pointed at the API and the stand-in

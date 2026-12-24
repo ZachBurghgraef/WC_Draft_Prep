@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from wcd_api import main
-from wcd_api.access.store import battle_tickets
+from wcd_api.access.store import SESSION_LIFETIME, battle_tickets
 
 HOME = "8.8.8.8"
 STRANGER = "1.1.1.1"
@@ -120,6 +120,35 @@ def test_expired_passes_and_tickets_are_deleted_on_a_timer(
     assert not league.store._passes._expiry
     with league.store._engine.connect() as db:
         assert db.execute(select(battle_tickets)).all() == []
+
+
+@pytest.mark.parametrize("how", ["removed", "deleted", "expired"])
+def test_a_pass_ends_with_its_session_and_nobody_inherits_it(league: League, how: str) -> None:
+    """The database may give a deleted session's id to the next one, which must start afresh."""
+    zach = league.admin()
+    slot, invite = league.new_invite()
+    misty = league.session("misty", invite)
+    if how == "expired":
+        league.clock.advance(SESSION_LIFETIME - timedelta(hours=1))
+        zach = league.session("zach")
+    open_from(league, ticket(league, misty), HOME)
+    unused = ticket(league, misty)
+    assert gate(league, HOME) == 204
+
+    if how == "removed":
+        r = league.client.delete(f"/admin/slots/{slot}/coach", headers=zach)
+        assert r.status_code == 204
+    elif how == "deleted":
+        assert league.client.delete("/me", headers=misty).status_code == 204
+    else:
+        league.clock.advance(timedelta(hours=1))
+        league.store.purge_expired()
+    assert gate(league, HOME) == 403
+
+    for _ in range(3):  # at least one of these reuses the old id
+        league.session("zach")
+    assert gate(league, HOME) == 403
+    assert open_from(league, unused, HOME)[0] == 404
 
 
 def test_the_api_does_not_publish_its_endpoint_list(league: League) -> None:
