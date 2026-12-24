@@ -1,5 +1,5 @@
 Status: agreed with Zach on 2026-12-23, except the points marked Proposed or Open. The main view is built, and the matchup
-facts tab except **Pins** and STAB coverage
+facts tab
 
 # Matchup prep: design philosophy
 
@@ -288,6 +288,10 @@ shown for both teams, say who is dangerous and why, so there is no separate thre
 
 Nothing here comes from the opponent's real **Sets**. The detailed rules, including how a **Pin** is
 checked, belong to `../player-skill/spec.md` and are not repeated here.
+
+**Proposed (built 2026-12-24):** each team's **Pins** are a grid, its own Pokémon down the side and the other team
+across the top. A filled square names the move and the item it needs, and clicking it gives the **Set**, the damage
+and what the target can survive with. STAB coverage is a table under it.
 
 ### Notes tab
 

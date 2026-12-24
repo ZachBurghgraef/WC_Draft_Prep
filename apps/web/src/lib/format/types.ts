@@ -50,6 +50,38 @@ export type FormatMove = {
   /** One plain sentence on what it does. */
   description: string;
   traits: readonly MoveTrait[];
+  /** What it hits with, or null for a status move. */
+  attack: FormatAttack | null;
+};
+
+export type FormatAttack = {
+  type: string;
+  category: "Physical" | "Special";
+  /** 0 when the power depends on the battle. */
+  power: number;
+  /** Chance that every hit lands, in percent. 100 also covers moves that can't miss. */
+  accuracy: number;
+  /** Fewest and most times it hits. */
+  hits: readonly [number, number];
+  /** The stats it uses, usually Attack against Defense or Special Attack against Special Defense. */
+  attackStat: StatId;
+  defenseStat: StatId;
+  /**
+   * Whether it can just be used each turn. Not so for moves that spend a turn, take the user down,
+   * or only work in some situations, such as Hyper Beam, Explosion or Sucker Punch.
+   */
+  dependable: boolean;
+};
+
+/** One Pokémon's side of a damage calculation: level 100 with the best IVs. */
+export type Fighter = {
+  species: string;
+  ability?: string;
+  item?: string;
+  nature: string;
+  evs: Partial<Record<StatId, number>>;
+  /** Stat stages, such as 1 for +1. */
+  boosts?: Partial<Record<StatId, number>>;
 };
 
 export type GameFormat = {
@@ -71,6 +103,13 @@ export type GameFormat = {
   learns(species: string, move: string): Promise<boolean>;
   /** A type's damage multiplier once the defender's ability is counted. */
   withAbility(ability: string, attackingType: string, multiplier: number): number;
+  /** The berry that halves a super effective hit of this type, if there is one. */
+  resistBerry(type: string): string | undefined;
+  /**
+   * The lowest and highest damage an attack can do, as a share of the target's full health. It
+   * assumes no weather, terrain or critical hit, and the fewest hits the attacker can roll.
+   */
+  damage(attacker: Fighter, target: Fighter, move: string): { low: number; high: number };
   /** A stat as this generation works it out, at level 100 with the best IVs. */
   calcStat(stat: StatId, base: number, evs: number, nature?: string): number;
 };

@@ -1,16 +1,31 @@
 import type { Metadata } from "next";
 import { BOTH_SIDES, type Side } from "@/components/team-label";
 import { currentMatchup } from "@/lib/prep/matchup";
+import { rosterThreats } from "@/lib/prep/threats";
 import { speedRow } from "@/lib/speed";
 import { Card } from "../card";
 import { BaseStats } from "./base-stats";
+import { Pins } from "./pins";
 import { SpeedTiers } from "./speed-tiers";
+import { StabCoverageTables } from "./stab-coverage";
 import { TypeCharts } from "./type-charts";
 
 export const metadata: Metadata = { title: "Matchup Facts" };
 
-export default function FactsPage() {
+/** Worked out once per build, because the Rosters are samples. */
+async function threatsOfBoth() {
+  "use cache";
+  const { format, you, opponent } = currentMatchup();
+  const [yours, theirs] = await Promise.all([
+    rosterThreats(format, you.species, opponent.species),
+    rosterThreats(format, opponent.species, you.species),
+  ]);
+  return { you: yours, opponent: theirs };
+}
+
+export default async function FactsPage() {
   const matchup = currentMatchup();
+  const threats = await threatsOfBoth();
   const speeds = BOTH_SIDES.flatMap((side) =>
     matchup[side].species.map((s) => speedRow(matchup.format, side, s.name)),
   );
@@ -28,6 +43,8 @@ export default function FactsPage() {
       >
         <SpeedTiers rows={speeds} />
       </Card>
+      <Pins {...threats} />
+      <StabCoverageTables {...threats} />
       <TypeCharts you={typeChartOf("you")} opponent={typeChartOf("opponent")} />
       <BaseStats you={statsOf("you")} opponent={statsOf("opponent")} />
     </div>

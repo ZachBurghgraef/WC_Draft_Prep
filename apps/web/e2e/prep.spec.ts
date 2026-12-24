@@ -47,7 +47,8 @@ test("clicking a bar offers that speed, and asks about a Scarf where ranges over
 
 test("a boost moves only that Pokémon, and an opponent's can't be assigned", async ({ page }) => {
   await page.getByLabel("Speed boost for Tyranitar").filter({ visible: true }).selectOption("+1");
-  const row = (name: string) => page.getByRole("listitem").filter({ hasText: name });
+  const row = (name: string) =>
+    page.getByRole("figure").getByRole("listitem").filter({ hasText: name });
   await expect(row("Tyranitar")).toContainText("364 with 252 and a Speed-raising nature");
   await expect(row("Heatran")).toContainText("278 with 252 and a Speed-raising nature");
 
@@ -89,4 +90,17 @@ test("each team's base stats sort on their own", async ({ page }) => {
   await table("Your Roster").getByRole("button", { name: "Atk" }).click();
   await expect(first("Your Roster")).toContainText("Rotom-Wash");
   await expect(first("Opponent")).toContainText("Iron Valiant");
+});
+
+test("a Pin explains the set behind it", async ({ page }) => {
+  const pins = page.getByRole("table", { name: "Your Roster Pins" });
+  const hoopa = pins.getByRole("row", { name: /^Hoopa-Unbound/ });
+  await hoopa.getByRole("button", { name: "Hyperspace Fury" }).last().click();
+  const set = page.locator("#pin-you-hoopa-unbound-slowking-galar");
+  await expect(set).toContainText("Hoopa-Unbound's set: Adamant, 252 Atk, Life Orb.");
+  await expect(set).toContainText("Slowking-Galar can survive with: Colbur Berry");
+  await page.keyboard.press("Escape");
+
+  const coverage = page.getByRole("table", { name: "Your Roster STAB coverage" });
+  await expect(coverage.getByRole("row", { name: /^Hoopa-Unbound/ })).toContainText("Focus Blast");
 });

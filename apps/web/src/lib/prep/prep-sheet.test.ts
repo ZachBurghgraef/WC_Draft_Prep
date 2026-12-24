@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { getFormat, type GameFormat } from "@/lib/format";
 import { fakeFormat, fakeSpecies } from "@/test/fake-format";
+import { dependableAttacks } from "./attacks";
 import { averageStats, sortByStat, statLevel } from "./base-stats";
 import { currentMatchup } from "./matchup";
+import { findPin } from "./pins";
+import { stabCoverage } from "./stab-coverage";
 import { HAZARDS, JOBS, REMOVAL, STATUS, supportRows, type Tool } from "./support-moves";
 import { defensiveChart, typeGaps } from "./type-gaps";
 
@@ -150,6 +153,29 @@ describe("support moves", () => {
   });
 });
 
+describe("damage (from @smogon/calc)", () => {
+  it("matches the numbers checked for Choice Band Hoopa-Unbound on Slowking-Galar", () => {
+    const format = getFormat();
+    const damage = (item: string | undefined, move: string) => {
+      const { low, high } = format.damage(
+        {
+          species: "Hoopa-Unbound",
+          item: "Choice Band",
+          nature: "Adamant",
+          evs: { atk: 252 },
+        },
+        { species: "Slowking-Galar", item, nature: "Impish", evs: { hp: 252, def: 252 } },
+        move,
+      );
+      return [Math.floor(low * 100), Math.floor(high * 100)];
+    };
+    expect(damage("Leftovers", "Knock Off")).toEqual([128, 151]);
+    expect(damage(undefined, "Knock Off")).toEqual([85, 102]);
+    expect(damage("Colbur Berry", "Knock Off")).toEqual([64, 75]);
+    expect(damage("Leftovers", "Hyperspace Fury")).toEqual([132, 156]);
+  });
+});
+
 describe("move traits (from Showdown)", () => {
   const traits = (name: string) => getFormat().move(name)?.traits;
 
@@ -192,6 +218,97 @@ describe("base stats", () => {
       "mid",
       "low",
     ]);
+  });
+});
+
+describe("Pins", () => {
+  const pin = async (attacker: string, target: string, only?: string) => {
+    const format = getFormat();
+    const from = species(format, attacker);
+    const attacks = await dependableAttacks(format, from);
+    const usable = attacks.filter((move) => !only || move.name === only);
+    return findPin(format, from, usable, species(format, target));
+  };
+
+  it("finds Zach's example, Hoopa-Unbound's Knock Off on Slowking-Galar", async () => {
+    // A Life Orb is already enough, so the Choice Band he named isn't needed.
+    expect(await pin("Hoopa-Unbound", "Slowking-Galar", "Knock Off")).toMatchObject({
+      nature: "Adamant",
+      evs: "252 Atk",
+      item: "Life Orb",
+      low: 111,
+      high: 131,
+      brokenBy: ["Colbur Berry", "holding no item", "+1 Defense"],
+    });
+  });
+
+  it("prefers the item that is easiest to spare", async () => {
+    const found = await pin("Hoopa-Unbound", "Slowking-Galar");
+    expect(found).toMatchObject({ move: "Hyperspace Fury", item: "Life Orb" });
+  });
+
+  it("names an ability that breaks it, and finds none if every ability does", async () => {
+    // Azumarill could have Huge Power instead of Sap Sipper. Rotom-Wash always levitates.
+    const found = await pin("Rillaboom", "Azumarill", "Wood Hammer");
+    expect(found?.brokenBy).toContain("Sap Sipper");
+    expect(await pin("Garchomp", "Rotom-Wash", "Earthquake")).toBeNull();
+  });
+
+  it("doesn't count a hit that Disguise takes", async () => {
+    expect(await pin("Gholdengo", "Mimikyu", "Make It Rain")).toBeNull();
+  });
+
+  it("leaves out moves that can't just be used each turn", async () => {
+    const format = getFormat();
+    const names = async (name: string) =>
+      (await dependableAttacks(format, species(format, name))).map((move) => move.name);
+    const hoopa = await names("Hoopa-Unbound");
+    expect(hoopa).toContain("Focus Blast");
+    expect(hoopa).not.toContain("Hyper Beam");
+    expect(hoopa).not.toContain("Phantom Force");
+    expect(await names("Weavile")).not.toContain("Fake Out");
+  });
+});
+
+describe("STAB coverage", () => {
+  const cover = async (attacker: string, ...team: string[]) => {
+    const format = getFormat();
+    const from = species(format, attacker);
+    const attacks = await dependableAttacks(format, from);
+    return stabCoverage(
+      format,
+      from,
+      attacks,
+      team.map((name) => species(format, name)),
+    );
+  };
+
+  it("counts with the better STAB type and names what resists both", async () => {
+    const result = await cover("Hoopa-Unbound", "Tyranitar", "Toxapex", "Tinkaton", "Clefable");
+    expect(result).toMatchObject({ types: ["Psychic", "Dark"], neutral: 2, superEffective: 1 });
+    expect(result.resisters.map((r) => r.name)).toEqual(["Tyranitar", "Tinkaton"]);
+  });
+
+  it("says which ability a Pokémon needs to resist", async () => {
+    const { resisters } = await cover("Garchomp", "Orthworm", "Bronzong", "Clefable");
+    expect(resisters).toMatchObject([
+      { name: "Orthworm", multiplier: 0.5, ability: "Earth Eater" },
+      { name: "Bronzong", multiplier: 0.5, ability: "Levitate" },
+    ]);
+  });
+
+  it("lists the strongest move of each other type, and marks what answers a resister", async () => {
+    const { others } = await cover("Hoopa-Unbound", "Tyranitar");
+    expect(others.slice(0, 4).map((move) => move.name)).toEqual([
+      "Focus Blast",
+      "Gunk Shot",
+      "Energy Ball",
+      "Thunderbolt",
+    ]);
+    expect(others[0]).toMatchObject({ type: "Fighting", accuracy: 70, answers: ["Tyranitar"] });
+    expect(others[1]?.answers).toEqual([]);
+    const types = others.map((move) => move.type);
+    expect(new Set(types).size).toBe(types.length);
   });
 });
 

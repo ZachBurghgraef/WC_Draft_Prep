@@ -49,8 +49,10 @@ export function fakeFormat(overrides: Partial<GameFormat> = {}): GameFormat {
     species: () => FAKE_SPECIES,
     types: () => FAKE_TYPES,
     moves: () => [],
-    move: (name) => ({ name, description: `Uses ${name}.`, traits: [] }),
+    move: (name) => ({ name, description: `Uses ${name}.`, traits: [], attack: null }),
     learns: () => Promise.resolve(false),
+    resistBerry: () => undefined,
+    damage: () => ({ low: 0, high: 0 }),
     withAbility: (_ability, _type, multiplier) => multiplier,
     // Easy to work out by hand: EVs add up to 63, and any nature adds 10%.
     calcStat: (_stat, base, evs, nature) =>

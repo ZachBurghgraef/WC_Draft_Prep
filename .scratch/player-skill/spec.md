@@ -258,6 +258,22 @@ Both moves are legal for Hoopa-Unbound in Gen 9.
   only if that Pokémon is a **Tera Captain**.
 - If a **Pin** depends on the target holding an item, say so, as with Knock Off above.
 
+**Proposed (built 2026-12-24,** `apps/web/src/lib/prep/pins.ts`**):** the rules above, with these choices.
+
+- Only guaranteed one-hit knockouts count, and who moves first isn't considered.
+- One **Pin** is shown for each pair: the most accurate move first, then the item easiest to spare (any item, then
+  Life Orb, then a Choice item), then the one with the fewest ways out. Every move is assumed to hit, with its accuracy
+  shown.
+- The target has an ordinary item, 252 HP, 252 in the defense that the move hits, and a nature that raises it.
+- The ways out checked are its other abilities, the berry that halves the type, Air Balloon, Assault Vest, Eviolite,
+  no item, and one boost. A Focus Sash or Tera could save anything, so the page says that once. **Tera Captains** don't
+  exist on the site yet.
+- Moves that cost a turn, take the user down or only work in some situations are left out, as for coverage below. Weather
+  and terrain, including those an ability would set, aren't counted.
+
+With these rules a Life Orb is already enough for Zach's example, Hoopa-Unbound's Knock Off on Galarian Slowking (111 to
+131%).
+
 ### STAB coverage
 
 **Decided:** the strong **Sets** tab also looks at how well each Pokémon's STAB types cover the other
