@@ -1,4 +1,5 @@
-Status: agreed with Zach on 2026-12-23, except the points marked Proposed or Open. The speed chart is built
+Status: agreed with Zach on 2026-12-23, except the points marked Proposed or Open. The main view is built, and the matchup
+facts tab except **Pins** and STAB coverage
 
 # Matchup prep: design philosophy
 
@@ -102,6 +103,13 @@ worst, such as three weak and none that resist.
 
 **Proposed:** the first two share one small table with the counts, because they often name the same types, and the
 third is a line under it. Only types that somebody is weak to count for the third.
+
+**Open:** should an ability that every one of a species has, such as Rotom-Wash's Levitate, count as an immunity? As
+built, the charts go by type alone and say so, so Rotom-Wash counts as weak to Ground.
+
+**Proposed (built 2026-12-24):** the support move grid lists moves somebody can learn, and folds the rest of each group
+into a "Nobody learns" line. Doubles moves are a group of their own. Learning goes by Scarlet and Violet only, not
+moves from older games. The move list is ours, in `apps/web/src/lib/prep/support-moves.ts`, not copied from Draft Lab.
 
 **Decided (Zach, 2026-12-23):** apart from base Speed in the list below, base stats are not on the main view, only on
 the matchup facts tab. This replaces his pick from the day before to have them in both places.

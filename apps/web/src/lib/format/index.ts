@@ -1,7 +1,7 @@
 import { createGen9Singles } from "./gen9-singles";
 import type { GameFormat } from "./types";
 
-export type { FormatSpecies, FormatType, GameFormat, GameType, StatId } from "./types";
+export type { FormatMove, FormatSpecies, FormatType, GameFormat, GameType, StatId } from "./types";
 
 const factories: Record<string, () => GameFormat> = {
   "gen9-singles-6v6": createGen9Singles,

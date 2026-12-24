@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { BOTH_SIDES, Dot, SideLabel, SIDES } from "@/components/team-label";
 import {
   boostedSpeed,
   speedMarks,
@@ -15,11 +16,6 @@ import {
  * easy to see. The design is in `.scratch/matchup-prep/spec.md` (Speed tiers). Put it on a
  * `bg-surface` card.
  */
-
-const SIDES = {
-  you: { label: "Your Roster", color: "bg-you" },
-  opponent: { label: "Opponent", color: "bg-opponent" },
-} as const;
 
 const BOOSTS = [0, 1, 2, 3, 4, 5, 6];
 const MARK_HEIGHTS = ["h-3", "h-4", "h-6"] as const;
@@ -263,10 +259,9 @@ function Legend({ rows, showPlusOne }: { rows: readonly SpeedRow[]; showPlusOne:
   return (
     <div className="space-y-2 text-muted">
       <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        {(["you", "opponent"] as const).map((side) => (
-          <li key={side} className="flex items-center gap-1.5">
-            <Dot className={SIDES[side].color} />
-            {SIDES[side].label}
+        {BOTH_SIDES.map((side) => (
+          <li key={side}>
+            <SideLabel side={side} />
           </li>
         ))}
         {showPlusOne && (
@@ -438,10 +433,6 @@ function Bar({
       ))}
     </>
   );
-}
-
-function Dot({ className }: { className: string }) {
-  return <span className={`size-2 shrink-0 rounded-full ${className}`} />;
 }
 
 function Diamond({ className = "", left }: { className?: string; left?: string }) {

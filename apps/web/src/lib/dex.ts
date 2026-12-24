@@ -1,4 +1,4 @@
-import type { GameFormat } from "@/lib/format";
+import type { FormatSpecies, GameFormat } from "@/lib/format";
 import type { TypeChart } from "@/lib/coverage";
 
 export type PlannerSpecies = {
@@ -22,6 +22,15 @@ export function listDraftableSpecies(format: GameFormat): PlannerSpecies[] {
       bst: Object.values(s.baseStats).reduce((a, b) => a + b, 0),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Finds species by name, in the order given. */
+export function findSpecies(format: GameFormat, names: readonly string[]): FormatSpecies[] {
+  return names.map((name) => {
+    const species = format.species().find((s) => s.name === name);
+    if (!species) throw new Error(`Unknown Pokémon ${name}`);
+    return species;
+  });
 }
 
 /** chart[attacking][defending] = damage multiplier for a single defending type. */
