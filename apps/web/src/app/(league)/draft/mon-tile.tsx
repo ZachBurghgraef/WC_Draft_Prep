@@ -1,0 +1,77 @@
+import { Sprite } from "@/components/sprite";
+import { TypeBadge } from "@/components/type-badge";
+import type { DraftMon } from "@/lib/season/types";
+
+/** A list of tiles that fits as many across as there's room for. */
+export const TILE_GRID = "grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2";
+
+const pointsText = ({ points }: DraftMon) =>
+  points === null ? "" : `${points} ${points === 1 ? "point" : "points"}`;
+
+/** What a Pokémon's tile shows. `note` takes the place of its points. */
+export function MonFace({ mon, note }: { mon: DraftMon; note?: string }) {
+  return (
+    <>
+      <Sprite id={mon.sprite} size={64} />
+      <span className="flex flex-1 items-center leading-tight">{mon.name}</span>
+      <span className="flex gap-1">
+        {mon.types.map((t) => (
+          <TypeBadge key={t} type={t} className="w-8 text-[0.6rem]" />
+        ))}
+      </span>
+      <span className="text-muted tabular-nums">{note ?? pointsText(mon)}</span>
+    </>
+  );
+}
+
+const FACE = "flex h-full w-full flex-col items-center gap-1 rounded-lg border px-1 py-2 text-xs";
+
+/** A Pokémon to choose. `refused` says why it can't be, in place of its points. */
+export function MonButton({
+  mon,
+  refused,
+  disabled = false,
+  pressed,
+  onClick,
+}: {
+  mon: DraftMon;
+  refused?: string;
+  disabled?: boolean;
+  pressed?: boolean;
+  onClick: () => void;
+}) {
+  const label = [mon.name, mon.types.join(" and "), refused ?? pointsText(mon)];
+  return (
+    <button
+      type="button"
+      disabled={disabled || refused !== undefined}
+      aria-pressed={pressed}
+      aria-label={label.filter(Boolean).join(", ")}
+      onClick={onClick}
+      className={`${FACE} text-center disabled:opacity-40 ${
+        pressed
+          ? "border-accent bg-accent/10 font-bold ring-2 ring-accent"
+          : "border-border bg-surface enabled:hover:bg-surface-2"
+      }`}
+    >
+      <MonFace mon={mon} note={refused} />
+    </button>
+  );
+}
+
+/** A Pokémon already on a board, with a button to take it off. */
+export function MonOnBoard({ mon, onRemove }: { mon: DraftMon; onRemove: () => void }) {
+  return (
+    <div className={`${FACE} relative border-border bg-surface text-center`}>
+      <MonFace mon={mon} />
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Remove ${mon.name}`}
+        className="absolute top-0 right-0 h-8 w-8 text-base text-muted hover:text-foreground"
+      >
+        ×
+      </button>
+    </div>
+  );
+}

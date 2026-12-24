@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { MonButton, MonOnBoard, TILE_GRID } from "@/app/(league)/draft/mon-tile";
 import { ConfirmButton } from "@/components/confirm-button";
 import { damageMultiplier, type TypeChart } from "@/lib/coverage";
 import { boardMons, pointsLeft, whyNot, type BoardRules } from "@/lib/planner/board";
@@ -34,7 +35,7 @@ export function DraftPlanner({ seasonId, mons, boards, rules, types, chart }: Pr
     if (!q) return [];
     return mons
       .filter((m) => m.name.toLowerCase().includes(q) && !picks.some((p) => p.id === m.id))
-      .slice(0, 8);
+      .slice(0, 9);
   }, [query, mons, picks]);
 
   const open = (board: Board | null) => {
@@ -131,27 +132,19 @@ export function DraftPlanner({ seasonId, mons, boards, rules, types, chart }: Pr
             className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
           />
           {results.length > 0 && (
-            <ul className="divide-y divide-border rounded-md border border-border bg-surface text-sm">
-              {results.map((m) => {
-                const refused = whyNot(picks, m, rules);
-                return (
-                  <li key={m.id}>
-                    <button
-                      onClick={() => {
-                        setPicks([...picks, m]);
-                        setQuery("");
-                      }}
-                      disabled={refused !== null}
-                      className="flex w-full justify-between gap-3 px-3 py-2 text-left hover:bg-surface-2 disabled:opacity-50"
-                    >
-                      <span>
-                        {m.name} <span className="text-muted">{m.types.join(" / ")}</span>
-                      </span>
-                      <span className="text-muted tabular-nums">{refused ?? m.points}</span>
-                    </button>
-                  </li>
-                );
-              })}
+            <ul aria-label="Search results" className={TILE_GRID}>
+              {results.map((m) => (
+                <li key={m.id}>
+                  <MonButton
+                    mon={m}
+                    refused={whyNot(picks, m, rules) ?? undefined}
+                    onClick={() => {
+                      setPicks([...picks, m]);
+                      setQuery("");
+                    }}
+                  />
+                </li>
+              ))}
             </ul>
           )}
           {left !== null && (
@@ -162,25 +155,10 @@ export function DraftPlanner({ seasonId, mons, boards, rules, types, chart }: Pr
               <span className="text-muted">of {rules.pointBudget} points left</span>
             </p>
           )}
-          <ul className="space-y-1 text-sm">
+          <ul aria-label="On this board" className={TILE_GRID}>
             {picks.map((p) => (
-              <li
-                key={p.id}
-                className="flex items-center justify-between rounded-md border border-border bg-surface px-3 py-2"
-              >
-                <span>
-                  {p.name} <span className="text-muted">{p.types.join(" / ")}</span>
-                </span>
-                <span className="flex items-center gap-3">
-                  <span className="text-muted tabular-nums">{p.points}</span>
-                  <button
-                    onClick={() => setPicks(picks.filter((x) => x.id !== p.id))}
-                    className="text-muted hover:text-foreground"
-                    aria-label={`Remove ${p.name}`}
-                  >
-                    ×
-                  </button>
-                </span>
+              <li key={p.id}>
+                <MonOnBoard mon={p} onRemove={() => setPicks(picks.filter((x) => x.id !== p.id))} />
               </li>
             ))}
           </ul>
