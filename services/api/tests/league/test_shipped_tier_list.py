@@ -25,6 +25,14 @@ def test_prices_fit_the_draft_and_no_banned_pokemon_has_one() -> None:
     assert not listed.banned & set(listed.points)
 
 
+def test_captain_prices_fit_the_draft_and_some_pokemon_have_none() -> None:
+    listed = shipped_format().default_tier_list
+    assert set(listed.tera_points) < set(listed.points)
+    assert all(1 <= points <= 25 for points in listed.tera_points.values())
+    assert (listed.points["kingambit"], listed.tera_points["kingambit"]) == (9, 13)
+    assert "garchomp" not in listed.tera_points
+
+
 def test_every_name_leads_back_to_its_pokemon() -> None:
     """So a pasted list matches, accents included (Flabébé)."""
     assert all(species_key(name) == key for key, name in shipped_format().species.items())

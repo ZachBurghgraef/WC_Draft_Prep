@@ -49,6 +49,7 @@ export interface TierEntry {
   species_id: string;
   name: string;
   points: number | null;
+  tera_points: number | null;
   banned: boolean;
 }
 
@@ -68,6 +69,7 @@ export interface RosterPick {
 export interface DraftCoach {
   slot_id: number;
   name: string;
+  /** With Tera Captains at their captain price once they're named. */
   points_left: number;
   most_for_next_pick: number;
   owed: number;
@@ -101,5 +103,7 @@ export interface DraftMon {
   types: string[];
   /** null: no Point Value, so it can't be drafted. */
   points: number | null;
+  /** What it costs instead as a Tera Captain. null: it can't be one. */
+  teraPoints: number | null;
   banned: boolean;
 }

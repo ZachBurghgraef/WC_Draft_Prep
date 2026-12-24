@@ -15,6 +15,7 @@ from wcd_api.season.draft import (
     DraftRules,
     Pick,
     check_tera_captains,
+    points_spent,
 )
 
 A, B, C = 1, 2, 3
@@ -23,11 +24,11 @@ A, B, C = 1, 2, 3
 def rules(
     *, order: tuple[int, ...] = (A, B, C), size: int = 3, budget: int = 90, cost: int = 1
 ) -> DraftRules:
-    pool = {f"mon{i}": Draftable(cost, f"mon{i}") for i in range(40)}
+    pool = {f"mon{i}": Draftable(cost, f"mon{i}", cost) for i in range(40)}
     pool |= {
-        "star": Draftable(19, "star"),
-        "rotomwash": Draftable(8, "rotom"),
-        "rotomheat": Draftable(7, "rotom"),
+        "star": Draftable(19, "star", 22),
+        "rotomwash": Draftable(8, "rotom", 8),
+        "rotomheat": Draftable(7, "rotom", None),
     }
     return DraftRules(order, size, budget, pool)
 
@@ -176,17 +177,34 @@ def test_one_coach_missing_two_turns_in_a_row_does_not_look_like_everybody() -> 
     assert on_the_clock(draft) == A
 
 
-def test_tera_captains_are_chosen_after_the_draft_within_the_25_point_cap() -> None:
-    roster = [Pick(A, "star", 19), Pick(A, "mid", 6), Pick(A, "big", 7), Pick(A, "low", 1)]
+ROSTER = [Pick(A, "star", 19), Pick(A, "mid", 6), Pick(A, "big", 7), Pick(A, "low", 1)]
+CAPTAIN_PRICES = {"star": 22, "mid": 3, "low": 4}  # "big" can't be a Tera Captain
 
-    def refused(*chosen: str) -> str:
-        with pytest.raises(DraftError) as err:
-            check_tera_captains(roster, chosen, most=2, budget=25)
-        return err.value.code
 
-    check_tera_captains(roster, ["star", "mid"], most=2, budget=25)  # exactly 25
-    check_tera_captains(roster, [], most=2, budget=25)
-    assert refused("star", "big") == "captains-over-budget"
-    assert refused("mid", "big", "low") == "too-many-captains"
-    assert refused("mid", "mid") == "not-on-roster"
-    assert refused("pikachu") == "not-on-roster"
+def captains(*chosen: str, point_budget: int = 90) -> str:
+    """ "ok" or the refusal's code."""
+    try:
+        check_tera_captains(
+            ROSTER, chosen, CAPTAIN_PRICES, most=2, tera_budget=25, point_budget=point_budget
+        )
+    except DraftError as err:
+        return err.code
+    return "ok"
+
+
+def test_tera_captains_come_from_the_roster_within_the_25_point_cap() -> None:
+    assert captains() == "ok"
+    assert captains("star", "mid") == "ok"  # exactly 25 at their captain prices
+    assert captains("star", "low") == "captains-over-budget"
+    assert captains("star", "mid", "low") == "too-many-captains"
+    assert captains("mid", "mid") == "not-on-roster"
+    assert captains("pikachu") == "not-on-roster"
+    assert captains("big") == "cannot-be-captain"
+
+
+def test_a_tera_captain_costs_its_captain_price_instead_of_its_points() -> None:
+    assert points_spent(ROSTER, [], CAPTAIN_PRICES) == 33
+    assert points_spent(ROSTER, ["star"], CAPTAIN_PRICES) == 36
+    assert captains("star", point_budget=36) == "ok"
+    assert captains("star", point_budget=35) == "roster-over-budget"
+    assert captains("star", "mid", point_budget=33) == "ok"  # one dearer, one cheaper

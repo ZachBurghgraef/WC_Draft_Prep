@@ -29,6 +29,7 @@ def species_key(name: str) -> str:
 class DefaultTierList:
     source: str
     points: Mapping[str, int]  # by species id
+    tera_points: Mapping[str, int]  # what each costs as a Tera Captain; the rest can't be one
     banned: frozenset[str] = frozenset()
 
 
@@ -57,9 +58,11 @@ def load_default_tier_list(format_id: str) -> DefaultTierList:
     `wcd_api.dev.smogon_tier_list` makes one."""
     path = TIER_LISTS / f"{format_id}.json"
     if not path.exists():
-        return DefaultTierList("", {})
+        return DefaultTierList("", {}, {})
     data = json.loads(path.read_text())
-    return DefaultTierList(data["source"], data["points"], frozenset(data["banned"]))
+    return DefaultTierList(
+        data["source"], data["points"], data["tera_points"], frozenset(data["banned"])
+    )
 
 
 @lru_cache(maxsize=1)

@@ -37,6 +37,11 @@ def prices(league: League, season: Json) -> dict[str, tuple[int | None, bool]]:
     return {e["species_id"]: (e["points"], e["banned"]) for e in r.json()}
 
 
+def captain_prices(league: League, season: Json) -> dict[str, int | None]:
+    r = league.client.get(f"/seasons/{season['id']}/tier-list", headers=league.admin())
+    return {e["species_id"]: e["tera_points"] for e in r.json()}
+
+
 def paste(league: League, season: Json, text: str) -> list[str]:
     r = league.client.post(
         f"/admin/seasons/{season['id']}/tier-list/import",
@@ -76,14 +81,16 @@ def test_the_default_tier_list_leaves_unlisted_pokemon_undraftable(league: Leagu
     assert listed["unpriced"] == (None, False)
     assert "glitch" not in listed  # not legal in the format
     assert "retiredmon" not in listed  # in the snapshot, but not in the format
+    captains = captain_prices(league, create(league))
+    assert (captains["star"], captains["mon1"], captains["mon5"]) == (22, 1, None)
 
 
 def test_an_admin_prices_and_bans_pokemon(league: League) -> None:
     season = create(league)
     url = f"/admin/seasons/{season['id']}/tier-list"
     for species, body in (
-        ("unpriced", {"points": 3, "banned": False}),
-        ("star", {"points": 19, "banned": True}),
+        ("unpriced", {"points": 3, "tera_points": 5, "banned": False}),
+        ("star", {"points": 19, "tera_points": None, "banned": True}),
     ):
         assert (
             league.client.put(f"{url}/{species}", json=body, headers=league.admin()).status_code
@@ -91,8 +98,12 @@ def test_an_admin_prices_and_bans_pokemon(league: League) -> None:
         )
     listed = prices(league, season)
     assert (listed["unpriced"], listed["star"]) == ((3, False), (19, True))
+    captains = captain_prices(league, season)
+    assert (captains["unpriced"], captains["star"]) == (5, None)
     r = league.client.put(
-        f"{url}/missingno", json={"points": 1, "banned": False}, headers=league.admin()
+        f"{url}/missingno",
+        json={"points": 1, "tera_points": 1, "banned": False},
+        headers=league.admin(),
     )
     assert r.status_code == 404
 
@@ -114,10 +125,18 @@ def test_an_admin_pastes_a_tier_list_and_can_go_back_to_the_default(league: Leag
     assert current(league)["tier_list_source"] == "Test snapshot"
 
 
+def test_a_pasted_list_can_give_tera_captain_prices(league: League) -> None:
+    """A second value is the price as a Tera Captain; a dash or an empty cell means it can't be."""
+    season = create(league)
+    assert paste(league, season, "Star, 18, 24\nMon 1\t4\t\nMon 2, 3, -\nMon 3, 2\n\t\t\n") == []
+    captains = captain_prices(league, season)
+    assert [captains[k] for k in ("star", "mon1", "mon2", "mon3")] == [24, None, None, 2]
+
+
 def test_a_pasted_list_with_mistakes_changes_nothing_and_says_which_lines(league: League) -> None:
     season = create(league)
     before = prices(league, season)
-    bad = ["Pikablu, 4", "Star, lots", "Mon 1", "mon-2, 5"]
+    bad = ["Pikablu, 4", "Star, lots", "Mon 1", "mon-2, 5", "Mon 3, 4, lots", "Mon 4, 1, 2, 3"]
     assert paste(league, season, "\n".join(["Mon 2, 3", *bad])) == bad
     assert prices(league, season) == before
 
@@ -154,10 +173,11 @@ def test_settings_that_make_no_sense_are_refused(league: League, change: Json, s
 def test_the_next_season_copies_the_last_ones_settings_and_tier_list(league: League) -> None:
     first = create(league)
     save(league, first, point_budget=100)
-    paste(league, first, "Star, 7")
+    paste(league, first, "Star, 7, 9")
     second = create(league, "Season 2")
     assert (second["settings"]["point_budget"], second["tier_list_source"]) == (100, "Our sheet")
     assert prices(league, second)["star"] == (7, False)
+    assert captain_prices(league, second)["star"] == 9
     assert current(league)["name"] == "Season 2"
 
 

@@ -226,12 +226,36 @@ def test_tera_captains_are_named_after_the_draft_by_their_own_coach(room: Room) 
     assert [c["tera_captains"] for c in room.see(room.misty)["coaches"]] == [["star"], []]
 
 
+def test_captain_prices_come_out_of_the_same_budget(room: Room) -> None:
+    def name(headers: dict[str, str], *species: str) -> int:
+        url = f"/pools/{room.pool}/tera-captains"
+        r = room.league.client.put(url, json={"species_ids": species}, headers=headers)
+        return int(r.status_code)
+
+    def points_left() -> list[int]:
+        return [c["points_left"] for c in room.see()["coaches"]]
+
+    room.pick(room.zach, "star")
+    for headers, species in ((room.misty, "mon1"), (room.misty, "mon5"), (room.zach, "mon3")):
+        room.pick(headers, species)
+    assert points_left() == [70, 88]
+    assert name(room.zach, "star", "mon3") == 204  # Star is 19 points, or 22 as a captain
+    assert name(room.misty, "mon5") == 409  # can't be one
+    assert points_left() == [67, 88]
+    assert name(room.zach) == 204
+    assert points_left() == [70, 88]
+
+
 def test_rules_and_order_are_fixed_once_a_draft_starts_but_the_timer_is_not(room: Room) -> None:
     league, client = room.league, room.league.client
     assert configure(league, room.season_id, point_budget=100) == 409
     assert configure(league, room.season_id, pick_timer_seconds=60) == 204
     for method, url, body in (
-        ("PUT", f"/admin/seasons/{room.season_id}/tier-list/star", {"points": 1, "banned": False}),
+        (
+            "PUT",
+            f"/admin/seasons/{room.season_id}/tier-list/star",
+            {"points": 1, "tera_points": 1, "banned": False},
+        ),
         ("POST", f"/admin/seasons/{room.season_id}/tier-list/import", {"text": "Star, 1"}),
         ("POST", f"/admin/seasons/{room.season_id}/tier-list/reset", None),
         ("PUT", f"/admin/pools/{room.pool}/order", {"slot_ids": [room.misty_slot]}),

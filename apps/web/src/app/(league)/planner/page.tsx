@@ -26,7 +26,12 @@ async function Planner() {
   const { types, chart } = typeChart(format);
   if (!season) {
     // Nothing to spend or save yet, but the type coverage still works.
-    const mons = listDraftableSpecies(format).map((s) => ({ ...s, points: null, banned: false }));
+    const mons = listDraftableSpecies(format).map((s) => ({
+      ...s,
+      points: null,
+      teraPoints: null,
+      banned: false,
+    }));
     return (
       <>
         <p className="text-sm text-muted">
@@ -50,7 +55,7 @@ async function Planner() {
       <p className="text-sm text-muted">
         Plan {season.settings.roster_size} Pokémon within {season.settings.point_budget} points for{" "}
         {season.name}, and see how the team holds up against each attacking type. Only you can see
-        your boards. They show up beside the draft room too.
+        your boards. They show up in the draft room too.
       </p>
       <DraftPlanner
         seasonId={season.id}

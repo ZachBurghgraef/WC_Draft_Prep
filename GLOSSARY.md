@@ -68,7 +68,7 @@ A **Skipped Pick** made later, on the **Coach's** next turn alongside their curr
 _Avoid_: Make-up pick, deferred pick
 
 **Tier List**:
-The list giving every draftable Pokémon its **Point Value**, shared by all of a **Season's** **Pools**; starts from Smogon's Gen 9 draft values or the last **Season's** list, and **Admins** can edit it until a **Draft** starts.
+The list giving every draftable Pokémon its **Point Value** and its price as a **Tera Captain**, shared by all of a **Season's** **Pools**; starts from Smogon's Gen 9 draft values or the last **Season's** list, and **Admins** can edit it until a **Draft** starts.
 _Avoid_: Point list, price list
 
 **Point Value**:
@@ -84,7 +84,7 @@ All the Pokémon a **Coach** drafted for a **Season**, typically 8 or 9.
 _Avoid_: Team (a **Team** is the 6 brought to one **Battle**), draft board, box
 
 **Tera Captain**:
-One of the two **Roster** Pokémon a **Coach** names after the **Draft** as the only ones allowed to Terastallize.
+One of the two **Roster** Pokémon a **Coach** names after the **Draft** as the only ones allowed to Terastallize. Each costs its captain price, from the **Tier List**, instead of its **Point Value**; a Pokémon without one can't be a Tera Captain.
 _Avoid_: Tera user, captain
 
 **Free Agent**:
