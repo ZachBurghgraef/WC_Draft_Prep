@@ -194,6 +194,18 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** building the live draft (2026-12-24). Decide before M3 checks **Teams** on the **Battle Server**.
 - **Status:** open
 
+### Who notices when backups stop
+
+- **Question:** The backup service marks itself unhealthy when a copy fails, but only someone looking at the server sees it. The upload address also expires on a date Zach picks. Should the Admin page show when the last copy was made, or should something message Zach?
+- **Source:** ADR 0014 (2026-12-24)
+- **Status:** open
+
+### A copy outside the Oracle account
+
+- **Question:** The server and its backups share one Oracle account, so losing the account loses both. Is that worth a second place for copies, given that another company, or Zach's own computer, would then hold (locked) player data?
+- **Source:** ADR 0014 (2026-12-24)
+- **Status:** open
+
 ## Closed
 
 ### Does cancelling Discord's token make it ask for permission every time

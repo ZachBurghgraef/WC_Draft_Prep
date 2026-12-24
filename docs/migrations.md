@@ -22,4 +22,6 @@ nothing: if a migration fails, the database stays as it was and the API doesn't 
    database layout from before migrations began, and checks that every row is still there.
 
 Never edit a migration that has been deployed; add another. There's no way back down: to undo a
-deploy that changed the database, restore a backup from before it.
+deploy that changed the database, restore a backup from before it. Make one just before such a
+deploy; `deploy/README.md` has the commands for both. Restoring an older backup is fine: the API
+brings it up to date when it starts.
