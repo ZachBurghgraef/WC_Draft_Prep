@@ -35,7 +35,7 @@ any time. Section 6 needs everything above it.
 - [x] 👤 Sign up for an Oracle Cloud Free Tier account. Pick the **home region** carefully: it
   can't be changed later, and free Arm capacity is easier to get in quieter regions. A US East
   region keeps the battle server close to most of the league.
-- [ ] 👤 **Upgrade the account to Pay As You Go.** It needs a card, but you're still billed $0
+- [x] 👤 **Upgrade the account to Pay As You Go.** It needs a card, but you're still billed $0
   inside the Always Free limits. Expect a temporary $100 hold on the card. This stops Oracle
   reclaiming the VM when it looks idle (under 20% CPU, network and memory over 7 days), which a
   small league server often will.
@@ -133,7 +133,7 @@ These are what's missing from the repo today. Most belong to milestones M1 and M
 ## 7. First bring-up on the VM
 
 - [x] 👤 SSH in and run `deploy/setup-vm.sh` (commands in `deploy/README.md`). It clones the repo.
-- [ ] 👤 As the `deploy` user, create `deploy/.env` from `.env.example` with the real
+- [x] 👤 As the `deploy` user, create `deploy/.env` from `.env.example` with the real
   values (hostname, secrets). Save a copy of `WCD_ID_KEY` in your password manager: if it's
   lost, every coach needs a new invite (ADR 0013).
 - [x] 👤 Run `docker compose -f deploy/compose.yaml up -d --build` (`deploy/README.md`).
