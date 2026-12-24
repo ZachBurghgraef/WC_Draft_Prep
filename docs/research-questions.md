@@ -206,6 +206,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** ADR 0014 (2026-12-24)
 - **Status:** open
 
+### Coaches in more than one League
+
+- **Question:** The Leagues page can list several **Leagues**, but the planner, draft room and prep sheet use only the first. Will anyone be in two, so that each page has to know which **League** it is for?
+- **Source:** `.scratch/site-structure/spec.md`, question 4 (2026-12-24)
+- **Status:** open
+
 ## Closed
 
 ### Does cancelling Discord's token make it ask for permission every time

@@ -270,8 +270,10 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   speed comparison (no likely or earlier sets), calcs prefilled from both rosters via `@smogon/calc`,
   and a matchup facts tab that finds pins (knockouts a certain set forces) and
   STAB coverage for both rosters, never from the opponent's real sets.
-  - [x] Speed chart (`apps/web/src/components/speed-chart.tsx`, shared with Learn), on sample
-    rosters until seasons have real ones.
+  - [x] Speed chart (`apps/web/src/components/speed-chart.tsx`, shared with Learn).
+  - [x] Shows the coach's drafted **Roster** against an opponent they choose, reached from `/leagues`.
+    Sample rosters show only until their draft is finished.
+  - [ ] Open on this week's opponent, once M4 has a schedule.
   - [x] Main view: base Speed list, type gaps, support moves.
   - [x] Matchup facts tab: speed chart, full type charts, base stats.
   - [x] Pins and STAB coverage on the facts tab. Clicking a move adds it to the week's set, saved in the browser.

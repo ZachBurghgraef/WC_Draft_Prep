@@ -1,11 +1,14 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BOTH_SIDES, type Side } from "@/components/team-label";
-import { currentMatchup } from "@/lib/prep/matchup";
+import { getFormat } from "@/lib/format";
+import { loadMatchup, oneParam, type PrepMatchup } from "@/lib/prep/load";
+import { matchupOf, type Rosters } from "@/lib/prep/matchup";
 import { parseTeras, type Tera } from "@/lib/prep/tera";
 import { rosterThreats, teraEffect, type ShownThreat } from "@/lib/prep/threats";
 import { speedRow } from "@/lib/speed";
 import { Card } from "../card";
+import { MatchupBar } from "../matchup-bar";
 import { BaseStats } from "./base-stats";
 import { MoveDialogProvider } from "./move-dialog";
 import { Pins, type Pinner } from "./pins";
@@ -20,10 +23,10 @@ const OTHER: Record<Side, Side> = { you: "opponent", opponent: "you" };
 
 type Threats = Record<Side, readonly ShownThreat[]>;
 
-/** Worked out once per build, because the Rosters are samples. */
-async function threatsOfBoth(): Promise<Threats> {
+/** Kept for each pair of Rosters, because it only changes when one of them does. */
+async function threatsOfBoth(rosters: Rosters): Promise<Threats> {
   "use cache";
-  const { format, you, opponent } = currentMatchup();
+  const { format, you, opponent } = matchupOf(rosters);
   const [yours, theirs] = await Promise.all([
     rosterThreats(format, you.species, opponent.species),
     rosterThreats(format, opponent.species, you.species),
@@ -33,11 +36,12 @@ async function threatsOfBoth(): Promise<Threats> {
 
 /** The threats once a Pokémon has Terastallized, and what that changed. */
 async function threatsWithTera(
+  rosters: Rosters,
   before: Threats,
   teras: Record<Side, readonly Tera[]>,
 ): Promise<Threats> {
   if (teras.you.length + teras.opponent.length === 0) return before;
-  const matchup = currentMatchup();
+  const matchup = matchupOf(rosters);
   const threatsOf = async (side: Side) => {
     const threats = await rosterThreats(
       matchup.format,
@@ -67,24 +71,34 @@ const pinsOf = ({ name, sprite, tera, targets, pinless, effect }: ShownThreat): 
 
 /** Pins and STAB coverage, with the Teras from the page's address. */
 async function ThreatSections({
-  before,
-  searchParams,
-}: { before: Threats } & Pick<PageProps<"/prep/facts">, "searchParams">) {
-  const params = await searchParams;
-  const { format, you, opponent } = currentMatchup();
-  const teras = {
-    you: parseTeras(format, you.species, params.you),
-    opponent: parseTeras(format, opponent.species, params.opponent),
-  };
-  const threats = await threatsWithTera(before, teras);
-  const choicesOf = (side: Side) =>
-    (side === "you" ? you : opponent).species.map(({ name }) => ({
-      name,
-      types: format.teraTypes(name),
-    }));
+  matchup: { rosters, teras: options, key, teams },
+  params,
+}: {
+  matchup: PrepMatchup;
+  params: Awaited<PageProps<"/prep/facts">["searchParams"]>;
+}) {
+  const format = getFormat(rosters.formatId);
+  const chosen = (side: Side) =>
+    parseTeras(
+      format,
+      options[side].names.map((name) => ({ name })),
+      params[side],
+      options[side].rows,
+    );
+  const teras = { you: chosen("you"), opponent: chosen("opponent") };
+  const threats = await threatsWithTera(rosters, await threatsOfBoth(rosters), teras);
+  const menuOf = (side: Side) => ({
+    rows: options[side].rows,
+    captains: options[side].captains,
+    choices: options[side].names.map((name) => ({ name, types: format.teraTypes(name) })),
+  });
   return (
-    <MoveDialogProvider>
-      <TeraMenus choices={{ you: choicesOf("you"), opponent: choicesOf("opponent") }} teras={teras}>
+    <MoveDialogProvider matchup={key}>
+      <TeraMenus
+        menus={{ you: menuOf("you"), opponent: menuOf("opponent") }}
+        teras={teras}
+        vs={teams?.opponent.slotId}
+      >
         <Pins you={threats.you.map(pinsOf)} opponent={threats.opponent.map(pinsOf)} />
         <StabCoverageTables {...threats} />
       </TeraMenus>
@@ -93,8 +107,9 @@ async function ThreatSections({
 }
 
 export default async function FactsPage({ searchParams }: PageProps<"/prep/facts">) {
-  const before = await threatsOfBoth();
-  const matchup = currentMatchup();
+  const params = await searchParams;
+  const loaded = await loadMatchup(oneParam(params.vs));
+  const matchup = matchupOf(loaded.rosters);
   const speeds = BOTH_SIDES.flatMap((side) =>
     matchup[side].species.map((s) => speedRow(matchup.format, side, s.name)),
   );
@@ -105,7 +120,9 @@ export default async function FactsPage({ searchParams }: PageProps<"/prep/facts
   const statsOf = (side: Side) =>
     matchup[side].species.map(({ name, sprite, baseStats }) => ({ name, sprite, baseStats }));
   return (
-    <div className="space-y-10">
+    // What a Coach picked or assigned on this page belongs to one matchup, so another starts fresh.
+    <div key={loaded.key} className="space-y-10">
+      <MatchupBar matchup={loaded} />
       <Card
         title="How fast each Pokémon can be"
         intro="Where two bars overlap, either Pokémon could move first. Click one of yours at a speed to give it that speed. Assigned speeds reset when you leave this tab."
@@ -113,7 +130,7 @@ export default async function FactsPage({ searchParams }: PageProps<"/prep/facts
         <SpeedTiers rows={speeds} />
       </Card>
       <Suspense fallback={<p className="text-sm text-muted">Working out the Pins…</p>}>
-        <ThreatSections before={before} searchParams={searchParams} />
+        <ThreatSections matchup={loaded} params={params} />
       </Suspense>
       <TypeCharts you={typeChartOf("you")} opponent={typeChartOf("opponent")} />
       <BaseStats you={statsOf("you")} opponent={statsOf("opponent")} />

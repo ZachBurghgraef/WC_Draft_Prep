@@ -78,6 +78,14 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await expect(gary.getByLabel("Board name")).toHaveValue("Steel plan");
   await expect(gary.getByRole("button", { name: "Remove Corviknight" })).toBeVisible();
 
+  // The league page says what comes next, and the prep sheet still shows sample teams.
+  await gary.goto("/leagues");
+  await gary.getByRole("link", { name: /Draft Test League.*hasn't drafted yet/ }).click();
+  await expect(gary.getByText(/Pool A hasn't drafted yet/)).toBeVisible();
+  await gary.goto("/prep");
+  await expect(gary.getByText(/These are sample rosters/)).toBeVisible();
+  await gary.goto("/planner");
+
   // Gary is already in the room when the Admin starts the draft.
   await gary.getByRole("link", { name: "Draft room" }).click();
   await expect(gary.getByText(/hasn't started drafting/)).toBeVisible();
@@ -117,5 +125,42 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await expect(page.getByRole("cell", { name: /Corviknight.*Tera/ })).toBeVisible();
   await page.goto("/draft");
   await expect(page).toHaveURL(`${E2E.siteUrl}/draft/room`);
+
+  // From the home page, through the league, to a prep sheet that already has both Rosters.
+  await page.goto("/");
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: /^Leagues/ })
+    .click();
+  await page.getByRole("link", { name: /Draft Test League.*Your roster is ready/ }).click();
+  await expect(page).toHaveURL(/\/leagues\/\d+$/);
+  const mine = page.getByRole("list", { name: "Your roster" });
+  await expect(mine.getByRole("listitem")).toHaveCount(2);
+  await expect(mine).toContainText("Garchomp");
+  await expect(page.getByRole("list", { name: "Gary's roster" })).toContainText(
+    "Corviknight, Tera Captain",
+  );
+  await page.getByRole("link", { name: "Prep for Gary" }).click();
+  await expect(page.getByRole("combobox", { name: "Opponent" })).toContainText("Gary");
+  const speeds = page.getByRole("list").filter({ hasText: "Garchomp" }).first();
+  await expect(speeds).toContainText("Toxapex");
+  await expect(speeds.getByRole("listitem")).toHaveCount(4);
+  await page.getByRole("link", { name: "Matchup facts" }).click();
+  await expect(page).toHaveURL(/\/prep\/facts\?vs=\d+$/);
+  await expect(page.getByRole("button", { name: /^Pikachu, has a Pin on \d of 2/ })).toBeVisible();
+
+  // Gary's one Tera Captain is ready to pick a type for. Ash has named none, so anyone can Tera.
+  const theirTera = page.getByRole("group", { name: "Opponent Tera" });
+  await expect(theirTera.getByLabel("Tera Pokémon 1")).toHaveValue("Corviknight");
+  await expect(theirTera.getByLabel("Tera Pokémon 2")).toHaveCount(0);
+  await expect(
+    page.getByRole("group", { name: "Your Roster Tera" }).getByLabel("Tera Pokémon 1"),
+  ).toContainText("Pikachu");
+  await theirTera.getByLabel("Tera type 1").selectOption("Water");
+  await expect(page).toHaveURL(/facts\?vs=\d+&opponent=Corviknight%3AWater$/);
+
+  // A league you aren't in looks like it doesn't exist.
+  await page.goto("/leagues/9999");
+  await expect(page.getByText(/could not be found/)).toBeVisible();
   await gary.context().close();
 });
