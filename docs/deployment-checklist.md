@@ -7,9 +7,9 @@ The target is $0 a month:
 
 | Piece | Host |
 | --- | --- |
-| `apps/web` (Next.js) | Vercel Hobby |
+| `apps/web` (Next.js) | Vercel Hobby (project set up 2026-12-22, deploys from `main`) |
 | `services/showdown` (**Battle Server**), `services/api` (FastAPI + knowledge graph), light worker | One Oracle Cloud Always Free Arm VM, Docker Compose, Caddy for HTTPS |
-| Postgres | Neon free plan |
+| Postgres (not needed for the first deploy) | Neon free plan |
 | Heavy, occasional jobs | GitHub Actions |
 
 **How to read this list**
@@ -26,7 +26,7 @@ any time. Section 6 needs everything above it.
 
 ## 1. Merge the open pull requests
 
-- [ ] 👤 Review and merge PR 7 (linters, planned tests for every milestone, injectable game
+- [x] 👤 Review and merge PR 7 (linters, planned tests for every milestone, injectable game
   format). It changes CI, so later deploy work builds on it.
 - [x] 👤 Review and merge PR 8 (recommender scoring design spec).
 
@@ -36,8 +36,9 @@ any time. Section 6 needs everything above it.
   can't be changed later, and free Arm capacity is easier to get in quieter regions. A US East
   region keeps the battle server close to most of the league.
 - [ ] 👤 **Upgrade the account to Pay As You Go.** It needs a card, but you're still billed $0
-  inside the Always Free limits. This stops Oracle reclaiming the VM when it looks idle
-  (under 20% CPU, network and memory over 7 days), which a small league server often will.
+  inside the Always Free limits. Expect a temporary $100 hold on the card. This stops Oracle
+  reclaiming the VM when it looks idle (under 20% CPU, network and memory over 7 days), which a
+  small league server often will.
 - [ ] 👤 Create a **budget alert** (Billing, Budgets) at $1 so any accidental paid resource
   emails you straight away.
 - [ ] 👤 Create the VM: shape `VM.Standard.A1.Flex` (Arm, Always Free eligible), Ubuntu 24.04,
@@ -47,13 +48,11 @@ any time. Section 6 needs everything above it.
   - If you get "Out of host capacity", retry later or in another availability domain. If it
     never comes, the fallbacks in ADR 0005 apply (Google Cloud e2-micro free, or a Hetzner VPS
     at about $7 a month).
-- [ ] 👤 Reserve a **public IP** (Networking, Reserved public IPs) and attach it, so the address
-  survives a stop and start.
 - [ ] 👤 Open ports 80 and 443 in the VCN's security list (ingress, TCP, source `0.0.0.0/0`).
   Leave 22 open for SSH.
-- [ ] 👤 SSH in once and open 80 and 443 in the VM's own firewall too. Oracle's Ubuntu images
-  ship iptables rules that block everything but SSH, so the security list alone isn't enough.
-  Claude can give you the exact commands, or put them in the setup script below.
+
+The VM's own firewall also blocks 80 and 443 on Oracle's Ubuntu images; `deploy/setup-vm.sh`
+opens them.
 
 ## 3. A hostname for HTTPS
 
@@ -61,12 +60,15 @@ Caddy needs a hostname, not a bare IP, to get a free Let's Encrypt certificate.
 
 - [ ] 👤 Pick one:
   - **Free:** a DuckDNS subdomain (for example `wcd-league.duckdns.org`) pointed at the
-    reserved IP.
+    VM's public IP.
   - **About $10 a year:** your own domain, with `battle.` and `api.` records pointing at the VM
     and the root pointing at Vercel. Nicer links, but it breaks the $0 target.
-- [ ] 👤 Point the hostname at the reserved IP and tell the setup thread which name you chose.
+- [ ] 👤 Point the hostname at the VM's public IP and tell the setup thread which name you chose.
 
-## 4. Neon: Postgres
+## 4. Neon: Postgres (later)
+
+Skip this for the first deploy: no code reads a Postgres connection string yet. It's needed only
+if league data or the job queue moves to Postgres (`docs/research-questions.md`).
 
 - [ ] 👤 Create a Neon account and a project (free plan: 1 GB storage, 100 compute-hours a month,
   sleeps after 5 idle minutes). Pick the AWS region closest to the Oracle region.
@@ -82,7 +84,8 @@ Caddy needs a hostname, not a bare IP, to get a free Let's Encrypt certificate.
   (`services/api/src/wcd_api/dev/fake_discord.py`); switching is configuration only.
 - [ ] 👤 Create a Vercel account on the **Hobby** plan, import
   `ZachBurghgraef/WC_Draft_Prep`, and set the project's **Root Directory** to `apps/web`.
-  Every push to `main` then deploys the site, and every PR gets a preview URL. Website deploys
+  Every push to `main` then deploys the site, and every PR gets a preview URL. `dev` has a fixed
+  preview URL for trying work before it goes to `main` (`docs/branches.md`). Website deploys
   don't touch the battle server, so they're safe at any time.
 - [ ] 👤 Add the site's environment variables in Vercel: `WCD_API_URL` (the VM's HTTPS URL)
   and `DISCORD_CLIENT_ID`. The Discord secret goes only to the API (`deploy/.env`), not Vercel.
@@ -122,16 +125,17 @@ These are what's missing from the repo today. Most belong to milestones M1 and M
 - [x] 🛠️ **`deploy/restart-test.sh`**: Coach accounts, slots, invites, sessions and linked Showdown
   names (API database), Showdown's logs and Caddy's certificates survive a restart, `down`/`up`,
   a rebuild and a Docker restart. Runs in CI.
-- [ ] 🛠️ **`deploy/setup-vm.sh`**: one-time VM setup. Docker Engine and the Compose plugin,
-  the iptables rules for 80 and 443, unattended security upgrades, and a `deploy` user.
+- [x] 🛠️ **`deploy/setup-vm.sh`**: one-time VM setup. Docker and the Compose plugin, the iptables
+  rules for 80 and 443, unattended security upgrades (all but Docker's, which would end live
+  **Battles**), and a `deploy` user with the repo. `deploy/setup-vm-test.sh` checks it in CI.
 - [ ] 🛠️ **Deploy workflow** (`.github/workflows/deploy.yml`), see section 8.
 
 ## 7. First bring-up on the VM
 
-- [ ] 👤 SSH in and run `deploy/setup-vm.sh`.
-- [ ] 👤 Clone the repo on the VM and create `deploy/.env` from `.env.example` with the real
-  values (Neon string, hostname, secrets). Save a copy of `WCD_ID_KEY` in your password manager:
-  if it's lost, every coach needs a new invite (ADR 0013).
+- [ ] 👤 SSH in and run `deploy/setup-vm.sh` (commands in `deploy/README.md`). It clones the repo.
+- [ ] 👤 As the `deploy` user, create `deploy/.env` from `.env.example` with the real
+  values (hostname, secrets). Save a copy of `WCD_ID_KEY` in your password manager: if it's
+  lost, every coach needs a new invite (ADR 0013).
 - [ ] 👤 Run `docker compose -f deploy/compose.yaml up -d --build` (`deploy/README.md`).
 - [ ] 👤 Check it works, or ask Claude to walk through it with you:
   - `https://<hostname>/health` (API) answers.

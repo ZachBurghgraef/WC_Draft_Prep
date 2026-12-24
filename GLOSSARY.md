@@ -10,8 +10,12 @@ An invite-only group of **Coaches** who play **Seasons** together under one set 
 _Avoid_: Group, server, community
 
 **Season**:
-One run of a **League**: a **Draft**, then a **Schedule** of **Matches**, then standings.
+One run of a **League**: each **Pool** has a **Draft**, then a **Schedule** of **Matches**, then standings.
 _Avoid_: Split, split season
+
+**Pool**:
+A group of **Coaches** within a **Season** who draft together on one board; the same Pokémon can be drafted once in each **Pool**. A **Coach** is in one **Pool** per **Season**, and all **Pools** share the **Tier List** and rules. **Coaches** from different **Pools** can still meet in a **Match** if the **Schedule** says so.
+_Avoid_: Division, conference, bracket
 
 **Coach**:
 A person in a **League** who drafts a **Roster** and plays its **Matches**.
@@ -80,7 +84,7 @@ One of the two **Roster** Pokémon a **Coach** names after the **Draft** as the 
 _Avoid_: Tera user, captain
 
 **Free Agent**:
-A draftable Pokémon on no **Roster** in the current **Season**.
+A draftable Pokémon on no **Roster** in the **Coach's** **Pool** in the current **Season**.
 _Avoid_: Undrafted, waiver
 
 **Free Agent Trade**:
@@ -102,8 +106,16 @@ _Avoid_: Suggestion, auto-pick
 ## Playing
 
 **Schedule**:
-Which **Coaches** play each other in which week of a **Season**; round robin unless an **Admin** enters one.
-_Avoid_: Fixtures, calendar
+Which **Coaches** play each other in which week of a **Season**; entered by an **Admin**, who can start from a round robin.
+_Avoid_: Fixtures, calendar (the calendar on Home shows **Events**)
+
+**Rivalry Week**:
+A week whose matchups stay hidden from **Coaches** until that week begins.
+_Avoid_: Mystery week, secret week
+
+**Event**:
+Something with a date on the Home calendar: a post by an **Admin**, a **Draft**, a deadline or an agreed **Match** time.
+_Avoid_: Announcement, reminder
 
 **Catch-up Week**:
 One extra week after the last scheduled week of a **Season** for finishing postponed **Matches**.
@@ -162,7 +174,7 @@ An offensive matchup outcome, such as a guaranteed knockout, that one Pokémon's
 _Avoid_: Trap (trapping stops a switch), hard counter, wall (a **Pin** is never defensive)
 
 **Closed Team Sheet**:
-The rule that a **Coach** sees an opponent's **Roster** before a **Match** but not their **Sets**; the default for 6v6 singles.
+The rule that a **Coach** sees an opponent's **Roster** before a **Match** but not their **Sets**; the default for 6v6 singles. Once the **Match** ends, both **Coaches'** full **Sets** are open to the whole **League**.
 _Avoid_: Hidden team, closed sheets (as a verb phrase)
 
 **Battle Server**:

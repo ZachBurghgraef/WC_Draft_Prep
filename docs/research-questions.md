@@ -91,12 +91,41 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Question:** Keep Postgres on Neon's free plan, or run it in the same Docker Compose file on the Oracle VM? Neon sleeps after 5 idle minutes, so the first request after a quiet spell waits for it to wake; Postgres on the VM avoids that and the network hop, but backups become ours to run.
 - **Privacy (2026-12-23):** on Neon, one more company would hold player data (ADR 0013). A point for keeping it on the VM.
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
-- **Status:** open (Neon is the default for now)
+- **Status:** open (not needed for the first deploy: no code uses Postgres yet, 2026-12-22)
 
 ### Reliability of Oracle's free Arm VM
 
 - **Question:** Does the Always Free Arm VM stay up without being reclaimed or limited, even on Pay As You Go? Note how long it runs without trouble before the first **Season**.
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
+- **Status:** open
+
+### MVP race formula for Pokémon
+
+- **Question:** How should the season MVP race rank Pokémon? KOs minus faints is the placeholder, but it favours attackers over walls and support. Should indirect KOs credit the Pokémon that caused them, and does a second race (damage taken, healing) cover support? How did the league's old Excel sheets rank it, and which past stats can be imported?
+- **Source:** `.scratch/site-structure/spec.md` (Zach, 2026-12-23). Zach will share the sheets in a later session.
+- **Status:** open
+
+### Forcing progress against a team
+
+- **Question:** How do you force progress against a team, meaning every answer the opponent has costs them something? Can our knowledge graph experiments find the combinations that do it?
+- **Zach's example:** Galarian Slowking uses Future Sight, then Hoopa-Unbound comes in and can click almost any move, because whatever switches in has to take the attack and Future Sight together. This isn't the same as breaking a defensive core.
+- **Possible experiment (proposed):** use the graph to find pairs where one Pokémon's delayed or lasting pressure (Future Sight, hazards, status, trapping) hits what normally checks its partner. Then see in replays whether **Teams** with those pairs gain ground more often, allowing for player skill.
+- **Relates to:** "Player skill in the recommender", "Loop scoring" and "Game-state score" (a way to measure ground gained).
+- **Source:** Learn section planning, `.scratch/learn/battle-strategy.md` (Zach, 2026-12-23). Come back to it when we run the knowledge graph experiments. Zach put the Learn lesson on hold until then.
+- **Status:** open
+
+### Do the Learn lessons work?
+
+- **Question:** Do **Coaches** make fewer of the mistakes a lesson covers after playing it? Possible signals: whether their first pick after the rewind is the better play, and how often the same mistake shows up in their **Battles** before and after. Nothing is recorded today.
+- **Relates to:** "Player skill from battle decisions", since a **Coach** who improves for other reasons looks the same.
+- **Source:** playable Learn lessons, `apps/web/src/lib/learn/` (2026-12-23)
+- **Status:** open
+
+### Playoffs
+
+- **Question:** How do playoffs work, and do they bring **Pools** together? Not designed yet.
+- **Settled so far:** **Pools** can play each other during the regular **Season**, depending on the **Season** and its **Schedule** (Zach, 2026-12-24).
+- **Source:** `.scratch/site-structure/spec.md` (2026-12-23)
 - **Status:** open
 
 ### Login inside the embedded Showdown client

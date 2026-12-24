@@ -6,9 +6,14 @@ import { E2E } from "./e2e/stack";
 // Set PLAYWRIGHT_CHROMIUM_PATH to use a Chromium that is already installed.
 const chromium = {
   ...devices["Desktop Chrome"],
-  launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH
-    ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH }
-    : {},
+  launchOptions: {
+    // Keeps the sandboxed replay iframe in the page's process; Playwright can't stub requests
+    // or scale screenshots in it otherwise.
+    args: ["--disable-features=IsolateSandboxedIframes"],
+    ...(process.env.PLAYWRIGHT_CHROMIUM_PATH && {
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH,
+    }),
+  },
 };
 
 export default defineConfig({

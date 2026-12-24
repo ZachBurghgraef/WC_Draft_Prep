@@ -41,10 +41,11 @@ showdown() {
 }
 
 # Builds the Docker images, checks the whole back end through Caddy, then checks that what it
-# keeps survives restarts. Needs Docker.
+# keeps survives restarts, then tests the VM setup script in a clean Ubuntu. Needs Docker.
 deploy() {
   "$root/deploy/smoke-test.sh"
   "$root/deploy/restart-test.sh"
+  "$root/deploy/setup-vm-test.sh"
 }
 
 case "${1:-all}" in

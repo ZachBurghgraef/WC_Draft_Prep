@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DiscordButton } from "@/components/discord-button";
+import { SignInPanel } from "@/components/sign-in-panel";
 import { accessMessage } from "@/lib/access/messages";
 import { safeNext } from "@/lib/access/routes";
 
@@ -8,16 +9,11 @@ export const metadata: Metadata = { title: "Sign in" };
 
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
-    <section className="mx-auto max-w-md space-y-4">
-      <h1 className="text-2xl font-semibold">Sign in</h1>
-      <p className="text-sm text-muted">
-        The league is invite-only. Coaches sign in with Discord. If you&apos;re new, open the invite
-        link an admin sent you instead.
-      </p>
+    <SignInPanel>
       <Suspense>
         <SignInForm searchParams={searchParams} />
       </Suspense>
-    </section>
+    </SignInPanel>
   );
 }
 

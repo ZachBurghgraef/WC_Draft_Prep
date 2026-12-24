@@ -12,10 +12,11 @@ test.describe("signed out", () => {
     await expect(page.getByRole("link", { name: "Sign in with Discord" })).toBeVisible();
   });
 
-  test("the landing page stays public", async ({ page }) => {
+  test("Home asks a signed-out visitor to sign in and shows nothing else", async ({ page }) => {
     const response = await page.goto("/");
     expect(response?.ok()).toBe(true);
-    await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Sign in with Discord" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Draft Planner" })).toHaveCount(0);
   });
 
   test("a Discord account without an invite gets no account", async ({ page }) => {
