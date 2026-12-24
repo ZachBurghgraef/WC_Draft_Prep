@@ -1,0 +1,43 @@
+"""Battle tables. A change here needs a migration too (`docs/migrations.md`).
+
+The logs themselves aren't here: they live behind `BattleLogs` (`logs.py`), so the database and its
+backups stay small. Rows point at Coach Slots, never at a Showdown username (ADR 0013, ADR 0015).
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import JSON, Boolean, Column, ForeignKey, Integer, String, Table, UniqueConstraint
+
+from wcd_api.db import UtcDateTime, metadata
+
+battles = Table(
+    "battle",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("league_id", ForeignKey("league.id"), nullable=False),
+    Column("match_id", ForeignKey("match.id")),  # none for an imported replay
+    Column("source", String(16), nullable=False),  # "battle-server" | "showdown-replay"
+    Column("source_id", String(100), nullable=False),  # the room or replay id
+    Column("format_id", String(64), nullable=False),
+    Column("p1_slot_id", ForeignKey("coach_slot.id")),
+    Column("p2_slot_id", ForeignKey("coach_slot.id")),
+    Column("started_at", UtcDateTime, nullable=False),
+    Column("ended_at", UtcDateTime),  # none while it's live
+    UniqueConstraint("league_id", "source", "source_id", name="saved_once_per_league"),
+)
+
+# What one Pokémon did in one Battle. Facts only; how the MVP race ranks them isn't settled.
+battle_stats = Table(
+    "battle_stat",
+    metadata,
+    Column("battle_id", ForeignKey("battle.id"), primary_key=True),
+    Column("side", String(2), primary_key=True),  # "p1" | "p2"
+    Column("species_id", String(64), primary_key=True),
+    Column("kos", Integer, nullable=False),
+    Column("indirect_kos", Integer, nullable=False),  # poison, hazards and so on; not in `kos`
+    Column("fainted", Boolean, nullable=False),
+    Column("damage_dealt", Integer, nullable=False),  # % of max HP
+    Column("damage_taken", Integer, nullable=False),
+    Column("switches_in", Integer, nullable=False),
+    Column("revealed", JSON, nullable=False),  # move, item, ability or Tera type -> turn
+)

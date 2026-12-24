@@ -140,6 +140,25 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** privacy check (2026-12-23)
 - **Status:** open
 
+### History when a Coach Slot changes hands
+
+- **Question:** The History section shows how players did across **Seasons**, but **Seasons** belong to **Coach Slots** (ADR 0015). If someone new claims a slot, its old **Seasons** would look like theirs. Should a **Season** remember who held each slot, and what should it show once that **Coach** has deleted their account (ADR 0013)?
+- **Source:** back end skeleton, `services/api/src/wcd_api/home.py` (2026-12-24)
+- **Status:** open (settle before History is built)
+
+### Where the game state is calculated
+
+- **Question:** The game state behind the **Win Bar** needs `@smogon/calc`, which is JavaScript, but its planned tests are in Python. Write it once in TypeScript and have Python call it (proposed), or keep it in the browser only? The skeleton has only the shape of the input, in Python.
+- **Source:** `.scratch/player-skill/spec.md`, `services/api/src/wcd_api/battles/win_bar.py` (2026-12-24)
+- **Status:** open (settle before M9)
+
+### Where Battle logs are kept
+
+- **Question:** Files on the server or object storage? `docs/PLAN.md` says object storage, but none is set up, and log files on the server aren't in the backups (ADR 0014).
+- **Relates to:** "How long to keep saved Battles".
+- **Source:** back end skeleton, `services/api/src/wcd_api/battles/logs.py` (2026-12-24)
+- **Status:** open (settle before M3 saves its first **Battle**)
+
 ### How often a battle pass gets in a Coach's way
 
 - **Question:** A pass covers one network for 12 hours (ADR 0011). How often do **Coaches** lose access because their address changes (phones, VPNs, iCloud Private Relay), and is 12 hours right? If it's a nuisance, hosting our own client would let a cookie replace it.

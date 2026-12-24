@@ -231,6 +231,26 @@ Relational data (lives in Postgres, not the graph; until Postgres is wired in, t
 spectator view), `BattleStat`. The graph links to
 these by IRI when a feature needs both (e.g. "teams in this season weak to Ground").
 
+### The back end skeleton
+
+Everything below has its tables, routes and rule functions in `services/api/src/wcd_api/`, but no
+behaviour. A route already checks who is asking, then answers 501 `not-built-yet` with its milestone.
+
+| Area | Where | Milestone |
+| --- | --- | --- |
+| **Schedule**, **Availability**, **Matches**, standings | `schedule/` | M4 |
+| Roster checks and results from the **Battle Server** | `battles/routes.py` | M3 |
+| Replays, log parsing, per-Pokémon stats | `battles/` | M6 |
+| Saved **Sets** and notes | `prep/` | M5 |
+| Recommender and its back-test | `recommender/` | M7 |
+| **CPU Sparring** | `prep/sparring.py` | M8 |
+| **Win Bar** | `battles/win_bar.py` | M9 |
+| **Events** and History | `home.py` | none yet |
+
+To build one, follow `not_built.py`. Not in the skeleton, because they aren't designed: playoffs, the MVP
+formula and the player skill score. Also left out: the saved job queue (M3), which waits on Postgres,
+the recommender's edge table, which waits on its data source, and the graph explorer's queries (M10).
+
 ## Milestones
 
 Core first (M1 to M6), then auxiliary features (M7 onward).
