@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireCoach } from "@/lib/access/session";
+import { ConfirmButton } from "@/components/confirm-button";
+import { deleteAccount } from "./actions";
 import { ShowdownNameForm } from "./showdown-name-form";
 
 export const metadata: Metadata = { title: "Account" };
@@ -47,6 +49,19 @@ async function AccountDetails() {
       <form action="/auth/sign-out" method="post">
         <button className="text-sm text-muted underline hover:text-foreground">Sign out</button>
       </form>
+      <div className="space-y-2">
+        <h2 className="font-medium">What the league knows about you</h2>
+        <p className="text-sm text-muted">
+          Your Discord name, the Showdown username you link, and a scrambled form of your Discord ID
+          that only tells us it&apos;s you when you sign in again. We never see your email, messages
+          or servers.
+        </p>
+        <ConfirmButton
+          action={deleteAccount}
+          label="Delete my account"
+          warning="This deletes all of that and gives up your place in the league."
+        />
+      </div>
     </>
   );
 }

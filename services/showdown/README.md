@@ -7,14 +7,17 @@ recording plugin arrive in M3.
 What's here today:
 
 - `package.json` pins `pokemon-showdown` exactly. Upgrading Showdown is a version bump here.
-- `config/config.js`: our settings, merged over Showdown's defaults (port, trusted proxy,
-  no backdoor, no REPL).
+- `config/config.js`: our settings, merged over Showdown's defaults (port, no player
+  addresses, no backdoor, no REPL).
 - `chat-plugins/wcd-roster-login.js`: the roster login filter (ADR 0007, ADR 0010). A login is
   admitted only if the name is registered on Showdown and the API says it's linked to a Coach
   who holds a Coach Slot; anyone else is turned back into a guest, and guests can't enter
   battle rooms. A name the Coach has asked to link stays logged in, outside battles, until its
   owner types `/leaguelink CODE` (the code from the site's Account page), which makes the link.
   Settings: `WCD_API_URL`, `WCD_BATTLE_SERVER_KEY`. Fails closed.
+- `chat-plugins/wcd-privacy.js`: keeps players' information on this server (ADR 0013). Showdown
+  never sees players' network addresses, sends nothing to the main Showdown server, and
+  `/savereplay` is off.
 - `Dockerfile`: installs the pinned package and copies the overlay in. `deploy/compose.yaml`
   runs it behind Caddy; see `deploy/README.md` to try it locally.
 

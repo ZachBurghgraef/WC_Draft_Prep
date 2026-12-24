@@ -1,12 +1,13 @@
 """A stand-in for Discord's OAuth2 sign-in, for local development and end-to-end tests only.
 
-It speaks the same three endpoints the site uses, so nothing else changes when the real Discord
+It speaks the same four endpoints the site uses, so nothing else changes when the real Discord
 app exists: set the site's `DISCORD_AUTHORIZE_URL` and the API's `DISCORD_API_URL` back to
 Discord's (or unset them).
 
     GET  /oauth2/authorize   a page where you type any username to "be" that Discord user
     POST /api/oauth2/token   authorization code -> access token
     GET  /api/users/@me      access token -> user
+    POST /api/oauth2/token/revoke   cancels an access token
 
 Run it with `uv run uvicorn wcd_api.dev.fake_discord:app --port 8099`. The same username
 always gets the same Discord id, so signing in twice as "misty" is the same account. Never
@@ -109,6 +110,12 @@ def token(
         "expires_in": 604800,
         "scope": "identify",
     }
+
+
+@app.post("/api/oauth2/token/revoke")
+def revoke(token: Annotated[str, Form()]) -> dict[str, str]:
+    _tokens.pop(token, None)
+    return {}
 
 
 @app.get("/api/users/@me")

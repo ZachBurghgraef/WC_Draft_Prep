@@ -34,6 +34,7 @@ services:
       # is chosen (docs/research-questions.md); set a postgresql+psycopg:// URL to switch.
       WCD_DATABASE_URL: ${WCD_DATABASE_URL:-sqlite:////var/lib/wcd/wcd.sqlite3}
       WCD_SITE_URL: ${WCD_SITE_URL:-http://localhost:3000}
+      WCD_ID_KEY: ${WCD_ID_KEY:?set WCD_ID_KEY in deploy/.env}
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
       DISCORD_API_URL: ${DISCORD_API_URL:-https://discord.com/api}
