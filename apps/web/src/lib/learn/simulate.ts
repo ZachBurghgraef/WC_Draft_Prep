@@ -1,6 +1,7 @@
 import "server-only";
 import { Battle, Dex, extractChannelMessages, type ID } from "@pkmn/sim";
 import type { GameFormat, StatId } from "@/lib/format";
+import { speedRow, type SpeedRow } from "@/lib/speed";
 import type {
   Lesson,
   LessonOption,
@@ -125,6 +126,15 @@ export function runOption(
   return { opening, turns, hadLuck: false };
 }
 
+/** The speed chart's rows for an option: both leads, each marked at the Speed it has here. */
+function speedsFor(lesson: Lesson, option: LessonOption, format: GameFormat): SpeedRow[] {
+  const { you, foe } = teamsFor(lesson, option);
+  return [
+    ...you.slice(0, 1).map((p) => speedRow(format, "you", toSet(p, format.gen))),
+    ...foe.slice(0, 1).map((p) => speedRow(format, "opponent", toSet(p, format.gen))),
+  ];
+}
+
 /**
  * Play an option the way it usually goes: the first seed with no critical hit, miss or flinch, so
  * the outcome comes from the choice. The tests check the lesson's claims over many seeds.
@@ -144,6 +154,7 @@ function playOption(lesson: Lesson, option: LessonOption, format: GameFormat): P
       why: option.why,
       opening: run.opening,
       steps,
+      ...(lesson.speedChart && { speeds: speedsFor(lesson, option, format) }),
     };
   }
   throw new Error(`${lesson.id}/${option.id}: no run without luck in ${SEEDS_TO_TRY} tries`);

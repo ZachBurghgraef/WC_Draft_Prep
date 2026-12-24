@@ -1,4 +1,5 @@
 import type { StatId } from "@/lib/format";
+import type { SpeedRow } from "@/lib/speed";
 
 /**
  * A Learn lesson: one battle position, a few plays, and what each one leads to.
@@ -74,6 +75,8 @@ export type Lesson = {
   you: readonly LessonPokemon[];
   foe: readonly LessonPokemon[];
   field?: LessonField;
+  /** Show how fast both leads can be, for lessons about who moves first. */
+  speedChart?: boolean;
   /** The option shown first, as the mistake. */
   mistake: string;
   options: readonly LessonOption[];
@@ -92,6 +95,8 @@ export type PlayableOption = {
   /** Sets the scene; the same moment for every option, so the replay can rewind to it. */
   opening: readonly string[];
   steps: readonly ReplayStep[];
+  /** How fast both leads can be, and how fast they are in this option. */
+  speeds?: readonly SpeedRow[];
 };
 
 export type PlayableLesson = {

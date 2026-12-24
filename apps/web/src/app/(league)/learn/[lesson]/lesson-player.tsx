@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { SpeedChart } from "@/components/speed-chart";
 import { advance, currentOption, start } from "@/lib/learn/progress";
-import type { PlayableLesson } from "@/lib/learn/types";
+import type { PlayableLesson, PlayableOption } from "@/lib/learn/types";
 import { isFrameEvent, REPLAY_FRAME, type FrameCommand } from "./replay-frame";
 
 /** How long to wait for Showdown's scripts before carrying on with the text alone. */
@@ -114,6 +115,7 @@ export function LessonPlayer({ lesson, next }: Props) {
         {phase === "intro" && (
           <>
             <p className="text-sm leading-6">{lesson.situation}</p>
+            <LessonSpeeds option={option} />
             <p className="text-sm text-muted">
               First, watch what goes wrong with: <strong>{option.label}</strong>
             </p>
@@ -132,6 +134,7 @@ export function LessonPlayer({ lesson, next }: Props) {
         {phase === "note" && current && (
           <>
             <p className="leading-7">{current.note}</p>
+            <LessonSpeeds option={option} played />
             <button
               onClick={() => dispatch({ type: "continue" })}
               className={`${primary} self-start`}
@@ -147,6 +150,7 @@ export function LessonPlayer({ lesson, next }: Props) {
               {option.best ? "That's the better play" : isMistake ? "What went wrong" : "Not quite"}
             </h2>
             <p className="text-sm leading-6">{option.why}</p>
+            <LessonSpeeds option={option} played showBoosted={option.best} />
             {option.best ? (
               <>
                 <p className="border-l-2 border-accent pl-3 text-sm leading-6">{lesson.takeaway}</p>
@@ -175,6 +179,7 @@ export function LessonPlayer({ lesson, next }: Props) {
         {phase === "choose" && (
           <>
             <p className="text-sm leading-6">{lesson.situation}</p>
+            <LessonSpeeds option={option} />
             <h2 className="font-medium">Your turn. {lesson.question}</h2>
             <ul className="space-y-2">
               {lesson.options.map((o) => {
@@ -200,4 +205,25 @@ export function LessonPlayer({ lesson, next }: Props) {
       </div>
     </div>
   );
+}
+
+/**
+ * How fast both leads can be. The learner always knows their own Speed, but only finds out the
+ * opponent's once the turn has played.
+ */
+function LessonSpeeds({
+  option,
+  played = false,
+  showBoosted = false,
+}: {
+  option: PlayableOption;
+  played?: boolean;
+  showBoosted?: boolean;
+}) {
+  if (!option.speeds) return null;
+  const rows = option.speeds.map((row) =>
+    row.side === "you" || played ? row : { ...row, current: undefined },
+  );
+  const yours = rows.find((row) => row.side === "you");
+  return <SpeedChart rows={rows} showBoosted={showBoosted} line={yours?.current} />;
 }
