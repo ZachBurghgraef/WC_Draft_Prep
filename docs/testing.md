@@ -62,6 +62,10 @@ finds everything for a milestone.
 | M9 Win bar | `services/api/tests/win_bar/` |
 | M10 Graph explorer | `services/api/tests/kg/test_explorer_queries.py` |
 
+Learn isn't a milestone. `apps/web/src/lib/learn/lessons.test.ts` plays every option of every lesson over
+60 random seeds and checks its claims (who faints, who moves first, damage ranges), so a Showdown
+update can't leave a wrong lesson behind. `e2e/learn.spec.ts` replaces Showdown's scripts with a stub.
+
 League logic (draft engine, schedule, standings, free agency) is planned in the Python API,
 since the Battle Server already asks the API for Rosters (decision of 2026-12-20). Move the
 files if that changes.

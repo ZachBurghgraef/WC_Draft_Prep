@@ -15,6 +15,11 @@ export const NAV_ITEMS = [
     label: "Knowledge Graph",
     blurb: "Explore Pokémon data as entities and relationships.",
   },
+  {
+    href: "/learn",
+    label: "Learn",
+    blurb: "Play short battles that show a mistake, then the better play.",
+  },
   { href: "/battle", label: "Battle", blurb: "Play league matches on the Showdown client." },
 ] as const;
 

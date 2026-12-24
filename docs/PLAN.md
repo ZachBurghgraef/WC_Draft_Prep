@@ -272,6 +272,11 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   1v1s won, `.scratch/player-skill/spec.md`), using revealed information plus likely sets.
 - [ ] **M10 Knowledge graph explorer.** Browse entities, canned SPARQL ("what resists Fire and
   Ice?"), inferred species weaknesses, moves and learnsets; feeds beginner explainers.
+- [ ] **Learn** (not tied to a milestone; needs only sign-in).
+  - [x] 31 playable lessons at `/learn`: watch the mistake as a replay, rewind, make the better play.
+    Positions live in `apps/web/src/lib/learn/lessons/`; `@pkmn/sim` plays them out at build time and
+    Showdown's own battle scene animates the log in a sandboxed iframe.
+  - [ ] Draft terms, drafting lessons, and links from other pages to the lesson that fits.
 - [ ] **Later:** a defined synergy metric (design in `.scratch/recommender/spec.md`) and glossary pass, several recommendation styles,
   team building from 8 or 9 picks, a model-driven battler, a trained win model, a player skill score
   (design in `.scratch/player-skill/spec.md`), bluff scoring,

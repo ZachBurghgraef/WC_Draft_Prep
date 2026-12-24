@@ -2,6 +2,8 @@
 
 The battle page embeds the official Showdown client, pointed at our **Battle Server**, in an iframe, with an open-in-new-tab fallback for browsers that block its third-party login cookies. It's the least work for 12 to 30 people.
 
+Learn's lessons follow the same decision: they load Showdown's battle scene, unmodified, from play.pokemonshowdown.com into a sandboxed iframe and feed it logs from `@pkmn/sim`. If it can't load, the lesson carries on with its text.
+
 ## Considered Options
 
 - Link out only: no work, but players leave the site and nothing can sit beside the battle.

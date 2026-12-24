@@ -7,6 +7,7 @@ const pages = [
   { path: "/replays" },
   { path: "/graph" },
   { path: "/battle" },
+  { path: "/learn", heading: "Learn" },
 ];
 
 test("home page loads", async ({ page }) => {
