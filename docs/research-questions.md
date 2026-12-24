@@ -194,6 +194,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** ADR 0014 (2026-12-24)
 - **Status:** open
 
+### Rotating Home themes
+
+- **Question:** Should a Home theme react to the **League** (such as last week's MVP), have optional music, or be switched off or chosen by each **Coach**? Does PMD SpriteCollab have good animations for the Pokémon the league drafts most, and does its own license allow our use?
+- **Source:** "Rotating themed home pages: plan", https://claude.ai/artifact/FbTsnURD8r8GUz2NfaL5N2 (Zach, 2026-12-24). A plan only, with nothing in development.
+- **Status:** open
+
 ## Closed
 
 ### Does cancelling Discord's token make it ask for permission every time
