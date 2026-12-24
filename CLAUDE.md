@@ -15,6 +15,8 @@
 - Knowledge graph terms: reuse `https://pokemonkg.org/ontology#` (prefix `poke:`) where it has
   a term, and add new ones under the `wcd:` namespace in `services/api/src/wcd_api/kg/namespaces.py`.
 - Use the vocabulary in `GLOSSARY.md` and respect the decisions in `docs/adr/`.
+- Standing league rule from Zach: once a **Match** ends, both players' full **Sets** are common
+  knowledge to the whole **League**, revealed or not. Don't ask again or design around hiding them.
 - Keep `docs/research-questions.md` current: add any experiment or research question a spec
   leaves open, and close entries with their answer when settled. Raise its standing questions
   (such as player skill in the recommender) whenever that area is revisited.

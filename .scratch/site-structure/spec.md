@@ -1,0 +1,129 @@
+Status: draft (open questions at the end)
+
+# Site structure
+
+How people move through the site: the landing page, the sections, and what each one opens on.
+From a conversation with Zach on 2026-12-23. **Decided** means Zach said so or agreed to it;
+**Proposed** means it was suggested and not objected to, so it's cheap to change.
+
+## Problem Statement
+
+Most **Coaches** will spend their time preparing for **Matches**, but the site also runs a whole
+**League**. Someone signing in should first see what is coming up, then find anything else in one
+or two clicks, and always see the part of the league that is theirs.
+
+## Sections
+
+| Section | Opens on | Also holds |
+| --- | --- | --- |
+| **Home** | Event posters, a month calendar | The coach's next step |
+| **League** | This week's **Matches**, standings beside them | **Schedule**, MVP race, coach pages, **Availability**, **Free Agent Trades** |
+| **Draft** | Whatever is happening for that **Coach** now | Planner, point list, draft room, finished board |
+| **Prep** | This week's opponent | The matchup screen, team builder (`../matchup-prep/spec.md`, PR 17) |
+| **Battles** | The coach's own **Match** this week | Live **Battles**, replays |
+| **History** | Past **Seasons** | Players across seasons, all-time records |
+| **Learn** | Bite-sized scenarios by topic | Draft terms, knowledge graph explorer |
+
+**Admin** stays a separate link that only **Admins** see.
+
+## Home
+
+- **Decided:** the first page anyone sees is a poster board of upcoming **Events** with a calendar,
+  not a dashboard. **Admins** post **Events**.
+- **Decided:** one line at the top shows the coach's next step, such as entering **Availability**.
+- **Decided:** selecting a **Match** offers a button straight to the spectator screen.
+- **Proposed:** draft times, deadlines and agreed **Match** times appear on their own, so an
+  **Admin** posts only extras. Every **Pool's** events show, with the viewer's own standing out.
+- **Proposed:** the button follows the **Match**: disabled before it starts, "Watch live" during the
+  **Battle**, "Watch the replay" after. The two players get a button to their own **Battle** instead
+  and never the **Live Calc**.
+- "Watch live" also has to let the viewer's network in to the **Battle Server** (PR 19), so it works
+  only for signed-in **Coaches** and shouldn't need a second click.
+
+## League
+
+- **Decided:** opens on this week's **Matches**, with standings beside them. Shows the coach's own
+  **Pool** by default.
+- **Decided:** an MVP race tracks how each Pokémon does over the **Season**, as the league's old
+  Excel sheets did.
+- **Proposed:** rank by KOs minus faints, ties to more KOs. Show coach, **Matches** played, KOs, faints
+  and movement since last week, with the top three on the opening screen. An indirect KO (poison,
+  Stealth Rock) counts for the Pokémon that caused it. The sheets' own formula wins once Zach shares them.
+
+## Draft
+
+- **Decided:** opens on what is happening now for that **Coach**: the planner before their **Draft**,
+  the draft room during it, the finished board after. Tabs switch between the three at any time.
+- **Proposed:** planner boards are private to their **Coach**.
+
+## Pools
+
+- **Decided:** a **Season** can have several **Pools** of **Coaches**. Each **Pool** drafts at its own time
+  on its own board, so the same Pokémon can be on one **Roster** in each **Pool**.
+- **Decided:** a **Coach** is in one **Pool** per **Season**. All **Pools** share one **Tier List** and rules.
+- **Decided:** every page shows a **Coach** their own **Pool** by default.
+- **Proposed:** they can look at another **Pool's** board and standings but can't pick there. The API
+  checks the **Pool** on every pick; hiding the button isn't enough.
+
+## Season setup and matchups
+
+- **Decided:** an **Admin** enters the matchups each **Season**. A full round robin isn't required.
+- **Decided:** a **Rivalry Week** hides who plays whom until that week. The **Admin** picks those
+  matchups too; there is no random draw.
+- **Proposed:** weeks are entered per **Pool**. The site can fill in a round robin to edit. It warns about
+  a **Coach** with two **Matches**, none, or a repeat opponent, but still saves. A week can stay blank.
+- **Proposed:** hidden matchups are revealed on Monday, after the **Weekly Deadline**. **Coaches** enter
+  **Availability** without knowing their opponent, and the site proposes times after the reveal. Until
+  then the API returns a hidden matchup only to **Admins**, and Prep stays locked for that week.
+
+## Battles
+
+- **Decided:** once a **Match** ends, both **Coaches'** full **Sets** are open to the whole **League**,
+  including moves and items never revealed in the **Battle**. Before that they stay hidden
+  (**Closed Team Sheet**). The prep sheet still doesn't show **Sets** used earlier (PR 16).
+- **Proposed:** the coach's own **Match** on top, then live **Battles**, then replays filtered by player,
+  Pokémon, week or **Pool**. A replay is available as soon as the **Match** ends, with stats, full **Sets**
+  and the **Live Calc**.
+
+## History
+
+- **Decided:** a place to look back at past **Seasons** and at how players did across them.
+- **Proposed:** one section with two tabs.
+  - **Seasons:** champion, final standings, draft boards, final MVP race and replays.
+  - **Players:** record, **Differential**, best finish, most-drafted Pokémon and record against each opponent.
+- **Proposed:** all-time records on top. A finished **Season** moves here from League on its own.
+- Seasons kept only in Excel show what the sheets recorded. Turn-by-turn stats need a saved replay or
+  a **Battle** on our own server.
+
+## Learn
+
+- **Decided:** no set pathway. Learn is made of bite-sized scenarios.
+- **Proposed:** a scenario shows one situation, asks for one choice, and explains why each choice works
+  or doesn't. It takes a minute or two. For example: your Heatran is facing Great Tusk; stay in, or
+  switch to Corviknight? (Ground does four times damage to Heatran and none to Corviknight.)
+- **Decided:** lessons come in two groups. **Battle strategy** covers battling fundamentals (switching, coverage,
+  speed tiers and so on), then the four weathers and four terrains, including what they do for a team that
+  isn't built around them. **Item uses** explains why certain items are better at certain things. The drafts
+  are in `../learn/battle-strategy.md` and `../learn/items.md`.
+- **Decided:** each topic gets one scenario, not a set of them.
+- **Proposed:** scenarios can be taken in any order with nothing locked, each marked with who it suits (new to
+  Pokémon, or new to drafting). Later topics include drafting to a budget and preparing for an opponent.
+- **Proposed:** other pages link to the scenario that fits, such as the planner's weakness table.
+- **Proposed:** also holds plain explanations of draft terms and the knowledge graph explorer.
+
+## Testing Decisions
+
+- A hidden matchup is never in an API response to a non-**Admin** before its reveal.
+- A **Coach** can't pick in another **Pool's** **Draft**.
+- A **Set** is never sent to anyone but its **Coach** before the **Match** ends, and is sent to any
+  signed-in **Coach** after it.
+- Draft opens on the right tab before, during and after the coach's own **Pool** drafts.
+
+## Open Questions
+
+1. What do people outside the league see on Home? Suggested: only events an **Admin** marks public.
+2. Do **Pools** ever play each other? Suggested: only in playoffs at the end, which would be a new feature.
+3. How did the Excel sheets rank the MVP race, and which past stats can be imported? Waiting for Zach
+   to share them.
+4. After the hand-written first set, should new scenarios be made from real league **Battles**? They're open
+   to everyone once the **Match** ends.

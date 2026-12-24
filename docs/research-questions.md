@@ -98,6 +98,27 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
 - **Status:** open
 
+### MVP race formula for Pokémon
+
+- **Question:** How should the season MVP race rank Pokémon? KOs minus faints is the placeholder, but it favours attackers over walls and support. Should indirect KOs credit the Pokémon that caused them, and does a second race (damage taken, healing) cover support? How did the league's old Excel sheets rank it, and which past stats can be imported?
+- **Source:** `.scratch/site-structure/spec.md` (Zach, 2026-12-23). Zach will share the sheets in a later session.
+- **Status:** open
+
+### Forcing progress against a team
+
+- **Question:** How do you force progress against a team, meaning every answer the opponent has costs them something? Can our knowledge graph experiments find the combinations that do it?
+- **Zach's example:** Galarian Slowking uses Future Sight, then Hoopa-Unbound comes in and can click almost any move, because whatever switches in has to take the attack and Future Sight together. This isn't the same as breaking a defensive core.
+- **Possible experiment (proposed):** use the graph to find pairs where one Pokémon's delayed or lasting pressure (Future Sight, hazards, status, trapping) hits what normally checks its partner. Then see in replays whether **Teams** with those pairs gain ground more often, allowing for player skill.
+- **Relates to:** "Player skill in the recommender", "Loop scoring" and "Game-state score" (a way to measure ground gained).
+- **Source:** Learn section planning, `.scratch/learn/battle-strategy.md` (Zach, 2026-12-23). Come back to it when we run the knowledge graph experiments. Zach put the Learn lesson on hold until then.
+- **Status:** open
+
+### Pools meeting each other, and playoffs
+
+- **Question:** Do **Pools** ever play each other: only in playoffs, never, or during the regular **Season**? Playoffs aren't designed yet.
+- **Source:** `.scratch/site-structure/spec.md` (2026-12-23)
+- **Status:** open
+
 ### Login inside the embedded Showdown client
 
 - **Question:** Does Showdown login work inside the iframe on the `/battle` page (ADR 0004) on Safari and strict privacy settings, or will most **Coaches** end up on the open-in-new-tab fallback? Check during the first bring-up.
