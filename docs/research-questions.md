@@ -134,14 +134,6 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
 - **Status:** open
 
-### Does cancelling Discord's token make it ask for permission every time
-
-- **Question:** The API cancels Discord's access token right after sign-in (ADR 0013). Does Discord then show its permission page at every sign-in, instead of only the first? The local stand-in can't tell. If it does, is one extra click every 30 days worth it? Check with the real Discord app.
-- **Found (2026-12-24, real Discord on the live site):** Yes. After signing out, Zach was asked for permission again although the site sends `prompt=none`, which skips the page for someone who has already agreed. Cancelling the token is the likely cause; signing in without cancelling hasn't been tried.
-- **Left to decide:** keep cancelling (one click per sign-in), or stop and let the token live for about a week.
-- **Source:** `services/api/src/wcd_api/access/discord.py` (2026-12-23)
-- **Status:** open
-
 ### How long to keep saved Battles
 
 - **Question:** When M3 starts saving each **Battle**'s **Full Log**, how long are they kept, and what happens to a **Coach**'s name in them once the Coach has left (ADR 0013)?
@@ -191,6 +183,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Status:** open
 
 ## Closed
+
+### Does cancelling Discord's token make it ask for permission every time
+
+- **Question:** The API cancels Discord's access token right after sign-in (ADR 0013). Does Discord then show its permission page at every sign-in, and is that worth it?
+- **Answer (Zach, 2026-12-24):** Yes, and it's worth it: keep cancelling. After signing out of the live site, Zach was asked for permission again although the site sends `prompt=none`, which skips the page for someone who has already agreed. Cancelling the token is the likely cause; signing in without cancelling wasn't tried. It costs a **Coach** one click per sign-in, about every 30 days.
+- **Status:** closed
 
 ### Does Caddy see real visitor addresses on the VM
 
