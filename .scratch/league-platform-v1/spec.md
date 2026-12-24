@@ -14,7 +14,7 @@ no shared place to prepare or learn.
 
 One invite-only website where a small **League** (12 to 30 people) runs a whole **Season**:
 admins set up the league and invite **Coaches**, everyone drafts live in a **Snake Draft** with a
-**Pick Timer**, the site builds the **Schedule** (round robin unless an admin enters one), and
+**Pick Timer**, an admin enters the **Schedule** (a round robin can be the starting point), and
 **Battles** are played on the league's own **Battle Server**, embedded in the site, with results
 recorded automatically. Coaches prepare with a draft planner and a prep sheet for each opponent.
 Spectators watch with a **Live Calc**. A fixed **Roster** shrinks the space a new player must learn
@@ -71,7 +71,7 @@ The draft recommender, **CPU Sparring** and **Win Bar** are a separate, later sp
 
 ### Schedule and results
 
-29. As an **Admin**, I want a round-robin **Schedule** generated automatically, so that I don't build it by hand.
+29. As an **Admin**, I want to start from a generated round robin, so that I don't build a full **Schedule** by hand.
 30. As an **Admin**, I want to enter my own **Schedule** instead, so that I can follow a custom plan.
 31. As a **Coach**, I want to see my upcoming **Matches** and opponents by week, so that I know who to prepare for.
 32. As a **Coach**, I want to see every agreed **Match** time in the **League**, so that I can watch other **Battles** live.
@@ -106,7 +106,8 @@ The draft recommender, **CPU Sparring** and **Win Bar** are a separate, later sp
 
 ### Prep sheet
 
-55. As a **Coach**, I want a prep sheet for this week's opponent with their **Roster**, likely **Sets** (from usage stats, since team sheets are closed) and speed tiers, so that I can plan the **Match**.
+55. As a **Coach**, I want a prep sheet for this week's opponent with their **Roster** and speed tiers, so that I can plan the **Match**.
+55a. As a **Coach**, I want the matchup facts tab to find the **Pins** between my **Roster** and my opponent's, never built from their real **Sets**, and show whose STAB types cover the other team, so that I know which outcomes a certain **Set** would force and who is a general threat (`../player-skill/spec.md`).
 56. As a **Coach**, I want my real **Sets** hidden from my opponent before and during our **Match**, so that **Closed Team Sheets** are respected.
 57. As a **Coach**, I want damage calcs prefilled from both **Rosters**, so that I don't build each matchup by hand.
 58. As a **Coach**, I want to see which of their Pokémon threaten my **Roster** most, so that I know what to plan around.
@@ -128,14 +129,14 @@ The draft recommender, **CPU Sparring** and **Win Bar** are a separate, later sp
 - **Default ruleset** is Smogon's Gen 9 Draft format (ADR 0008): 8 Pokémon, 90 points, two **Tera Captains** (25 points max), Showdown's `[Gen 9] Draft` clauses, no ties, unreleased SV items banned, plus our own bans on Last Respects, Shed Tail and Moody. Every value is a per-**League** setting.
 - **Formats** are data on a **Season**, never hard-coded; only Gen 9 6v6 singles ships, and it is the default.
 - **Draft engine:** a server-authoritative state machine (order, current pick, timer deadline, owed **Catch-up Picks**, rosters, budgets). Default **Pick Timer** 5 minutes; expiry records a **Skipped Pick** owed on the **Coach's** next turn with live updates to every client in the draft room. Async drafting must fit later without a rewrite.
-- **Schedule:** round robin generated from the **Coach** list unless an **Admin** supplies one.
+- **Schedule:** entered by an **Admin** per **Pool**, optionally from a generated round robin; a **Rivalry Week** stays hidden until it begins (`../site-structure/spec.md`).
 - **Free agency:** up to five **Free Agent Trades** per **Coach** in the first half of the **Season**, within the **Point Budget**; no **Coach**-to-**Coach** trades.
 - **Standings:** wins, then **Differential**, then head to head.
 - **Match:** best of one. Scheduling is availability-based: each **Coach** enters **Availability**, the site proposes a time from the overlap or the pair picks one; missing the **Weekly Deadline** (Admin-set, default Sunday 11:59 PM Eastern; it governs **Availability** only, and the **Match** is played at the time scheduled from it) is a **Forfeit** (loss and −3 **Differential**; the opponent gets the win and +3), both missing is a **Double Forfeit**. A **Postponement** to the next week is allowed only if made before the deadline, and happens automatically when the two **Availabilities** don't overlap (both **Coaches** are then prompted for next week). A **Match** not played within its **Match Window** (±5 hours of the agreed time) is also postponed; a **No-show** (absent without warning, detected from **Battle Server** logins) notifies the **Admins**. A **Catch-up Week** follows the last scheduled week; anything still unplayed goes to an **Admin**. There is no limit on repeated **Postponements**, but after more than two an **Admin** may force a **Forfeit**.
 - **Battle Server overlay:** a custom format that validates **Teams** against the **Coach's Roster**; a login plugin that admits only roster usernames (ADR 0007); a recording plugin that saves the **Full Log**, input log and **Spectator View** and reports the result to the API.
 - **Battle page:** embedded official client with open-in-new-tab fallback (ADR 0004).
-- **Live Calc:** `@smogon/calc` in the browser, fed by the **Spectator View** and **Roster** data; the site hides it from both participants while the **Battle** is live and shows it to everyone in the replay.
-- **Closed Team Sheets** (default for 6v6 singles): the site never shows a **Coach** an opponent's real **Sets** before the **Match** ends; prep data uses usage-stat **Sets** only.
+- **Live Calc:** `@smogon/calc` in the browser, fed by the **Spectator View**, **Roster** data and likely **Sets** from OU; the site hides it from both participants while the **Battle** is live and shows it to everyone in the replay.
+- **Closed Team Sheets** (default for 6v6 singles): the site never shows a **Coach** an opponent's real **Sets** before the **Match** ends; the prep sheet shows no **Sets**, neither likely ones from usage stats nor ones used in earlier **Matches**. The matchup facts tab shows the **Pins** that possible **Sets** create for both **Rosters**, never the opponent's real ones. Once the **Match** ends, stats based on real **Sets** and the **Full Log**, with both **Coaches'** complete **Sets**, are open to everyone in the **League** (Zach, 2026-12-22).
 - **Auth:** account creation only through an **Invite Link**; sign-in with Discord.
 
 ## Testing Decisions
@@ -160,5 +161,5 @@ The draft recommender, **CPU Sparring** and **Win Bar** are a separate, later sp
 
 ## Further Notes
 
-- Design reference: the dark, dense prep workspace of pokemondraftlab.com (style only; no copying).
+- Design reference: the dark, dense prep workspace of pokemondraftlab.com. For matchup prep it is also the model for what to show (`../matchup-prep/spec.md`). No copying.
 - Deploys of the **Battle Server** must happen only between **Battles**.

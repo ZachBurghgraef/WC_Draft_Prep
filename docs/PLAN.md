@@ -9,11 +9,14 @@ This is the overview. The detail lives in the files the repo's Matt Pocock skill
 | `GLOSSARY.md` | The league's vocabulary (Coach, Roster, Team, Match, Postponement, …). Use these words. |
 | `docs/adr/` | Decisions that are hard to reverse, each with its why. |
 | `.scratch/league-platform-v1/spec.md` | Core launch spec: user stories, implementation and testing decisions. |
+| `.scratch/matchup-prep/spec.md` | Design philosophy for the matchup prep interface (M5). |
 | `.scratch/auxiliary-v1/spec.md` | Later spec: draft recommender, CPU sparring, win bar. |
 | `.scratch/recommender/spec.md` | Recommender scoring design: synergy metrics, the graph they read, back-testing. Draft with open questions. |
 | `.scratch/league-platform-v1/map.md` + `issues/` | Every product question asked so far and its answer. |
 | `.scratch/battle-analytics/spec.md` | Per-coach battle metrics, starting with good switches. Draft. |
+| `.scratch/player-skill/spec.md` | Scoring a **Battle's** state and a coach's skill from how they play. Draft with open questions. |
 | `docs/research-questions.md` | Project-wide log of open experiments and research questions. |
+| `.scratch/site-structure/spec.md` | The site's sections, landing page, pools and matchup entry. Draft with open questions. |
 | `docs/pr-review.md` | How pull requests are reviewed out loud, and the evidence each one must state. |
 | `docs/agents/` | Config for the skills (local-markdown issues, default triage labels, one domain). |
 
@@ -156,7 +159,7 @@ metrics come from the gap between them:
 | **Spectator View** | What an opponent or spectator could see at each turn: revealed moves, HP %, items only once revealed. | Showdown already splits each battle message into private and public lines; the plugin keeps the public stream alongside. |
 
 Both are stored per battle (raw logs in object storage, parsed turns in Postgres) and parsed by
-the Python service.
+the Python service. The full log opens to the whole league once the match ends.
 
 **What this enables**
 
@@ -174,9 +177,9 @@ the Python service.
 
 **Live calc panel (spectators only).** While a league battle runs, spectators and casters on
 our site see a live panel: current HP and boosts from the public stream, damage ranges from
-`@smogon/calc` prefilled with sets from the draft rosters. It is never shown to the two players
-while their battle is live: the site checks the viewer isn't a participant, and the panel can
-run on a short delay. Once the battle ends, its replay shows everyone the same live calc and
+`@smogon/calc` using revealed information plus likely sets from OU, never the real ones. It is never
+shown to the two players while their battle is live: the site checks the viewer isn't a
+participant, and the panel can run on a short delay. Once the battle ends, its replay shows everyone the same live calc and
 win bar. Players get the same calc for prep before the match.
 
 **Replays from main Showdown** only carry the spectator view. For those we merge in the team
@@ -190,6 +193,10 @@ the core spec, ADR 0008 and the question tickets.
 - **Format:** Gen 9 6v6 singles on Showdown's `[Gen 9] Draft` ruleset with Tera preview, best of
   one, no ties, closed team sheets (opponents see your Roster, not your Sets). The code supports
   several formats; only this one ships.
+- **Sets after a match:** once a match ends, both players' full sets are open to the whole league,
+  including anything never revealed in the battle.
+- **Pools:** a season can have several pools of coaches. Each drafts at its own time on its own
+  board; a coach is in one pool, and all pools share one point list and rules.
 - **Draft:** live snake draft on our site, 8 Pokémon, 90-point budget, Smogon's Gen 9 Draft
   rules. Point values come from the most recent Smogon Gen 9 draft pool. Two Tera Captains
   worth at most 25 points together. League bans on Last Respects, Shed Tail and Moody, plus
@@ -197,7 +204,8 @@ the core spec, ADR 0008 and the question tickets.
   makes a catch-up pick on their next turn. Async drafting comes later.
 - **Free agency:** up to five free-agent trades per coach in the first half of the season; no
   coach-to-coach trades.
-- **Schedule:** round robin unless an admin enters one, plus a catch-up week at the end.
+- **Schedule:** an admin enters the matchups (a round robin can be the starting point), and can
+  hide a rivalry week's matchups until that week, plus a catch-up week at the end.
 - **Matches:** coaches enter availability by a weekly deadline (set at season setup, default
   Sunday 11:59 PM Eastern) and the site matches a time, or they pick one. Agreed times are
   visible to the whole league. Coaches have ±5 hours around the agreed time. No overlap or a
@@ -211,7 +219,9 @@ the core spec, ADR 0008 and the question tickets.
 
 ## League data
 
-Relational data (lives in Postgres, not the graph): `League`, `Season`, `Coach`, `Invite`,
+Relational data (lives in Postgres, not the graph; until Postgres is wired in, the access tables
+`league`, `coach`, `coach_slot`, `invite`, `session` use SQLite through SQLAlchemy and move with a
+`WCD_DATABASE_URL` change): `League`, `Season`, `Coach`, `CoachSlot`, `Invite`,
 `TierList` (point values and bans), `DraftPick` (species, cost, round, skipped/catch-up),
 `FreeAgentTrade`, `Week`, `Match`, `Availability`, `Postponement`, `Battle` (full log,
 spectator view), `BattleStat`. The graph links to
@@ -226,22 +236,29 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 - [x] **M0.5 Testing structure.** Linters (ESLint, Prettier, tsc; Ruff, mypy), Vitest and
   Playwright for the site, planned tests for every milestone, all in CI (`docs/testing.md`).
   The game format is injected as a `GameFormat` (Gen 9 6v6 singles is the only one).
-- [ ] **M1 Access and league setup.** Discord sign-in, invite links, every feature page behind
-  sign-in, admin panel: create league and season, format, tier list import (Smogon Gen 9 draft
-  pool) and editing, budget, roster size, pick timer, weekly deadline.
+- [ ] **M1 Access and league setup.**
+  - [x] Discord sign-in (tested against a local stand-in until the Discord app exists), one-time
+    **Invite Links** per **Coach Slot**, every feature page behind sign-in, `/admin` for slots
+    and invites, `/account` to link a Showdown username, proved with a one-time code typed on the
+    battle server (ADR 0010).
+  - [ ] Admin panel: create season, format, tier list import (Smogon Gen 9 draft pool) and
+    editing, budget, roster size, pick timer, weekly deadline.
 - [ ] **M2 Draft planner and live draft.** Planner with point budget and type coverage
   (coverage started in M0), saved boards. Live snake draft room with the 5-minute pick timer,
   skipped and catch-up picks, admin pause and undo, Tera Captains after the draft.
 - [ ] **M3 Battle server.** `services/showdown` overlay on the pinned `pokemon-showdown`
   package (confirmed to work on 0.11.11): `[Gen 9] WC Draft` format, roster-only team validation,
-  roster-only login filter, recording plugin that saves the full log, input log and spectator
+  roster-only login filter (done with M1 access, ADR 0010), recording plugin that saves the full log, input log and spectator
   view and reports the result. `/battle` page embedding the official client with an
   open-in-new-tab fallback. Deployed on the free VM.
-- [ ] **M4 Scheduling and results.** Round-robin schedule, availability entry and time matching,
+- [ ] **M4 Scheduling and results.** Admin-entered matchups with an optional
+  round-robin start, hidden rivalry weeks, availability entry and time matching,
   weekly deadline, match window, postponements, forfeits, no-show alerts, league-wide match
   times, catch-up week, automatic results from the battle server, standings, free-agent trades.
-- [ ] **M5 Prep sheet.** Pick an opponent, see their roster, likely sets from usage stats,
-  threats, speed comparison, calcs prefilled from both rosters via `@smogon/calc`.
+- [ ] **M5 Prep sheet.** Pick an opponent, see their roster, threats,
+  speed comparison (no likely or earlier sets), calcs prefilled from both rosters via `@smogon/calc`,
+  and a matchup facts tab that finds pins (knockouts a certain set forces) and
+  STAB coverage for both rosters, never from the opponent's real sets.
 - [ ] **M6 Spectating and replays.** Live spectator view with the live calc hidden from the
   players, replay viewer with live calc afterwards, per-Pokémon battle stats (KOs, damage,
   switches, reveals), import of main Showdown replays as a secondary source.
@@ -251,11 +268,18 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 - [ ] **M8 CPU sparring v1.** Spar against any coach's roster (default this week's opponent):
   their 6 highest-point Pokémon with Showdown's most common sets, against a max-damage bot that
   never switches.
-- [ ] **M9 Win bar v1** for spectators and replays, from HP and Pokémon remaining.
+- [ ] **M9 Win bar v1** for spectators and replays, from the shared game state (total health and
+  1v1s won, `.scratch/player-skill/spec.md`), using revealed information plus likely sets.
 - [ ] **M10 Knowledge graph explorer.** Browse entities, canned SPARQL ("what resists Fire and
   Ice?"), inferred species weaknesses, moves and learnsets; feeds beginner explainers.
+- [ ] **Learn** (not tied to a milestone; needs only sign-in).
+  - [x] 31 playable lessons at `/learn`: watch the mistake as a replay, rewind, make the better play.
+    Positions live in `apps/web/src/lib/learn/lessons/`; `@pkmn/sim` plays them out at build time and
+    Showdown's own battle scene animates the log in a sandboxed iframe.
+  - [ ] Draft terms, drafting lessons, and links from other pages to the lesson that fits.
 - [ ] **Later:** a defined synergy metric (design in `.scratch/recommender/spec.md`) and glossary pass, several recommendation styles,
-  team building from 8 or 9 picks, a model-driven battler, a trained win model, bluff scoring,
+  team building from 8 or 9 picks, a model-driven battler, a trained win model, a player skill score
+  (design in `.scratch/player-skill/spec.md`), bluff scoring,
   counterfactual sims, team-vs-team strength, async drafting.
 
 ## Deployment

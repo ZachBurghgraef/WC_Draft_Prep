@@ -59,5 +59,5 @@ Done. Nothing is running yet. Next, as the deploy user:
   sudo -iu deploy
   cd WC_Draft_Prep
   cp deploy/.env.example deploy/.env && chmod 600 deploy/.env   # then fill it in
-Don't start the stack until the Battle Server has its roster login filter (deploy/README.md).
+Starting the stack puts the Battle Server on the internet; deploy/README.md says who can get in.
 DONE

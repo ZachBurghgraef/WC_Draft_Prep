@@ -4,14 +4,17 @@ import os
 from functools import lru_cache
 from typing import Any
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from rdflib import Graph
 from rdflib.query import ResultRow
 
+from wcd_api.access.routes import current_coach
+from wcd_api.access.routes import router as access_router
 from wcd_api.jobs import JobRegistry
 from wcd_api.kg import build_graph, load_dex
+from wcd_api.kg.query import query_local
 
 DEFAULT_CORS_ORIGINS = "http://localhost:3000"
 
@@ -34,6 +37,10 @@ app.add_middleware(
 )
 
 jobs = JobRegistry()
+
+# Everything except /health, sign-in and invite previews needs a Coach's session (ADR 0007).
+app.include_router(access_router)
+signed_in = APIRouter(dependencies=[Depends(current_coach)])
 
 
 @lru_cache(maxsize=1)
@@ -61,12 +68,12 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/jobs/kinds")
+@signed_in.get("/jobs/kinds")
 def job_kinds() -> list[str]:
     return jobs.kinds
 
 
-@app.post("/jobs", status_code=202)
+@signed_in.post("/jobs", status_code=202)
 def create_job(req: JobRequest, background: BackgroundTasks) -> dict[str, str]:
     try:
         job = jobs.create(req.kind, req.params)
@@ -76,7 +83,7 @@ def create_job(req: JobRequest, background: BackgroundTasks) -> dict[str, str]:
     return {"id": job.id, "status": job.status}
 
 
-@app.get("/jobs/{job_id}")
+@signed_in.get("/jobs/{job_id}")
 def get_job(job_id: str) -> dict[str, Any]:
     job = jobs.get(job_id)
     if job is None:
@@ -90,14 +97,17 @@ def get_job(job_id: str) -> dict[str, Any]:
     }
 
 
-@app.post("/kg/sparql")
+@signed_in.post("/kg/sparql")
 def sparql(req: SparqlRequest) -> list[dict[str, str]]:
     """Read-only SPARQL SELECT over the Pokémon graph."""
     try:
-        result = graph().query(req.query)
+        result = query_local(graph(), req.query)
     except Exception as exc:  # noqa: BLE001 - surface parse errors to the caller
         raise HTTPException(400, str(exc)) from None
     if result.type != "SELECT":
         raise HTTPException(400, "Only SELECT queries are supported")
     rows = [row for row in result if isinstance(row, ResultRow)]
     return [{str(k): str(v) for k, v in row.asdict().items()} for row in rows]
+
+
+app.include_router(signed_in)

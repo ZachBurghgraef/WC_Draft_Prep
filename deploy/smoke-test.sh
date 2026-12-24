@@ -12,6 +12,8 @@ export HTTP_PORT="${HTTP_PORT:-8080}"
 export HTTPS_PORT="${HTTPS_PORT:-8443}"
 # Extra override files can be added the usual Compose way: COMPOSE_FILE=a.yaml:b.yaml
 export COMPOSE_FILE="${COMPOSE_FILE:-$here/compose.yaml}"
+# A throwaway key for the Battle Server's login filter, unless deploy/.env or the caller set one.
+export WCD_BATTLE_SERVER_KEY="${WCD_BATTLE_SERVER_KEY:-smoke-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')}"
 compose=(docker compose)
 base="https://localhost:$HTTPS_PORT"
 
@@ -40,9 +42,17 @@ check() {
 }
 
 check "API health through Caddy over HTTPS" '"status":"ok"' "$base/health"
-check "knowledge graph answers SPARQL" '"s":' "$base/kg/sparql" \
+check "knowledge graph needs a session" '"signed-out"' "$base/kg/sparql" \
   -H 'content-type: application/json' \
   -d '{"query":"SELECT ?s WHERE { ?s <https://pokemonkg.org/ontology#evolvesTo> ?o } LIMIT 1"}'
+check "Caddy keeps the login filter's endpoint private" "404" -o /dev/null -w '%{http_code}' \
+  "$base/battle-server/admission/anyone"
+got="$("${compose[@]}" exec -T showdown node -e "
+  fetch('http://api:8000/battle-server/admission/nobody',
+        { headers: { 'X-WCD-Battle-Server-Key': process.env.WCD_BATTLE_SERVER_KEY } })
+    .then(r => r.text()).then(console.log, e => console.log(String(e)))")"
+[[ "$got" == *'"admitted":false'* ]] || fail "Battle Server asks the API with its key: got '$got'"
+echo "ok: Battle Server asks the API with its key"
 check "Battle Server info through Caddy" '"websocket":true' "$base/showdown/info"
 check "Battle Server WebSocket upgrade through Caddy" "101" -o /dev/null -w '%{http_code}' \
   --http1.1 "$base/showdown/websocket" \
