@@ -2,11 +2,11 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { Sprite } from "@/components/sprite";
+import { TypeBadge } from "@/components/type-badge";
 import { boardMons } from "@/lib/planner/board";
 import type { Board, DraftCoach, DraftMon, DraftRoom } from "@/lib/season/types";
+import { DraftBoard, type MonState } from "../draft-board";
 import { MonButton, TILE_GRID } from "../mon-tile";
-
-const SHOWN = 60;
 
 export function PickPanel({
   room,
@@ -23,9 +23,6 @@ export function PickPanel({
   boards: Board[];
   pick: (speciesId: string) => Promise<string | null>;
 }) {
-  const [query, setQuery] = useState("");
-  const [type, setType] = useState("");
-  const [affordable, setAffordable] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -35,106 +32,72 @@ export function PickPanel({
     [room.coaches],
   );
   const most = me?.most_for_next_pick ?? 0;
-  const types = useMemo(() => [...new Set(mons.flatMap((m) => m.types))].sort(), [mons]);
-  const draftable = useMemo(
-    () =>
-      mons
-        .filter((m) => m.points !== null && !m.banned)
-        .sort((a, b) => (b.points ?? 0) - (a.points ?? 0) || a.name.localeCompare(b.name)),
-    [mons],
-  );
-  const wanted = query.trim().toLowerCase();
-  const left = draftable.filter(
-    (m) =>
-      !takenBy.has(m.id) &&
-      m.name.toLowerCase().includes(wanted) &&
-      (!type || m.types.includes(type)) &&
-      (!affordable || (m.points ?? 0) <= most),
-  );
+  const draftable = useMemo(() => mons.filter((m) => m.points !== null && !m.banned), [mons]);
   // Someone else may have taken it while this Coach was deciding.
   const chosen = mons.find((m) => m.id === chosenId && !takenBy.has(m.id));
 
-  const tile = (m: DraftMon, refused?: string) => (
-    <li key={m.id}>
-      <MonButton
-        mon={m}
-        refused={refused}
-        disabled={!me || (m.points ?? 0) > most}
-        pressed={m.id === chosenId}
-        onClick={() => {
-          setChosenId(m.id);
-          setError(null);
-        }}
-      />
-    </li>
-  );
+  const choose = (m: DraftMon) => {
+    setChosenId(m.id);
+    setError(null);
+  };
+  const stateOf = (m: DraftMon): MonState => {
+    const owner = takenBy.get(m.id);
+    if (owner) return { refused: `drafted by ${owner}`, gone: true };
+    if (m.points === null || m.banned) return { refused: "can't be drafted" };
+    if (!me) return { refused: "you aren't in this draft" };
+    if (m.points > most) return { refused: "more than you can spend on this pick" };
+    return { chosen: m.id === chosenId };
+  };
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <section aria-label="Available Pokémon" className="space-y-3">
-          <h2 className="font-medium">Available Pokémon ({left.length})</h2>
-          <div className="flex flex-wrap gap-3 text-sm">
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search available Pokémon"
-              placeholder="Search"
-              className="rounded border border-border bg-surface px-3 py-1.5"
-            />
-            <select
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-              aria-label="Type"
-              className="rounded border border-border bg-surface px-3 py-1.5"
-            >
-              <option value="">Any type</option>
-              {types.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-            {me && (
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={affordable}
-                  onChange={(e) => setAffordable(e.target.checked)}
-                />
-                Only what I can afford
-              </label>
-            )}
-          </div>
-          <ul className={TILE_GRID}>{left.slice(0, SHOWN).map((m) => tile(m))}</ul>
-          {left.length > SHOWN && (
-            <p className="text-sm text-muted">
-              Showing the first {SHOWN}. Search or pick a type to see others.
-            </p>
+      <section aria-label="Available Pokémon" className="space-y-3">
+        <h2 className="font-medium">
+          Available Pokémon ({draftable.filter((m) => !takenBy.has(m.id)).length})
+        </h2>
+        <DraftBoard
+          mons={draftable}
+          stateOf={stateOf}
+          onPick={choose}
+          searchLabel="Search available Pokémon"
+          canAfford={me && ((m) => !takenBy.has(m.id) && (m.points ?? 0) <= most)}
+        />
+      </section>
+      {me && (
+        <section aria-label="Your boards" className="space-y-3">
+          <h2 className="font-medium">Your planner boards</h2>
+          {boards.length === 0 && (
+            <p className="text-sm text-muted">Boards you save in the planner show up here.</p>
           )}
+          {boards.map((b) => (
+            <div key={b.id} className="space-y-1">
+              <h3 className="text-sm text-muted">{b.name}</h3>
+              <ul className={TILE_GRID}>
+                {boardMons(b.species, mons).map((m) => (
+                  <li key={m.id}>
+                    <MonButton
+                      mon={m}
+                      refused={stateOf(m).refused}
+                      pressed={m.id === chosenId}
+                      onClick={() => choose(m)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
-        {me && (
-          <section aria-label="Your boards" className="space-y-3">
-            <h2 className="font-medium">Your planner boards</h2>
-            {boards.length === 0 && (
-              <p className="text-sm text-muted">Boards you save in the planner show up here.</p>
-            )}
-            {boards.map((b) => (
-              <div key={b.id} className="space-y-1">
-                <h3 className="text-sm text-muted">{b.name}</h3>
-                <ul className={TILE_GRID}>
-                  {boardMons(b.species, mons).map((m) => {
-                    const owner = takenBy.get(m.id);
-                    if (owner) return tile(m, `taken by ${owner}`);
-                    return tile(m, m.points === null || m.banned ? "can't be drafted" : undefined);
-                  })}
-                </ul>
-              </div>
-            ))}
-          </section>
-        )}
-      </div>
+      )}
       {me && (
         <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-2 p-3 text-sm">
-          {chosen && <Sprite id={chosen.sprite} size={48} />}
+          {chosen && (
+            <span className="flex items-center gap-2">
+              <Sprite id={chosen.sprite} size={48} />
+              {chosen.types.map((t) => (
+                <TypeBadge key={t} type={t} />
+              ))}
+            </span>
+          )}
           <button
             type="button"
             disabled={!myTurn || !chosen || pending}
@@ -143,7 +106,8 @@ export function PickPanel({
               start(async () => {
                 const refused = await pick(chosen.id);
                 setError(refused);
-                if (!refused) setChosenId(null);
+                // They may have chosen their next one while this was on its way.
+                if (!refused) setChosenId((now) => (now === chosen.id ? null : now));
               });
             }}
             className="rounded bg-accent px-4 py-1.5 font-medium text-background disabled:opacity-50"
@@ -152,7 +116,7 @@ export function PickPanel({
           </button>
           <span className="text-muted">
             {me.points_left} points left. You can spend up to {Math.max(0, most)} on your next pick
-            and still fill your roster.
+            and still fill your roster.{chosen && ` ${captainNote(chosen, most)}`}
             {!myTurn && " The button works on your turn."}
           </span>
           {error && (
@@ -164,4 +128,15 @@ export function PickPanel({
       )}
     </div>
   );
+}
+
+/** Tera Captains are named after the draft, but the extra they cost comes out of the same points. */
+function captainNote({ name, points, teraPoints }: DraftMon, most: number): string {
+  const spare = `After this pick you can still save up to ${most - (points ?? 0)} points for what captains cost extra.`;
+  if (teraPoints === null) return `${name} can't be a Tera Captain. ${spare}`;
+  const extra = teraPoints - (points ?? 0);
+  if (extra === 0) return `${name} costs nothing extra as a Tera Captain. ${spare}`;
+  return `As a Tera Captain ${name} costs ${teraPoints}, ${Math.abs(extra)} ${
+    extra > 0 ? "more" : "less"
+  }. ${spare}`;
 }

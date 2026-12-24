@@ -6,12 +6,13 @@ import { createLeague, E2E, signInWithDiscord } from "./stack";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
+const onBoard = (page: Page, name: string) =>
+  page
+    .getByRole("region", { name: "Available Pokémon" })
+    .getByRole("button", { name: new RegExp(`^${name},`) });
 const chosen = async (page: Page, name: string, points: number) => {
   await page.getByRole("textbox", { name: "Search available Pokémon" }).fill(name);
-  await page
-    .getByRole("region", { name: "Available Pokémon" })
-    .getByRole("button", { name })
-    .click();
+  await onBoard(page, name).click();
   return page.getByRole("button", { name: `Draft ${name} for ${points}` });
 };
 const draft = async (page: Page, name: string, points: number) =>
@@ -50,14 +51,22 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await list.fill("Garchomp, 19\nPikablu, 3");
   await page.getByRole("button", { name: "Replace the list" }).click();
   await expect(page.getByText("Pikablu, 3", { exact: true })).toBeVisible();
-  await list.fill("Garchomp, 19\nCorviknight\t12\nPikachu, 1\nToxapex, 9\nKoraidon, ban");
+  await list.fill("Garchomp, 19, -\nCorviknight\t12\t15\nPikachu, 1\nToxapex, 9\nKoraidon, ban");
   await page.getByRole("button", { name: "Replace the list" }).click();
-  await expect(page.getByRole("spinbutton", { name: "Points for Garchomp" })).toHaveValue("19");
-  await page.getByRole("spinbutton", { name: "Points for Pikachu" }).fill("2");
+  await expect(
+    page.getByRole("spinbutton", { name: "Points for Garchomp", exact: true }),
+  ).toHaveValue("19");
+  await page.getByRole("spinbutton", { name: "Points for Pikachu", exact: true }).fill("2");
+  await expect(page.getByLabel("Tera Captain points for Pikachu")).toHaveValue("2");
+  await page.getByLabel("Tera Captain points for Pikachu").fill("4");
   await page.getByRole("button", { name: "Save points for Pikachu" }).click();
   await expect(page.getByRole("button", { name: "Save points for Pikachu" })).toBeDisabled();
   await page.reload();
-  await expect(page.getByRole("spinbutton", { name: "Points for Pikachu" })).toHaveValue("2");
+  await expect(
+    page.getByRole("spinbutton", { name: "Points for Pikachu", exact: true }),
+  ).toHaveValue("2");
+  await expect(page.getByLabel("Tera Captain points for Pikachu")).toHaveValue("4");
+  await expect(page.getByLabel("Tera Captain points for Garchomp")).toHaveValue("");
   await expect(page.getByRole("group", { name: "Pool A" }).getByRole("listitem")).toContainText([
     "Ash",
     "Gary",
@@ -69,6 +78,9 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await gary.getByRole("textbox", { name: "Search Pokémon" }).fill("koraidon");
   await expect(gary.getByRole("button", { name: /Koraidon/ })).toBeDisabled();
   await gary.getByRole("textbox", { name: "Search Pokémon" }).fill("corviknight");
+  await expect(
+    gary.getByRole("region", { name: "12 points" }).getByRole("button", { name: /15 as a Tera/ }),
+  ).toBeVisible();
   await gary.getByRole("button", { name: /Corviknight/ }).click();
   await expect(gary.getByText("78 of 90 points left")).toBeVisible();
   await gary.getByLabel("Board name").fill("Steel plan");
@@ -94,14 +106,15 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await expect(gary.getByText("Ash is picking")).toBeVisible();
   await expect(page.getByText("Your pick", { exact: true })).toBeVisible();
   await expect(await chosen(gary, "Toxapex", 9)).toBeDisabled(); // not his turn
-  await expect(
-    gary.getByRole("button", { name: /^Toxapex, .*9 points$/ }).locator("img"),
-  ).toHaveAttribute("src", /\/toxapex\.png$/);
+  await expect(onBoard(gary, "Toxapex").locator("img")).toHaveAttribute("src", /\/toxapex\.png$/);
 
   // Each sees the other's picks without reloading, and the Admin can take one back.
   await draft(page, "Garchomp", 19);
   const garyRosters = gary.getByRole("table", { name: "Rosters" });
   await expect(garyRosters.getByText("Garchomp")).toBeVisible();
+  // It stays in its column, crossed out.
+  await gary.getByRole("textbox", { name: "Search available Pokémon" }).fill("");
+  await expect(gary.getByRole("button", { name: /^Garchomp, .*drafted by Ash/ })).toBeDisabled();
   await page.getByRole("button", { name: "Undo last pick" }).click();
   await expect(garyRosters.getByText("Garchomp")).toHaveCount(0);
   await page.getByRole("button", { name: "Pause" }).click();
@@ -112,17 +125,25 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   // Gary's timer runs out. He makes both picks on his next turn, one from his board.
   await expect(gary.getByText("Your pick (2 picks this turn)")).toBeVisible({ timeout: 25_000 });
   await gary.getByRole("region", { name: "Your boards" }).getByRole("button").click();
+  // He chooses the second while the first is still on its way.
+  await gary.route(/\/draft\/room$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
   await gary.getByRole("button", { name: "Draft Corviknight for 12" }).click();
-  await draft(gary, "Toxapex", 9);
+  await chosen(gary, "Toxapex", 9);
+  await expect(garyRosters.getByText("Corviknight")).toBeVisible();
+  await gary.getByRole("button", { name: "Draft Toxapex for 9" }).click();
   await expect(page.getByRole("table", { name: "Rosters" }).getByText("Toxapex")).toBeVisible();
   await expect(garyRosters.getByText("(catch-up)")).toHaveCount(1);
   await draft(page, "Pikachu", 2);
 
   // The finished board stays, and each coach names their Tera Captains.
   await expect(gary.getByText("The Pool A draft is finished.")).toBeVisible();
-  await gary.getByRole("checkbox", { name: "Corviknight 12" }).check();
+  await gary.getByRole("checkbox", { name: "Corviknight 12, or 15 as a captain" }).check();
   await gary.getByRole("button", { name: "Save Tera Captains" }).click();
-  await expect(page.getByRole("cell", { name: /Corviknight.*Tera/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /Corviknight 15 .*Tera/ })).toBeVisible();
+  await expect(gary.getByText("66 points left")).toBeVisible(); // 90, less 15 and 9
   await page.goto("/draft");
   await expect(page).toHaveURL(`${E2E.siteUrl}/draft/room`);
 

@@ -8,6 +8,20 @@ export const TILE_GRID = "grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] ga
 const pointsText = ({ points }: DraftMon) =>
   points === null ? "" : `${points} ${points === 1 ? "point" : "points"}`;
 
+const captainText = ({ points, teraPoints }: DraftMon) => {
+  if (points === null) return "";
+  return teraPoints === null ? "Can't be Tera" : `${teraPoints} as Tera`;
+};
+
+/** A Pokémon's button in words. `refused` says why it can't be chosen, in place of its prices. */
+export function monLabel(mon: DraftMon, refused?: string): string {
+  const { points, teraPoints, name, types } = mon;
+  const captain =
+    teraPoints === null ? "can't be a Tera Captain" : `${teraPoints} as a Tera Captain`;
+  const prices = points === null ? [] : [pointsText(mon), captain];
+  return [name, types.join(" and "), ...(refused ? [refused] : prices)].filter(Boolean).join(", ");
+}
+
 /** What a Pokémon's tile shows. `note` takes the place of its points. */
 export function MonFace({ mon, note }: { mon: DraftMon; note?: string }) {
   return (
@@ -20,6 +34,7 @@ export function MonFace({ mon, note }: { mon: DraftMon; note?: string }) {
         ))}
       </span>
       <span className="text-muted tabular-nums">{note ?? pointsText(mon)}</span>
+      {!note && <span className="text-muted tabular-nums">{captainText(mon)}</span>}
     </>
   );
 }
@@ -40,13 +55,12 @@ export function MonButton({
   pressed?: boolean;
   onClick: () => void;
 }) {
-  const label = [mon.name, mon.types.join(" and "), refused ?? pointsText(mon)];
   return (
     <button
       type="button"
       disabled={disabled || refused !== undefined}
       aria-pressed={pressed}
-      aria-label={label.filter(Boolean).join(", ")}
+      aria-label={monLabel(mon, refused)}
       onClick={onClick}
       className={`${FACE} text-center disabled:opacity-40 ${
         pressed

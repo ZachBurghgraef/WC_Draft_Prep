@@ -66,6 +66,7 @@ def upgrade() -> None:
         sa.Column("season_id", sa.Integer(), nullable=False),
         sa.Column("species_id", sa.String(length=64), nullable=False),
         sa.Column("points", sa.Integer(), nullable=True),
+        sa.Column("tera_points", sa.Integer(), nullable=True),
         sa.Column("banned", sa.Boolean(), nullable=False),
         sa.ForeignKeyConstraint(
             ["season_id"],

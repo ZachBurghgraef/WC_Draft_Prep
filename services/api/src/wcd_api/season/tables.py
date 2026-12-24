@@ -40,13 +40,15 @@ seasons = Table(
     Column("tier_list_source", String(200), nullable=False),
 )
 
-# The Tier List. A Pokémon with no row, or no points, can't be drafted.
+# The Tier List. A Pokémon with no row, or no points, can't be drafted. One with no `tera_points`
+# can't be a Tera Captain.
 tier_entries = Table(
     "tier_entry",
     metadata,
     Column("season_id", ForeignKey("season.id"), primary_key=True),
     Column("species_id", String(64), primary_key=True),
     Column("points", Integer),
+    Column("tera_points", Integer),
     Column("banned", Boolean, nullable=False),
 )
 

@@ -5,7 +5,7 @@ New leagues start from Smogon's Gen 9 Draft rules rather than our own invented d
 Defaults this sets:
 
 - **Draft:** 8 Pokémon, 90-point budget, Species Clause; a picked Pokémon can't be picked again. Untiered Pokémon need an Admin to confirm they're draftable.
-- **Tera:** each Coach names two Tera Captains after the draft, costing at most 25 points together. Only they can Terastallize, into any type.
+- **Tera:** each Coach names two Tera Captains after the draft, costing at most 25 points together. A captain costs its captain price instead of its **Point Value**, and that comes out of the 90 points too (Zach, 2026-12-24; Smogon's 2026 tours count it against both limits as well). A Pokémon without a captain price can't be one. Only they can Terastallize, into any type.
 - **Battles:** Gen 9 6v6 singles on Showdown's `[Gen 9] Draft` ruleset (Nickname Clause, Sleep Clause Mod, OHKO Clause, Evasion Clause, Endless Battle Clause, Team Preview, HP Percentage Mod, Cancel Mod, Sketch Post-Gen 7 Moves, Min Source Gen 9), with Tera preview. Best of one. Cartridge win conditions, so no ties. Items unreleased in SV are banned.
 - **League additions on top of Smogon's defaults:** Last Respects, Shed Tail and Moody are banned.
 
