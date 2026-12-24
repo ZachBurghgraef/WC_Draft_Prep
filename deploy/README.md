@@ -6,13 +6,15 @@ Vercel, not here. The full setup steps are in `docs/deployment-checklist.md`.
 
 | File | What it is |
 | --- | --- |
-| `compose.yaml` | The three services, their volumes (league data, Showdown logs, certificates) and restart policy. |
+| `compose.yaml` | The four services (Caddy, API, Battle Server, backups), their volumes (league data, Showdown logs, certificates) and restart policy. |
 | `Caddyfile` | HTTPS for `SITE_ADDRESS`; `/showdown/*` goes to Showdown (WebSockets included) for networks a Coach opened it from, everything else to the API. |
 | `.env.example` | Every setting, with no secrets. Copy to `deploy/.env` (gitignored). |
 | `smoke-test.sh` | Builds and starts the stack locally, checks it through Caddy, stops it. |
 | `restart-test.sh` | Checks that kept data survives a restart, `down`/`up`, a rebuild and a Docker restart: Coach accounts, slots, invites, sessions and linked Showdown names (API database), Showdown's logs and Caddy's certificates. |
-| `test-lib.sh` | What the two tests share: signing a Coach in. |
-| `compose.test.yaml` | Test-only: adds the Discord stand-in and accepts local addresses, for both tests. Never use it on the VM. |
+| `backup-test.sh` | The backup drill: loses the server, restores the newest copy, and checks the same Coach can sign in. |
+| `restore.sh` | Puts a backup back, or with `--check` only checks that it could be. |
+| `test-lib.sh` | What the three tests share: signing a Coach in. |
+| `compose.test.yaml` | Test-only: adds stand-ins for Discord and the backup storage, and accepts local addresses. Never use it on the VM. |
 | `setup-vm.sh` | One-time setup of the VM: Docker, firewall, security updates, `deploy` user. Starts nothing. |
 | `setup-vm-test.sh` | Runs `setup-vm.sh` twice in a clean Ubuntu container and checks the result. |
 
@@ -30,7 +32,8 @@ Needs Docker with the Compose plugin. No accounts and no hostname.
 
 ```sh
 deploy/smoke-test.sh            # build, check, tear down
-deploy/restart-test.sh          # kept data survives restarts (scripts/verify.sh deploy runs both)
+deploy/restart-test.sh          # kept data survives restarts
+deploy/backup-test.sh           # a lost server can be restored (scripts/verify.sh deploy runs all)
 KEEP_UP=1 deploy/smoke-test.sh  # same, but leave it running
 ```
 
@@ -105,3 +108,76 @@ docker compose -f deploy/compose.yaml exec api python -m wcd_api.access.cli crea
 ```
 
 It prints a one-time Invite Link for the Admin slot. Open it and sign in with Discord.
+
+## Backups
+
+The `backup` service sends encrypted copies of the league's database to a private Oracle bucket:
+within 10 minutes of a change, and once a day. Why it works this way, and what's left out:
+ADR 0014. It's off until it's set up.
+
+### Set up, once
+
+In [Oracle's console](https://cloud.oracle.com), under Storage, Buckets:
+
+1. Create a bucket called `wcd-backups`. Keep the defaults: private, Standard, versioning off.
+2. In the bucket, open Policies, then **Lifecycle policy rules**, and create a rule: target
+   Objects, action **Delete**, **30** days, enabled. If Oracle warns that a policy is missing, let
+   it create the policy; without it nothing is ever deleted.
+3. In the bucket, open Management, then **Pre-authenticated requests**, and create one: target
+   **Bucket**, access **Permit object writes**, object listing off, expiration a few years away
+   (the default is one week). Copy the address it shows; it's shown once. When it expires, backups
+   stop, so put the date in your calendar.
+
+On the VM, as `deploy`, in the repo:
+
+```sh
+docker compose -f deploy/compose.yaml build backup
+docker compose -f deploy/compose.yaml run --rm --no-deps backup python -m wcd_api.backup new-key
+```
+
+4. Save the private key (`AGE-SECRET-KEY-1...`) in your password manager. Don't put it on the VM.
+5. In `deploy/.env`, set `WCD_BACKUP_PUBLIC_KEY` to the `age1...` line and `WCD_BACKUP_URL` to the
+   address from step 3.
+6. Start it and send the first copy:
+
+```sh
+docker compose -f deploy/compose.yaml up -d --wait backup
+docker compose -f deploy/compose.yaml exec backup python -m wcd_api.backup now
+```
+
+7. Check that copy as below. Until that has worked once, you don't have a backup.
+
+### Check a copy
+
+In the bucket, find the newest object (the names start with the time, in UTC), open its menu and
+create a pre-authenticated request for it: **Permit object reads**, expiring today. Then on the VM:
+
+```sh
+deploy/restore.sh --check "<address of the copy>"
+```
+
+It asks for the private key, says when the copy is from and how many accounts it holds, and changes
+nothing. Do this before each **Season**. `docker compose -f deploy/compose.yaml ps` shows `backup`
+as unhealthy when the last try failed; `... logs backup` says why.
+
+### Before a deploy that changes the database
+
+```sh
+docker compose -f deploy/compose.yaml exec backup python -m wcd_api.backup now
+```
+
+### Restore
+
+On a new VM, first set it up as above, with the **same `WCD_ID_KEY`** from your password manager,
+and start the stack. Make an address for the newest copy as in "Check a copy", then:
+
+```sh
+deploy/restore.sh "<address of the copy>"
+```
+
+It stops the API, saves what's on the server now as one more copy, puts the old data back and
+starts the API again. If the copy holds people who have since left, it names them and asks whether
+to leave them out. Afterwards everyone signs in again, and open **Coach Slots** need new invites.
+Battles in progress carry on, but nobody can reach the site or join until it's done.
+
+Copies are deleted after 30 days, so a server that stays down longer than that has none left.

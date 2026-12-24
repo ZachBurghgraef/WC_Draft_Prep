@@ -166,8 +166,11 @@ automatically.
 
 - [ ] 👤 Turn on two-factor sign-in for Oracle, Neon, Vercel, Discord and GitHub. One
   compromised account takes the league down.
-- [ ] 🛠️ Back up Showdown's `logs/` and the battle recordings off the VM (Oracle's free object
-  storage; not GitHub Actions, whose logs are public, ADR 0013).
+- [x] 🛠️ Encrypted backups of the league data, with a restore that CI rehearses (ADR 0014).
+- [ ] 👤 Turn the backups on and check one copy, before real coaches join (`deploy/README.md`,
+  "Backups").
+- [ ] 🛠️ Back up the battle recordings too, once M3 saves them and it's settled how long they're
+  kept (`docs/research-questions.md`).
 - [ ] 👤 Glance at Oracle's billing page once a month for the first few months to confirm $0.
 
 ---
