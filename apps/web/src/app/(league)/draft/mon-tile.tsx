@@ -5,11 +5,37 @@ import type { DraftMon } from "@/lib/season/types";
 /** A list of tiles that fits as many across as there's room for. */
 export const TILE_GRID = "grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2";
 
-const pointsText = ({ points }: DraftMon) =>
+const pointsText = ({ points }: Pick<DraftMon, "points">) =>
   points === null ? "" : `${points} ${points === 1 ? "point" : "points"}`;
 
-/** What a Pokémon's tile shows. `note` takes the place of its points. */
-export function MonFace({ mon, note }: { mon: DraftMon; note?: string }) {
+const captainText = ({ points, teraPoints }: DraftMon) => {
+  if (points === null) return "";
+  return teraPoints === null ? "Can't be Tera" : `${teraPoints} as Tera`;
+};
+
+/** A Pokémon's button in words. `refused` says why it can't be chosen, in place of its prices. */
+export function monLabel(mon: DraftMon, refused?: string): string {
+  const { points, teraPoints, name, types } = mon;
+  const captain =
+    teraPoints === null ? "can't be a Tera Captain" : `${teraPoints} as a Tera Captain`;
+  const prices = points === null ? [] : [pointsText(mon), captain];
+  return [name, types.join(" and "), ...(refused ? [refused] : prices)].filter(Boolean).join(", ");
+}
+
+const captainLabel = (mon: DraftMon) =>
+  monLabel(mon, `Tera Captain, ${pointsText({ points: mon.teraPoints })}`);
+
+/** What a Pokémon's tile shows. `note` takes the place of its points. A Tera Captain has only its
+ * captain price, because that's the one its Coach pays. */
+export function MonFace({
+  mon,
+  captain = false,
+  note = captain ? pointsText({ points: mon.teraPoints }) : undefined,
+}: {
+  mon: DraftMon;
+  note?: string;
+  captain?: boolean;
+}) {
   return (
     <>
       <Sprite id={mon.sprite} size={64} />
@@ -20,6 +46,7 @@ export function MonFace({ mon, note }: { mon: DraftMon; note?: string }) {
         ))}
       </span>
       <span className="text-muted tabular-nums">{note ?? pointsText(mon)}</span>
+      {!note && <span className="text-muted tabular-nums">{captainText(mon)}</span>}
     </>
   );
 }
@@ -29,24 +56,26 @@ const FACE = "flex h-full w-full flex-col items-center gap-1 rounded-lg border p
 /** A Pokémon to choose. `refused` says why it can't be, in place of its points. */
 export function MonButton({
   mon,
+  captain = false,
   refused,
   disabled = false,
   pressed,
   onClick,
 }: {
   mon: DraftMon;
+  /** One of the Coach's Tera Captains. */
+  captain?: boolean;
   refused?: string;
   disabled?: boolean;
   pressed?: boolean;
   onClick: () => void;
 }) {
-  const label = [mon.name, mon.types.join(" and "), refused ?? pointsText(mon)];
   return (
     <button
       type="button"
       disabled={disabled || refused !== undefined}
       aria-pressed={pressed}
-      aria-label={label.filter(Boolean).join(", ")}
+      aria-label={captain ? captainLabel(mon) : monLabel(mon, refused)}
       onClick={onClick}
       className={`${FACE} text-center disabled:opacity-40 ${
         pressed
@@ -54,7 +83,7 @@ export function MonButton({
           : "border-border bg-surface enabled:hover:bg-surface-2"
       }`}
     >
-      <MonFace mon={mon} note={refused} />
+      <MonFace mon={mon} captain={captain} note={refused} />
     </button>
   );
 }

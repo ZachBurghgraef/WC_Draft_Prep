@@ -1,16 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Team } from "./teams";
-import { dayText, freeAgents, tradesLeft } from "./trades";
+import { dayText, refund, takenIn, tradesLeft } from "./trades";
 import type { DraftMon, Season, Trade } from "./types";
 
-const mon = (id: string, points: number | null, banned = false): DraftMon => ({
-  id,
-  name: id,
-  sprite: id,
-  types: [],
-  points,
-  banned,
-});
 const team = (poolId: number, ...ids: string[]): Team => ({
   slotId: poolId,
   coach: "",
@@ -21,17 +13,26 @@ const team = (poolId: number, ...ids: string[]): Team => ({
   teraCaptains: [],
 });
 
-describe("Free Agents", () => {
-  it("are on no Roster in the Pool, and the dearest comes first", () => {
-    const mons = [
-      mon("pikachu", 1),
-      mon("garchomp", 19),
-      mon("toxapex", 9),
-      mon("koraidon", 20, true),
-      mon("unown", null),
-    ];
-    const teams = [team(1, "toxapex"), team(2, "garchomp")];
-    expect(freeAgents(mons, teams, 1).map((m) => m.id)).toEqual(["garchomp", "pikachu"]);
+describe("Pokémon taken in a Pool", () => {
+  it("are the ones on its own Rosters", () => {
+    expect([...takenIn([team(1, "toxapex"), team(2, "garchomp")], 1).keys()]).toEqual(["toxapex"]);
+  });
+});
+
+describe("dropping a Pokémon", () => {
+  const kingambit: DraftMon = {
+    id: "kingambit",
+    name: "Kingambit",
+    sprite: "kingambit",
+    types: [],
+    points: 10,
+    teraPoints: 14,
+    banned: false,
+  };
+
+  it("gives back its captain price if it was a Tera Captain", () => {
+    expect(refund(kingambit, [])).toBe(10);
+    expect(refund(kingambit, ["kingambit"])).toBe(14);
   });
 });
 

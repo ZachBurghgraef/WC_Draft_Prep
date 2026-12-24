@@ -25,7 +25,7 @@ export function draftedTeams(rooms: readonly DraftRoom[]): Team[] {
           coach: coach.name,
           poolId: room.pool_id,
           poolName: room.pool_name,
-          pointsLeft: coach.points_left + cost(coach.roster) - cost(coach.current),
+          pointsLeft: coach.points_left,
           picks: coach.current.map((p) => ({ speciesId: p.species_id, points: p.points })),
           teraCaptains: coach.current
             .map((p) => p.species_id)
@@ -33,9 +33,6 @@ export function draftedTeams(rooms: readonly DraftRoom[]): Team[] {
         })),
     );
 }
-
-const cost = (roster: readonly { points: number }[]) =>
-  roster.reduce((sum, p) => sum + p.points, 0);
 
 /** Whom a Coach could play: their own Pool first, because most Matches are inside it. */
 export function opponentsOf(teams: readonly Team[], mine: Team): Team[] {

@@ -7,10 +7,10 @@ order.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
-from wcd_api.season.draft import Draftable, DraftError, Pick
+from wcd_api.season.draft import Draftable, DraftError, Pick, points_spent
 
 Rosters = Mapping[int, Sequence[Pick]]
 
@@ -41,11 +41,17 @@ def check_trade(
     add: str,
     *,
     pool: Mapping[str, Draftable],
+    captains: Collection[str],
+    captain_prices: Mapping[str, int],
     budget: int,
     used: int,
     limit: int,
 ) -> Trade:
-    """The trade, if these Rosters allow it. `used` is how many this Coach has already made."""
+    """The trade, if these Rosters allow it.
+
+    `captains` are this Coach's Tera Captains, and `used` is how many trades they have already made.
+    The new Pokémon is not a captain, whoever it replaces.
+    """
     if slot_id not in rosters:
         raise DraftError("other-pool", "You aren't in this pool.")
     if used >= limit:
@@ -60,7 +66,7 @@ def check_trade(
         raise DraftError("taken", "Someone in this pool already has that Pokémon.")
     if entry.species in {pool[p.species_id].species for p in kept if p.species_id in pool}:
         raise DraftError("same-species", "You already have another forme of that Pokémon.")
-    left = budget - sum(p.points for p in kept)
+    left = budget - points_spent(kept, captains, captain_prices)
     if entry.points > left:
         raise DraftError(
             "over-budget", f"That costs {entry.points} points and you'd have {left} to spend."

@@ -32,6 +32,7 @@ class Draftable:
 
     points: int
     species: str  # what the Species Clause compares: formes of one Pokémon share it
+    tera_points: int | None  # what it costs as a Tera Captain; None: it can't be one
 
 
 @dataclass(frozen=True)
@@ -40,6 +41,11 @@ class DraftRules:
     roster_size: int
     point_budget: int
     pool: Mapping[str, Draftable]  # by species id
+
+    @cached_property
+    def captain_prices(self) -> dict[str, int]:
+        """What each Pokémon that may be a Tera Captain costs as one."""
+        return {s: d.tera_points for s, d in self.pool.items() if d.tera_points is not None}
 
 
 @dataclass(frozen=True)
@@ -234,18 +240,41 @@ class Draft:
         return Draft(self.rules, self.events[:-1])
 
 
+def points_spent(
+    roster: Iterable[Pick], captains: Collection[str], captain_prices: Mapping[str, int]
+) -> int:
+    """What a Roster costs: a Tera Captain costs its captain price instead of its Point Value."""
+    return sum(
+        captain_prices[p.species_id] if p.species_id in captains else p.points for p in roster
+    )
+
+
 def check_tera_captains(
-    roster: Sequence[Pick], chosen: Collection[str], *, most: int, budget: int
+    roster: Sequence[Pick],
+    chosen: Collection[str],
+    captain_prices: Mapping[str, int],
+    *,
+    most: int,
+    tera_budget: int,
+    point_budget: int,
 ) -> None:
-    """Raise unless these Pokémon may be this Roster's Tera Captains."""
-    points = {p.species_id: p.points for p in roster}
-    if len(set(chosen)) != len(chosen) or not set(chosen) <= points.keys():
+    """Raise unless these Pokémon may be this Roster's Tera Captains. Their captain prices count
+    against two limits: `tera_budget` for the captains alone, and `point_budget` for the Roster."""
+    if len(set(chosen)) != len(chosen) or not set(chosen) <= {p.species_id for p in roster}:
         raise DraftError("not-on-roster", "Tera Captains must be different Pokémon on your roster.")
     if len(chosen) > most:
         raise DraftError("too-many-captains", f"You can name at most {most} Tera Captains.")
-    total = sum(points[s] for s in chosen)
-    if total > budget:
+    if not set(chosen) <= captain_prices.keys():
+        raise DraftError("cannot-be-captain", "One of those Pokémon can't be a Tera Captain.")
+    total = sum(captain_prices[s] for s in chosen)
+    if total > tera_budget:
         raise DraftError(
             "captains-over-budget",
-            f"Those Tera Captains cost {total} points together; the limit is {budget}.",
+            f"Those Tera Captains cost {total} points together; the limit is {tera_budget}.",
+        )
+    spent = points_spent(roster, chosen, captain_prices)
+    if spent > point_budget:
+        raise DraftError(
+            "roster-over-budget",
+            f"With that choice your roster costs {spent} points; the limit is {point_budget}.",
         )

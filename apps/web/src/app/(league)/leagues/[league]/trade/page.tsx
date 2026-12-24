@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireCoach } from "@/lib/access/session";
 import { leagueSeason, seasonMons, seasonTeams, seasonTrades } from "@/lib/season/load";
-import { dayText, freeAgents, tradesLeft } from "@/lib/season/trades";
+import { dayText, takenIn, tradesLeft } from "@/lib/season/trades";
 import { makeTrade } from "./actions";
 import { TradeForm } from "./trade-form";
 
@@ -54,7 +54,8 @@ export default async function TradePage({ params }: PageProps<"/leagues/[league]
               const mon = byId.get(speciesId);
               return mon ? [{ ...mon, points }] : [];
             })}
-            agents={freeAgents(mons, teams, mine.poolId)}
+            mons={mons.filter((mon) => mon.points !== null && !mon.banned)}
+            takenBy={takenIn(teams, mine.poolId)}
             teraCaptains={mine.teraCaptains}
             pointsLeft={mine.pointsLeft}
             left={left}

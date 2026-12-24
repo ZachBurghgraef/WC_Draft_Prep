@@ -64,7 +64,7 @@ describe("drafted Rosters", () => {
       room(1, "done", [coach(1, ["garchomp", "clefable"], ["clefable"], traded)]),
     ]);
     expect(team).toMatchObject({
-      pointsLeft: 3, // 5 were left after the Draft, and Heatran costs 2 more than Garchomp
+      pointsLeft: 5,
       picks: [{ speciesId: "heatran", points: 12 }, { speciesId: "clefable" }],
       teraCaptains: ["clefable"],
     });

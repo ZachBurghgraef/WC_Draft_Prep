@@ -45,6 +45,7 @@ export async function seasonMons(season: Season): Promise<DraftMon[]> {
     sprite: species.get(e.species_id)?.sprite ?? e.species_id,
     types: species.get(e.species_id)?.types ?? [],
     points: e.points,
+    teraPoints: e.tera_points,
     banned: e.banned,
   }));
 }

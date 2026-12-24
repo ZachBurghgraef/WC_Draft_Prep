@@ -26,10 +26,12 @@ export async function setTierEntry(
   seasonId: number,
   speciesId: string,
   points: number | null,
+  teraPoints: number | null,
   banned: boolean,
 ) {
   return change("PUT", `/seasons/${seasonId}/tier-list/${encodeURIComponent(speciesId)}`, {
     points,
+    tera_points: teraPoints,
     banned,
   });
 }

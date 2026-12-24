@@ -75,18 +75,64 @@ def test_allows_up_to_five_trades_per_coach(drafted: Room) -> None:
     assert trade(drafted, drafted.zach, "mon3", "mon20") == "ok"
 
 
-def test_roster_must_still_fit_the_budget_after_the_trade(waiting: Room) -> None:
-    assert configure(waiting.league, waiting.season_id, point_budget=20) == 204
-    r = waiting.league.client.put(
-        f"/admin/seasons/{waiting.season_id}/tier-list/mon9",
-        json={"points": 2, "banned": False},
-        headers=waiting.zach,
-    )
-    assert r.status_code == 204
+def priced(waiting: Room, budget: int, **prices: tuple[int, int]) -> Room:
+    """A finished Draft with this Point Budget and these prices (normal, as a Tera Captain)."""
+    assert configure(waiting.league, waiting.season_id, point_budget=budget) == 204
+    for species, (points, tera_points) in prices.items():
+        r = waiting.league.client.put(
+            f"/admin/seasons/{waiting.season_id}/tier-list/{species}",
+            json={"points": points, "tera_points": tera_points, "banned": False},
+            headers=waiting.zach,
+        )
+        assert r.status_code == 204
     assert waiting.admin("start") == "ok"
     waiting.finish()
-    assert trade(waiting, waiting.zach, "mon3", "mon9") == "over-budget"
-    assert trade(waiting, waiting.zach, "star", "mon9") == "ok"  # the dropped points come back
+    return waiting
+
+
+def points_left(room: Room, slot: int) -> int:
+    return next(int(c["points_left"]) for c in room.see()["coaches"] if c["slot_id"] == slot)
+
+
+def name_captains(room: Room, headers: dict[str, str], *species: str) -> str:
+    r = room.league.client.put(
+        f"/pools/{room.pool}/tera-captains", json={"species_ids": species}, headers=headers
+    )
+    return "ok" if r.status_code == 204 else str(r.json()["detail"]["code"])
+
+
+def test_roster_must_still_fit_the_budget_after_the_trade(waiting: Room) -> None:
+    room = priced(waiting, 20, mon9=(2, 2))
+    assert trade(room, room.zach, "mon3", "mon9") == "over-budget"
+    assert trade(room, room.zach, "star", "mon9") == "ok"  # the dropped points come back
+    assert points_left(room, room.zach_slot) == 17
+
+
+def test_a_kept_tera_captain_counts_at_its_captain_price(waiting: Room) -> None:
+    room = priced(waiting, 23, mon9=(2, 2))
+    assert name_captains(room, room.zach, "star") == "ok"  # 22 as a captain, and mon3 is 1
+    assert trade(room, room.zach, "mon3", "mon9") == "over-budget"
+    assert name_captains(room, room.zach) == "ok"
+    assert trade(room, room.zach, "mon3", "mon9") == "ok"
+    assert name_captains(room, room.zach, "star") == "roster-over-budget"
+
+
+def test_dropping_a_tera_captain_gives_back_its_captain_price(waiting: Room) -> None:
+    room = priced(waiting, 23, mon9=(22, 25))
+    assert trade(room, room.zach, "star", "mon9") == "ok"
+    assert trade(room, room.zach, "mon9", "star") == "ok"
+    assert name_captains(room, room.zach, "star") == "ok"
+    assert points_left(room, room.zach_slot) == 0
+    assert trade(room, room.zach, "star", "mon9") == "ok"  # 22 back, at its normal price
+    assert points_left(room, room.zach_slot) == 0
+    assert name_captains(room, room.zach, "mon9") == "roster-over-budget"
+
+
+def test_a_cheaper_captain_cannot_be_swapped_out_of_the_budget(waiting: Room) -> None:
+    room = priced(waiting, 20, star=(19, 10), mon9=(10, 10))
+    assert name_captains(room, room.zach, "star") == "ok"
+    assert trade(room, room.zach, "mon3", "mon9") == "ok"
+    assert name_captains(room, room.zach) == "roster-over-budget"
 
 
 def test_trades_wait_for_the_draft_to_end(room: Room) -> None:
@@ -105,14 +151,6 @@ def test_trades_close_after_the_last_day_in_the_league_s_time_zone(drafted: Room
 
 
 def test_dropping_a_tera_captain_opens_that_place(drafted: Room) -> None:
-    def name(*species: str) -> int:
-        r = drafted.league.client.put(
-            f"/pools/{drafted.pool}/tera-captains",
-            json={"species_ids": species},
-            headers=drafted.misty,
-        )
-        return int(r.status_code)
-
     def captains() -> list[str]:
         coaches = drafted.see()["coaches"]
         found: list[str] = next(
@@ -120,11 +158,11 @@ def test_dropping_a_tera_captain_opens_that_place(drafted: Room) -> None:
         )
         return found
 
-    assert name("mon1", "mon2") == 204
+    assert name_captains(drafted, drafted.misty, "mon1", "mon2") == "ok"
     assert trade(drafted, drafted.misty, "mon1", "mon9") == "ok"
     assert captains() == ["mon2"]
-    assert name("mon1") == 409
-    assert name("mon2", "mon9") == 204
+    assert name_captains(drafted, drafted.misty, "mon1") == "not-on-roster"
+    assert name_captains(drafted, drafted.misty, "mon2", "mon9") == "ok"
 
 
 def test_the_draft_cannot_be_undone_once_someone_has_traded(drafted: Room) -> None:

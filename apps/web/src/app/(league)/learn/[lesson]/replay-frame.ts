@@ -7,6 +7,8 @@
  */
 
 export type FrameCommand =
+  /** Ask for "ready" again, in case the frame said it before the page was listening. */
+  | { type: "hello" }
   /** Start over at this position, without animating how it got there. */
   | { type: "show"; log: readonly string[] }
   /** Animate more of the battle, then answer with "done". */
@@ -92,7 +94,8 @@ ${SCRIPTS.map((path) => `<script src="${CLIENT}/${path}"></script>`).join("\n")}
   addEventListener("message", function (event) {
     if (event.source !== parent) return;
     var command = event.data;
-    if (command.type === "show") show(command.log);
+    if (command.type === "hello") tell("ready");
+    else if (command.type === "show") show(command.log);
     else if (command.type === "play") play(command.log);
     else if (command.type === "pause" && battle) battle.pause();
     else if (command.type === "resume" && battle) battle.play();

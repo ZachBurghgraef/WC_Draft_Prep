@@ -201,16 +201,17 @@ function Rosters({
     const pick = coach.roster[index];
     if (!pick) return <span className="text-muted">–</span>;
     const mon = byId.get(pick.species_id);
+    const captain = coach.tera_captains.includes(pick.species_id);
     return (
       <span className="flex items-center gap-2">
         <Sprite id={mon?.sprite ?? pick.species_id} size={34} />
         <span>
           {mon?.name ?? pick.species_id}{" "}
-          <span className="text-muted tabular-nums">{pick.points}</span>
+          <span className="text-muted tabular-nums">
+            {captain ? (mon?.teraPoints ?? pick.points) : pick.points}
+          </span>
           {pick.catch_up && <span className="text-muted"> (catch-up)</span>}
-          {coach.tera_captains.includes(pick.species_id) && (
-            <span className="text-accent"> Tera</span>
-          )}
+          {captain && <span className="text-accent"> Tera</span>}
         </span>
       </span>
     );

@@ -1,23 +1,18 @@
 import type { Team } from "./teams";
 import type { DraftMon, Season, Trades } from "./types";
 
-/** Who a Coach could draft, dearest first. */
-export function byPrice(mons: readonly DraftMon[]): DraftMon[] {
-  return mons
-    .filter((m) => m.points !== null && !m.banned)
-    .sort((a, b) => (b.points ?? 0) - (a.points ?? 0) || a.name.localeCompare(b.name));
+/** Who has each Pokémon in a Pool, by species id. Everyone else is a Free Agent. */
+export function takenIn(teams: readonly Team[], poolId: number): Map<string, string> {
+  return new Map(
+    teams
+      .filter((team) => team.poolId === poolId)
+      .flatMap((team) => team.picks.map((pick) => [pick.speciesId, team.coach])),
+  );
 }
 
-/** The Free Agents of a Pool: draftable, and on none of its Rosters. */
-export function freeAgents(
-  mons: readonly DraftMon[],
-  teams: readonly Team[],
-  poolId: number,
-): DraftMon[] {
-  const taken = new Set(
-    teams.filter((t) => t.poolId === poolId).flatMap((t) => t.picks.map((p) => p.speciesId)),
-  );
-  return byPrice(mons).filter((m) => !taken.has(m.id));
+/** The points a Coach gets back for dropping one of theirs: what they pay for it now. */
+export function refund(mon: DraftMon, teraCaptains: readonly string[]): number {
+  return (teraCaptains.includes(mon.id) ? mon.teraPoints : mon.points) ?? 0;
 }
 
 /** How many Free Agent Trades the signed-in Coach can still make. 0 once they have closed. */

@@ -9,6 +9,7 @@ const mon = (name: string, points: number | null, banned = false): DraftMon => (
   sprite: name.toLowerCase(),
   types: ["Normal"],
   points,
+  teraPoints: points,
   banned,
 });
 const rules = { rosterSize: 3, pointBudget: 20 };
