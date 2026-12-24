@@ -7,6 +7,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 
 from access_fixtures import League, make_league
+from room_fixtures import Room, waiting_room
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
@@ -26,3 +27,15 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 def league(tmp_path: Path) -> Iterator[League]:
     """A League with one Admin slot, served by the API on a fresh database (access_fixtures)."""
     yield from make_league(tmp_path)
+
+
+@pytest.fixture
+def waiting(league: League) -> Room:
+    """A draft room whose Draft hasn't started (room_fixtures)."""
+    return waiting_room(league)
+
+
+@pytest.fixture
+def room(waiting: Room) -> Room:
+    assert waiting.admin("start") == "ok"
+    return waiting

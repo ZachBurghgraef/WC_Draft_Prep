@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import random
 from collections.abc import Sequence
-from dataclasses import dataclass, field, fields
-from datetime import datetime, timedelta
+from dataclasses import dataclass, field, fields, replace
+from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -34,6 +34,7 @@ from wcd_api.season.format import FormatData, species_key
 from wcd_api.season.tables import (
     draft_events,
     drafts,
+    free_agent_trades,
     planner_boards,
     pool_slots,
     pools,
@@ -41,6 +42,7 @@ from wcd_api.season.tables import (
     tera_captains,
     tier_entries,
 )
+from wcd_api.season.trades import Trade, after_trades, check_trade
 
 SERVER_WAS_AWAY = timedelta(minutes=1)
 MOST_BOARDS = 20
@@ -64,6 +66,9 @@ class SeasonSettings:
     tera_captains: int = 2
     tera_budget: int = 25
     battle_bans: list[str] = field(default_factory=lambda: ["Last Respects", "Shed Tail", "Moody"])
+    free_agent_trades: int = 5
+    # "The first half of the Season" as a day, set by hand until there is a Schedule.
+    last_trade_day: date | None = None
     deadline_day: int = 6  # Sunday
     deadline_time: str = "23:59"
     deadline_zone: str = "America/New_York"
@@ -126,6 +131,16 @@ class DraftRoom:
     pause_reason: str | None
     draft: Draft | None  # None until it starts
     tera_captains: dict[int, list[str]]
+    rosters: dict[int, list[Pick]]  # now, after Free Agent Trades
+
+
+@dataclass(frozen=True)
+class LoggedTrade:
+    """A Free Agent Trade as the League sees it."""
+
+    trade: Trade
+    coach_name: str
+    at: datetime
 
 
 @dataclass(frozen=True)
@@ -153,7 +168,7 @@ class SeasonStore:
                 .order_by(seasons.c.id.desc())
                 .limit(1)
             ).first()
-            settings = _settings(last) if last else SeasonSettings()
+            settings = replace(_settings(last), last_trade_day=None) if last else SeasonSettings()
             season_id = _inserted(
                 db,
                 insert(seasons).values(
@@ -446,6 +461,10 @@ class SeasonStore:
         stays paused until the Admin resumes it."""
         with self._engine.begin() as db:
             row, season, draft = self._open_draft(db, pool_id)
+            if self._trades(db, pool_id):
+                raise DraftError(
+                    "trades-made", "Coaches have made free agent trades, so the draft stands."
+                )
             draft = draft.undo()
             db.execute(
                 draft_events.delete()
@@ -502,7 +521,7 @@ class SeasonStore:
             if slot_id not in draft.rosters:
                 raise DraftError("other-pool", "You aren't in this pool.")
             check_tera_captains(
-                draft.rosters[slot_id],
+                after_trades(draft.rosters, self._trades(db, pool_id))[slot_id],
                 species,
                 most=season.settings.tera_captains,
                 budget=season.settings.tera_budget,
@@ -519,6 +538,71 @@ class SeasonStore:
                 )
             self._save(db, pool_id, status="done")
 
+    # --- Free Agent Trades ------------------------------------------------------------------------
+
+    def trade(self, pool_id: int, slot_id: int, drop: str, add: str) -> None:
+        """Swap a Pokémon on this Coach's Roster for a Free Agent. Dropping a Tera Captain leaves
+        that place open."""
+        with self._engine.begin() as db:
+            row, season, draft = self._open_draft(db, pool_id)
+            if row.status != "done":
+                raise DraftError("draft-running", "Free agent trades start after the draft.")
+            if not self.trading_open(season):
+                raise DraftError("trades-closed", "Free agent trades are over for this season.")
+            made = self._trades(db, pool_id)
+            trade = check_trade(
+                after_trades(draft.rosters, made),
+                slot_id,
+                drop,
+                add,
+                pool=self._draftable(db, season.id),
+                budget=season.settings.point_budget,
+                used=sum(t.slot_id == slot_id for t in made),
+                limit=season.settings.free_agent_trades,
+            )
+            db.execute(
+                insert(free_agent_trades).values(
+                    pool_id=pool_id,
+                    slot_id=slot_id,
+                    dropped=trade.dropped,
+                    added=trade.added,
+                    points=trade.points,
+                    at=self._now(),
+                )
+            )
+            db.execute(
+                tera_captains.delete()
+                .where(tera_captains.c.pool_id == pool_id)
+                .where(tera_captains.c.slot_id == slot_id)
+                .where(tera_captains.c.species_id == drop)
+            )
+            self._save(db, pool_id, status="done")
+
+    def trading_open(self, season: Season) -> bool:
+        last = season.settings.last_trade_day
+        zone = ZoneInfo(season.settings.deadline_zone)
+        return last is None or self._now().astimezone(zone).date() <= last
+
+    def trades(self, season: Season) -> list[LoggedTrade]:
+        """Every Free Agent Trade of the Season, newest first."""
+        names = {s.slot_id: s.coach_name or s.label for p in season.pools for s in p.order}
+        with self._engine.connect() as db:
+            rows = db.execute(
+                select(free_agent_trades)
+                .where(free_agent_trades.c.pool_id.in_([p.id for p in season.pools]))
+                .order_by(free_agent_trades.c.id.desc())
+            ).all()
+        return [LoggedTrade(_trade(r), names[r.slot_id], r.at) for r in rows]
+
+    @staticmethod
+    def _trades(db: Connection, pool_id: int) -> list[Trade]:
+        rows = db.execute(
+            select(free_agent_trades)
+            .where(free_agent_trades.c.pool_id == pool_id)
+            .order_by(free_agent_trades.c.id)
+        )
+        return [_trade(r) for r in rows]
+
     # --- The Draft: the room and its clock --------------------------------------------------------
 
     def room(self, pool_id: int) -> DraftRoom:
@@ -528,13 +612,14 @@ class SeasonStore:
             season = self._season(db, pool.season_id)
             row = db.execute(select(drafts).where(drafts.c.pool_id == pool_id)).first()
             if row is None:
-                return DraftRoom(season, pool, "waiting", 0, None, None, None, {})
+                return DraftRoom(season, pool, "waiting", 0, None, None, None, {}, {})
             captains: dict[int, list[str]] = {}
             for c in db.execute(select(tera_captains).where(tera_captains.c.pool_id == pool_id)):
                 captains.setdefault(c.slot_id, []).append(c.species_id)
             left = row.seconds_left
             if row.status == "live":
                 left = max(0, round((row.turn_ends_at - self._now()).total_seconds()))
+            draft = self._draft(db, season, pool)
             return DraftRoom(
                 season=season,
                 pool=pool,
@@ -542,8 +627,9 @@ class SeasonStore:
                 version=row.version,
                 seconds_left=left,
                 pause_reason=row.pause_reason,
-                draft=self._draft(db, season, pool),
+                draft=draft,
                 tera_captains=captains,
+                rosters=after_trades(draft.rosters, self._trades(db, pool_id)),
             )
 
     def version(self, pool_id: int) -> int:
@@ -813,6 +899,10 @@ def _columns(settings: SeasonSettings) -> dict[str, Any]:
 
 def _settings(row: Row[Any]) -> SeasonSettings:
     return SeasonSettings(**{f.name: getattr(row, f.name) for f in fields(SeasonSettings)})
+
+
+def _trade(row: Row[Any]) -> Trade:
+    return Trade(row.slot_id, row.dropped, row.added, row.points)
 
 
 def _inserted(db: Connection, statement: Any) -> int:

@@ -3,10 +3,10 @@
 import { useMemo, useState, useTransition } from "react";
 import { Sprite } from "@/components/sprite";
 import { boardMons } from "@/lib/planner/board";
+import { byPrice } from "@/lib/season/trades";
 import type { Board, DraftCoach, DraftMon, DraftRoom } from "@/lib/season/types";
+import { MonPicker } from "../mon-picker";
 import { MonButton, TILE_GRID } from "../mon-tile";
-
-const SHOWN = 60;
 
 export function PickPanel({
   room,
@@ -23,9 +23,6 @@ export function PickPanel({
   boards: Board[];
   pick: (speciesId: string) => Promise<string | null>;
 }) {
-  const [query, setQuery] = useState("");
-  const [type, setType] = useState("");
-  const [affordable, setAffordable] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -35,25 +32,14 @@ export function PickPanel({
     [room.coaches],
   );
   const most = me?.most_for_next_pick ?? 0;
-  const types = useMemo(() => [...new Set(mons.flatMap((m) => m.types))].sort(), [mons]);
-  const draftable = useMemo(
-    () =>
-      mons
-        .filter((m) => m.points !== null && !m.banned)
-        .sort((a, b) => (b.points ?? 0) - (a.points ?? 0) || a.name.localeCompare(b.name)),
-    [mons],
-  );
-  const wanted = query.trim().toLowerCase();
-  const left = draftable.filter(
-    (m) =>
-      !takenBy.has(m.id) &&
-      m.name.toLowerCase().includes(wanted) &&
-      (!type || m.types.includes(type)) &&
-      (!affordable || (m.points ?? 0) <= most),
-  );
+  const available = useMemo(() => byPrice(mons).filter((m) => !takenBy.has(m.id)), [mons, takenBy]);
   // Someone else may have taken it while this Coach was deciding.
   const chosen = mons.find((m) => m.id === chosenId && !takenBy.has(m.id));
 
+  const choose = (id: string) => {
+    setChosenId(id);
+    setError(null);
+  };
   const tile = (m: DraftMon, refused?: string) => (
     <li key={m.id}>
       <MonButton
@@ -61,10 +47,7 @@ export function PickPanel({
         refused={refused}
         disabled={!me || (m.points ?? 0) > most}
         pressed={m.id === chosenId}
-        onClick={() => {
-          setChosenId(m.id);
-          setError(null);
-        }}
+        onClick={() => choose(m.id)}
       />
     </li>
   );
@@ -72,45 +55,13 @@ export function PickPanel({
   return (
     <div className="space-y-4">
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <section aria-label="Available Pokémon" className="space-y-3">
-          <h2 className="font-medium">Available Pokémon ({left.length})</h2>
-          <div className="flex flex-wrap gap-3 text-sm">
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search available Pokémon"
-              placeholder="Search"
-              className="rounded border border-border bg-surface px-3 py-1.5"
-            />
-            <select
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-              aria-label="Type"
-              className="rounded border border-border bg-surface px-3 py-1.5"
-            >
-              <option value="">Any type</option>
-              {types.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-            {me && (
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={affordable}
-                  onChange={(e) => setAffordable(e.target.checked)}
-                />
-                Only what I can afford
-              </label>
-            )}
-          </div>
-          <ul className={TILE_GRID}>{left.slice(0, SHOWN).map((m) => tile(m))}</ul>
-          {left.length > SHOWN && (
-            <p className="text-sm text-muted">
-              Showing the first {SHOWN}. Search or pick a type to see others.
-            </p>
-          )}
-        </section>
+        <MonPicker
+          title="Available Pokémon"
+          mons={available}
+          most={me && most}
+          chosenId={chosenId}
+          onChoose={choose}
+        />
         {me && (
           <section aria-label="Your boards" className="space-y-3">
             <h2 className="font-medium">Your planner boards</h2>

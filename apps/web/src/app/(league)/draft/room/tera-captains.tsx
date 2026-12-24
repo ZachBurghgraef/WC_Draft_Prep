@@ -20,7 +20,7 @@ export function TeraCaptains({
   const [chosen, setChosen] = useState<string[]>(me.tera_captains);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const total = me.roster
+  const total = me.current
     .filter((p) => chosen.includes(p.species_id))
     .reduce((sum, p) => sum + p.points, 0);
   const allowed = chosen.length <= settings.tera_captains && total <= settings.tera_budget;
@@ -34,7 +34,7 @@ export function TeraCaptains({
         Only they can Terastallize this season.
       </p>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
-        {me.roster.map((p) => (
+        {me.current.map((p) => (
           <label key={p.species_id} className="flex items-center gap-2">
             <input
               type="checkbox"

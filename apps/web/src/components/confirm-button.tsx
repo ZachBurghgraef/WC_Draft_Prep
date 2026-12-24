@@ -8,10 +8,13 @@ export function ConfirmButton({
   action,
   label,
   warning,
+  primary = false,
 }: {
   action: () => Promise<string | null>;
   label: string;
   warning: string;
+  /** The main step on its page, so it looks like one. */
+  primary?: boolean;
 }) {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +24,11 @@ export function ConfirmButton({
       <button
         type="button"
         onClick={() => setAsking(true)}
-        className="text-sm text-muted underline hover:text-foreground"
+        className={
+          primary
+            ? "rounded bg-accent px-4 py-1.5 text-sm font-medium text-background"
+            : "text-sm text-muted underline hover:text-foreground"
+        }
       >
         {label}
       </button>

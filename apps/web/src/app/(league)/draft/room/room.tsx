@@ -43,7 +43,7 @@ export function Room({
       )}
       <Status room={room} endsAt={endsAt} myTurn={myTurn} />
       {room.am_admin && <AdminControls room={room} />}
-      {room.status === "done" && me && me.roster.length > 0 && (
+      {room.status === "done" && me && me.current.length > 0 && (
         <TeraCaptains
           key={me.tera_captains.join()}
           poolId={room.pool_id}
@@ -215,42 +215,53 @@ function Rosters({
       </span>
     );
   };
+  const traded = room.coaches.some(
+    (c) => c.current.map((p) => p.species_id).join() !== c.roster.map((p) => p.species_id).join(),
+  );
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-      <table aria-label="Rosters" className="w-full text-sm">
-        <thead className="text-left">
-          <tr className="border-b border-border">
-            <th className="px-3 py-2 font-medium text-muted">Round</th>
-            {room.coaches.map((c) => (
-              <th
-                key={c.slot_id}
-                className={`px-3 py-2 font-medium whitespace-nowrap ${
-                  room.turn?.slot_id === c.slot_id ? "text-accent" : ""
-                }`}
-              >
-                {c.name}
-                {c.slot_id === room.my_slot_id && " (you)"}
-                <span className="block font-normal text-muted tabular-nums">
-                  {c.points_left} points left
-                  {c.owed > 0 && room.status !== "done" && ` · owes ${c.owed}`}
-                </span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rounds.map((i) => (
-            <tr key={i} className="border-b border-border last:border-0">
-              <td className="px-3 py-1.5 text-muted tabular-nums">{i + 1}</td>
+    <>
+      {traded && (
+        <p className="text-sm text-muted">
+          This is how the draft went. Coaches have made free agent trades since, so the league page
+          has the rosters as they are now.
+        </p>
+      )}
+      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <table aria-label="Rosters" className="w-full text-sm">
+          <thead className="text-left">
+            <tr className="border-b border-border">
+              <th className="px-3 py-2 font-medium text-muted">Round</th>
               {room.coaches.map((c) => (
-                <td key={c.slot_id} className="px-3 py-1 whitespace-nowrap">
-                  {cell(c, i)}
-                </td>
+                <th
+                  key={c.slot_id}
+                  className={`px-3 py-2 font-medium whitespace-nowrap ${
+                    room.turn?.slot_id === c.slot_id ? "text-accent" : ""
+                  }`}
+                >
+                  {c.name}
+                  {c.slot_id === room.my_slot_id && " (you)"}
+                  <span className="block font-normal text-muted tabular-nums">
+                    {c.points_left} points left
+                    {c.owed > 0 && room.status !== "done" && ` · owes ${c.owed}`}
+                  </span>
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rounds.map((i) => (
+              <tr key={i} className="border-b border-border last:border-0">
+                <td className="px-3 py-1.5 text-muted tabular-nums">{i + 1}</td>
+                {room.coaches.map((c) => (
+                  <td key={c.slot_id} className="px-3 py-1 whitespace-nowrap">
+                    {cell(c, i)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }

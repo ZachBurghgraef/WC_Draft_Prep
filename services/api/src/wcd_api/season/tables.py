@@ -11,6 +11,7 @@ from sqlalchemy import (
     JSON,
     Boolean,
     Column,
+    Date,
     ForeignKey,
     Integer,
     String,
@@ -34,6 +35,8 @@ seasons = Table(
     Column("tera_captains", Integer, nullable=False),
     Column("tera_budget", Integer, nullable=False),
     Column("battle_bans", JSON, nullable=False),  # moves, abilities and items, by name
+    Column("free_agent_trades", Integer, nullable=False),  # how many each Coach may make
+    Column("last_trade_day", Date),  # in deadline_zone; none: no end set yet
     Column("deadline_day", Integer, nullable=False),  # 0 is Monday
     Column("deadline_time", String(5), nullable=False),  # "23:59"
     Column("deadline_zone", String(64), nullable=False),
@@ -101,6 +104,19 @@ tera_captains = Table(
     Column("pool_id", ForeignKey("pool.id"), primary_key=True),
     Column("slot_id", ForeignKey("coach_slot.id"), primary_key=True),
     Column("species_id", String(64), primary_key=True),
+)
+
+# In the order they were made. Rosters are worked out from the Draft and these (`trades.py`).
+free_agent_trades = Table(
+    "free_agent_trade",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("pool_id", ForeignKey("pool.id"), nullable=False),
+    Column("slot_id", ForeignKey("coach_slot.id"), nullable=False),
+    Column("dropped", String(64), nullable=False),
+    Column("added", String(64), nullable=False),
+    Column("points", Integer, nullable=False),
+    Column("at", UtcDateTime, nullable=False),
 )
 
 planner_boards = Table(

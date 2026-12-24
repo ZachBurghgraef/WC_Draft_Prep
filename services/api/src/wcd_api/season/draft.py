@@ -240,7 +240,7 @@ def check_tera_captains(
     """Raise unless these Pokémon may be this Roster's Tera Captains."""
     points = {p.species_id: p.points for p in roster}
     if len(set(chosen)) != len(chosen) or not set(chosen) <= points.keys():
-        raise DraftError("not-on-roster", "Tera Captains must be different Pokémon you drafted.")
+        raise DraftError("not-on-roster", "Tera Captains must be different Pokémon on your roster.")
     if len(chosen) > most:
         raise DraftError("too-many-captains", f"You can name at most {most} Tera Captains.")
     total = sum(points[s] for s in chosen)
