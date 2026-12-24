@@ -12,7 +12,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
+    "test:e2e": "npm run export-dex && playwright test",
     "check": "npm run lint && npm run typecheck && npm run format:check && npm run test",
     "export-dex": "tsx --conditions=react-server scripts/export-dex.ts"
   },

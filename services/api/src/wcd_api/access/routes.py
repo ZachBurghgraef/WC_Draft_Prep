@@ -29,10 +29,11 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import create_engine
+from sqlalchemy import Engine, create_engine
 
 from wcd_api.access.discord import DiscordClient, DiscordSettings, HttpDiscordClient
 from wcd_api.access.store import AccessError, AccessStore, Coach, SlotInfo, client_network
+from wcd_api.db import bring_up_to_date
 
 DEFAULT_DATABASE_URL = "sqlite:///wcd.sqlite3"
 DEFAULT_SITE_URL = "http://localhost:3000"
@@ -42,12 +43,19 @@ router = APIRouter()
 
 
 @lru_cache(maxsize=1)
+def get_engine() -> Engine:
+    """The API's database, brought up to date before anything reads it."""
+    engine = create_engine(os.environ.get("WCD_DATABASE_URL", DEFAULT_DATABASE_URL))
+    bring_up_to_date(engine)
+    return engine
+
+
+@lru_cache(maxsize=1)
 def get_store() -> AccessStore:
-    url = os.environ.get("WCD_DATABASE_URL", DEFAULT_DATABASE_URL)
     id_key = os.environ.get("WCD_ID_KEY")
     if not id_key:
         raise RuntimeError("Set WCD_ID_KEY, the key that scrambles Discord IDs (deploy/README.md).")
-    return AccessStore(create_engine(url), id_key=id_key)
+    return AccessStore(get_engine(), id_key=id_key)
 
 
 def get_discord() -> DiscordClient:

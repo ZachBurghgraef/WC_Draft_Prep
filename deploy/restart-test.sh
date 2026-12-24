@@ -30,7 +30,7 @@ fail() {
 # Kept stores. Each has seed_<name> (write something through the service) and snapshot_<name>
 # (print what should never change). To cover a new store, add a pair and its name to STORES.
 # ---------------------------------------------------------------------------------------------
-STORES=(account_data battle_logs certificates)
+STORES=(account_data season_data battle_logs certificates)
 token="restart-test-$(date +%s)-$RANDOM"
 
 # The API's database (api_data volume): Leagues, Coach Slots, Coaches, Invite Links, sessions
@@ -57,6 +57,25 @@ snapshot_account_data() {
   curl -sfk "$base/invites/$invite" # still used, so it can't claim the slot again
   echo
   battle_server GET /battle-server/admission/persisttester # {"admitted":true,...}
+}
+
+# Seasons, Tier Lists and Drafts (the same database). Uses the Admin that account_data signed in.
+season_api() { # METHOD PATH [JSON]
+  curl -sfk -X "$1" "$base$2" -H "authorization: Bearer $session" \
+    -H 'content-type: application/json' ${3:+-d "$3"}
+}
+seed_season_data() {
+  local league
+  league="$(season_api GET /me | python3 -c 'import json, sys; print(json.load(sys.stdin)["slots"][0]["league_id"])')"
+  season_api POST "/admin/leagues/$league/seasons" '{"name":"Restart Season"}' >/dev/null
+  season_api POST /admin/seasons/1/tier-list/import '{"text":"Garchomp, 19\nPikachu, 1\nCorviknight, 12\nToxapex, 9\nRotom, 3\nAzumarill, 10\nGengar, 9\nBlissey, 8"}' >/dev/null
+  season_api POST /admin/pools/1/draft/start >/dev/null
+  season_api POST /pools/1/draft/picks '{"species_id":"garchomp"}'
+  season_api POST /admin/pools/1/draft/pause # so the timer doesn't move while we compare
+}
+snapshot_season_data() {
+  season_api GET /pools/1/draft
+  echo
 }
 
 # Showdown's logs/ (showdown_logs volume): battle logs, and later the recordings.
@@ -130,7 +149,7 @@ for store in "${STORES[@]}"; do "seed_$store"; done
 before="$(snapshot_all)"
 echo "$before"
 [[ "$before" != *"(could not read)"* ]] || fail "could not read the seeded data"
-for want in '"showdown_userid":"persisttester"' '"status":"used"' '"admitted":true'; do
+for want in '"species_id":"garchomp"' '"showdown_userid":"persisttester"' '"status":"used"' '"admitted":true'; do
   [[ "$before" == *"$want"* ]] || fail "seeded account data is missing $want"
 done
 

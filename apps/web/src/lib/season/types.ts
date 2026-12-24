@@ -1,0 +1,103 @@
+// The shapes of the API's season and draft answers (services/api/src/wcd_api/season/routes.py).
+
+export interface SeasonSettings {
+  roster_size: number;
+  point_budget: number;
+  pick_timer_seconds: number;
+  tera_captains: number;
+  tera_budget: number;
+  /** Moves, abilities and items, by name. */
+  battle_bans: string[];
+  /** 0 is Monday. */
+  deadline_day: number;
+  /** "23:59" */
+  deadline_time: string;
+  deadline_zone: string;
+}
+
+export type DraftStatus = "waiting" | "live" | "paused" | "done";
+
+export interface PoolSlot {
+  slot_id: number;
+  label: string;
+  coach_name: string | null;
+}
+
+export interface Pool {
+  id: number;
+  name: string;
+  draft_at: string | null;
+  draft_status: DraftStatus;
+  order: PoolSlot[];
+}
+
+export interface Season {
+  id: number;
+  league_id: number;
+  name: string;
+  format_id: string;
+  format_name: string;
+  settings: SeasonSettings;
+  tier_list_source: string;
+  drafting_started: boolean;
+  pools: Pool[];
+  my_slot_id: number;
+  my_pool_id: number | null;
+}
+
+export interface TierEntry {
+  species_id: string;
+  name: string;
+  points: number | null;
+  banned: boolean;
+}
+
+export interface Board {
+  id: number;
+  name: string;
+  species: string[];
+}
+
+export interface RosterPick {
+  species_id: string;
+  points: number;
+  round: number;
+  catch_up: boolean;
+}
+
+export interface DraftCoach {
+  slot_id: number;
+  name: string;
+  points_left: number;
+  most_for_next_pick: number;
+  owed: number;
+  roster: RosterPick[];
+  tera_captains: string[];
+}
+
+export interface DraftRoom {
+  pool_id: number;
+  pool_name: string;
+  draft_at: string | null;
+  status: DraftStatus;
+  version: number;
+  seconds_left: number | null;
+  pause_reason: string | null;
+  can_finish: boolean;
+  turn: { slot_id: number; round: number; picks_left: number } | null;
+  up_next: number[];
+  coaches: DraftCoach[];
+  last_was_skip: boolean;
+  my_slot_id: number;
+  am_admin: boolean;
+}
+
+/** A Pokémon with what the planner and draft room show about it. */
+export interface DraftMon {
+  id: string;
+  name: string;
+  types: string[];
+  /** null: no Point Value, so it can't be drafted. */
+  points: number | null;
+  banned: boolean;
+}

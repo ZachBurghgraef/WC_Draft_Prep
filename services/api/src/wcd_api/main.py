@@ -20,9 +20,12 @@ from wcd_api.access.routes import router as access_router
 from wcd_api.jobs import JobRegistry
 from wcd_api.kg import build_graph, load_dex
 from wcd_api.kg.query import query_local
+from wcd_api.season.routes import get_seasons
+from wcd_api.season.routes import router as season_router
 
 DEFAULT_CORS_ORIGINS = "http://localhost:3000"
 PURGE_SECONDS = 10 * 60
+PICK_TIMER_CHECK_SECONDS = 1
 
 logger = logging.getLogger(__name__)
 
@@ -45,16 +48,30 @@ async def purge_forever() -> None:
             logger.exception("Couldn't clear out expired records; trying again next time.")
 
 
+async def run_pick_timers() -> None:
+    """Skips Coaches whose Pick Timer ran out, whether or not anyone has the draft room open."""
+    while True:
+        await asyncio.sleep(PICK_TIMER_CHECK_SECONDS)
+        try:
+            await asyncio.to_thread(get_seasons().expire_turns)
+        except FileNotFoundError as err:
+            logger.warning("Seasons and drafts are off: %s", err)
+            return
+        except Exception:  # one bad draft mustn't stop every other draft's timer
+            logger.exception("Couldn't check the pick timers; trying again in a second.")
+
+
 @contextlib.asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Clears out expired sessions, battle passes and the like at startup, then every few minutes
-    (ADR 0011, ADR 0013)."""
+    (ADR 0011, ADR 0013). Keeps the Pick Timers of live Drafts too."""
     await asyncio.to_thread(get_store().purge_expired)
-    timer = asyncio.create_task(purge_forever())
+    timers = [asyncio.create_task(purge_forever()), asyncio.create_task(run_pick_timers())]
     try:
         yield
     finally:
-        timer.cancel()
+        for timer in timers:
+            timer.cancel()
 
 
 # The interactive docs list every endpoint, so they're off unless asked for (local work).
@@ -77,6 +94,7 @@ jobs = JobRegistry()
 
 # Everything except /health, sign-in and invite previews needs a Coach's session (ADR 0007).
 app.include_router(access_router)
+app.include_router(season_router)
 signed_in = APIRouter(dependencies=[Depends(current_coach)])
 
 

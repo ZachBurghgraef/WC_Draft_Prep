@@ -28,11 +28,9 @@ from sqlalchemy import (
     Column,
     ColumnElement,
     Connection,
-    DateTime,
     Engine,
     ForeignKey,
     Integer,
-    MetaData,
     Row,
     Select,
     String,
@@ -42,7 +40,9 @@ from sqlalchemy import (
     select,
     update,
 )
-from sqlalchemy.types import TypeDecorator
+
+from wcd_api.db import UtcDateTime, metadata
+from wcd_api.season.tables import planner_boards
 
 INVITE_LIFETIME = timedelta(days=7)
 DEAD_INVITE_KEPT = timedelta(days=30)  # so an old link can still say why it stopped working
@@ -53,25 +53,6 @@ BATTLE_TICKET_LIFETIME = timedelta(minutes=1)  # only has to survive one redirec
 BATTLE_PASS_LIFETIME = timedelta(hours=12)
 LINK_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I to misread
 
-
-class UtcDateTime(TypeDecorator[datetime]):
-    """Timezone-aware UTC datetimes on every backend (SQLite drops the zone otherwise)."""
-
-    impl = DateTime(timezone=True)
-    cache_ok = True
-
-    def process_bind_param(self, value: datetime | None, dialect: object) -> datetime | None:
-        if value is None:
-            return None
-        return value.astimezone(UTC)
-
-    def process_result_value(self, value: datetime | None, dialect: object) -> datetime | None:
-        if value is None:
-            return None
-        return value if value.tzinfo else value.replace(tzinfo=UTC)
-
-
-metadata = MetaData()
 
 leagues = Table(
     "league",
@@ -296,14 +277,14 @@ def utc_now() -> datetime:
 
 class AccessStore:
     def __init__(self, engine: Engine, *, id_key: str, clock: Clock = utc_now) -> None:
-        """`id_key` scrambles Discord IDs. Lose or change it and nobody's account is recognized."""
+        """`engine`'s database must be up to date (`wcd_api.db.bring_up_to_date`). `id_key`
+        scrambles Discord IDs: lose or change it and nobody's account is recognized."""
         if not id_key:
             raise ValueError("id_key is empty")
         self._engine = engine
         self._id_key = id_key.encode()
         self._now = clock
         self._passes = BattlePasses()
-        metadata.create_all(engine)
 
     # --- Admin setup -------------------------------------------------------------------------
 
@@ -649,6 +630,10 @@ class AccessStore:
 
     @staticmethod
     def _open_slots(db: Connection, which: ColumnElement[bool]) -> None:
+        """The slot keeps its place in the Season and its Roster for whoever claims it next, but
+        not the Coach's private planner boards."""
+        held = select(slots.c.id).where(which)
+        db.execute(planner_boards.delete().where(planner_boards.c.slot_id.in_(held)))
         db.execute(update(slots).where(which).values(coach_id=None, claimed_at=None))
 
     def _forget(self, db: Connection, coach_id: int) -> None:

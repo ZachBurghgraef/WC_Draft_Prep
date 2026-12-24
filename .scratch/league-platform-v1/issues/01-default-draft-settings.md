@@ -19,4 +19,15 @@ From ADR 0008 (Smogon Gen 9 Draft defaults): **Roster size 8**, **Point Budget 9
   they make a **Catch-up Pick** for the missed round as well as their current Pick.
 - Assumed, to confirm: Pokémon taken by others in the meantime are gone; if a Coach misses
   again, owed Picks keep accumulating; an Admin can still pause the Draft.
-- Open edge case: can a Coach make an owed Catch-up Pick early, before their next turn?
+
+## Answer (Zach, 2026-12-24)
+
+- An owed Catch-up Pick can be made **only on the Coach's next turn**, not earlier.
+- If a Coach misses again, owed Picks **keep adding up**.
+
+Filled in while building, cheap to change:
+
+- After the last round, Coaches who still owe Picks keep getting turns in the same snake order until
+  every Roster is full. An Admin can end the Draft without the missing Picks.
+- If every Coach who still needs Pokémon is skipped with no Pick in between, the Draft pauses itself.
+- A Pick must leave enough points to fill the rest of the Roster at the cheapest prices left.

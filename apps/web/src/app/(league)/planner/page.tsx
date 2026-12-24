@@ -1,25 +1,68 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DraftTabs } from "@/app/(league)/draft/tabs";
 import { listDraftableSpecies, typeChart } from "@/lib/dex";
 import { getFormat } from "@/lib/format";
+import { currentSeason, myBoards, seasonMons } from "@/lib/season/load";
 import { DraftPlanner } from "./draft-planner";
 
 export const metadata: Metadata = { title: "Draft Planner" };
 
 export default function PlannerPage() {
-  // Until Seasons exist (M1), the planner uses the default format.
-  const format = getFormat();
-  const species = listDraftableSpecies(format);
-  const { types, chart } = typeChart(format);
   return (
     <section className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Draft Planner</h1>
-        <p className="text-sm text-muted">
-          Add Pokémon to your board to see how the team holds up defensively against each attacking
-          type. Point budgets and league tiers will plug in here once the league data model lands.
-        </p>
-      </header>
-      <DraftPlanner species={species} types={types} chart={chart} />
+      <h1 className="text-2xl font-semibold">Draft Planner</h1>
+      <DraftTabs current="/planner" />
+      <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
+        <Planner />
+      </Suspense>
     </section>
+  );
+}
+
+async function Planner() {
+  const season = await currentSeason();
+  const format = getFormat(season?.format_id);
+  const { types, chart } = typeChart(format);
+  if (!season) {
+    // Nothing to spend or save yet, but the type coverage still works.
+    const mons = listDraftableSpecies(format).map((s) => ({ ...s, points: null, banned: false }));
+    return (
+      <>
+        <p className="text-sm text-muted">
+          Add Pokémon to see how the team holds up against each attacking type. Point values and
+          saved boards arrive when an admin sets up the season.
+        </p>
+        <DraftPlanner
+          seasonId={null}
+          mons={mons}
+          boards={[]}
+          rules={{ rosterSize: 8, pointBudget: null }}
+          types={types}
+          chart={chart}
+        />
+      </>
+    );
+  }
+  const [mons, boards] = await Promise.all([seasonMons(season), myBoards(season)]);
+  return (
+    <>
+      <p className="text-sm text-muted">
+        Plan {season.settings.roster_size} Pokémon within {season.settings.point_budget} points for{" "}
+        {season.name}, and see how the team holds up against each attacking type. Only you can see
+        your boards. They show up beside the draft room too.
+      </p>
+      <DraftPlanner
+        seasonId={season.id}
+        mons={mons}
+        boards={boards}
+        rules={{
+          rosterSize: season.settings.roster_size,
+          pointBudget: season.settings.point_budget,
+        }}
+        types={types}
+        chart={chart}
+      />
+    </>
   );
 }

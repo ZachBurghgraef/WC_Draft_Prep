@@ -11,7 +11,7 @@ See [docs/PLAN.md](docs/PLAN.md) for the full plan and milestones.
 | Path | What it is |
 | --- | --- |
 | `apps/web` | Next.js (TypeScript) front end. Reads Showdown data through `@pkmn/dex`. |
-| `services/api` | Python (FastAPI) back end: league access (invites, sign-in), analysis jobs and the knowledge graph. |
+| `services/api` | Python (FastAPI) back end: league access (invites, sign-in), seasons and the live draft, analysis jobs and the knowledge graph. |
 | `services/showdown` | Our overlay on the pinned Pokémon Showdown server: the roster login filter, later formats and recording. |
 | `deploy/` | Docker Compose and Caddy for the back end on one VM. |
 | `docs/` | Plan and design notes. |

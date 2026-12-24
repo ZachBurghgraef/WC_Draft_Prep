@@ -13,6 +13,7 @@
   `docs/testing.md`. Never hard-code a generation; take a `GameFormat`.
 - Pokémon data comes from Showdown via `@pkmn/dex` / `@pkmn/data`. Don't hand-copy data
   into the repo; export it (`npm run export-dex`) and build from that.
+- Changing a database table needs a migration, because the server holds real accounts: `docs/migrations.md`.
 - Knowledge graph terms: reuse `https://pokemonkg.org/ontology#` (prefix `poke:`) where it has
   a term, and add new ones under the `wcd:` namespace in `services/api/src/wcd_api/kg/namespaces.py`.
 - Use the vocabulary in `GLOSSARY.md` and respect the decisions in `docs/adr/`.
