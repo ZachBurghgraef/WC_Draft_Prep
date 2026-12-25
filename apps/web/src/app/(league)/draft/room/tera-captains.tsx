@@ -22,17 +22,15 @@ export function TeraCaptains({
   const [pending, start] = useTransition();
   const price = (speciesId: string) => byId.get(speciesId)?.teraPoints ?? null;
   const total = chosen.reduce((sum, id) => sum + (price(id) ?? 0), 0);
-  // A captain costs its captain price instead of what it was drafted for.
+  // A captain costs its captain price instead of its normal one.
   const left =
     settings.point_budget -
-    me.roster.reduce(
+    me.current.reduce(
       (sum, p) => sum + (chosen.includes(p.species_id) ? (price(p.species_id) ?? 0) : p.points),
       0,
     );
   const allowed =
-    chosen.length <= settings.tera_captains &&
-    total <= settings.tera_budget &&
-    (left >= 0 || chosen.length === 0);
+    chosen.length <= settings.tera_captains && total <= settings.tera_budget && left >= 0;
   const saved =
     chosen.length > 0 && [...chosen].sort().join() === [...me.tera_captains].sort().join();
   return (
@@ -44,7 +42,7 @@ export function TeraCaptains({
         {settings.point_budget} points. Only captains can Terastallize this season.
       </p>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
-        {me.roster.map((p) => (
+        {me.current.map((p) => (
           <label key={p.species_id} className="flex items-center gap-2">
             <input
               type="checkbox"

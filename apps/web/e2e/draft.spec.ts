@@ -51,7 +51,9 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await list.fill("Garchomp, 19\nPikablu, 3");
   await page.getByRole("button", { name: "Replace the list" }).click();
   await expect(page.getByText("Pikablu, 3", { exact: true })).toBeVisible();
-  await list.fill("Garchomp, 19, -\nCorviknight\t12\t15\nPikachu, 1\nToxapex, 9\nKoraidon, ban");
+  await list.fill(
+    "Garchomp, 19, -\nCorviknight\t12\t15\nPikachu, 1\nPelipper, 6, 8\nToxapex, 9\nKoraidon, ban",
+  );
   await page.getByRole("button", { name: "Replace the list" }).click();
   await expect(
     page.getByRole("spinbutton", { name: "Points for Garchomp", exact: true }),
@@ -179,6 +181,36 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   ).toContainText("Pikachu");
   await theirTera.getByLabel("Tera type 1").selectOption("Water");
   await expect(page).toHaveURL(/facts\?vs=\d+&opponent=Corviknight%3AWater$/);
+
+  // Ash swaps Pikachu for a Free Agent, and everyone's pages follow.
+  await page.goto("/leagues");
+  await page.getByRole("link", { name: /Draft Test League/ }).click();
+  await expect(page.getByText("5 of 5 free agent trades left.")).toBeVisible();
+  await page.getByRole("link", { name: "Trade for a free agent" }).click();
+  const agents = page.getByRole("region", { name: "Free agents" });
+  await expect(agents.getByRole("button", { name: /Toxapex/ })).toBeDisabled(); // Gary has it
+  await page
+    .getByRole("region", { name: "Who to drop" })
+    .getByRole("button", { name: /Pikachu/ })
+    .click();
+  await page.getByRole("textbox", { name: "Search free agents" }).fill("Pelipper");
+  await agents.getByRole("button", { name: /^Pelipper/ }).click();
+  await page.getByRole("button", { name: "Trade Pikachu for Pelipper" }).click();
+  await expect(page.getByText(/This uses 1 of your 5 free agent trades left/)).toBeVisible();
+  await page.getByRole("button", { name: "Yes, trade Pikachu for Pelipper" }).click();
+  await expect(page).toHaveURL(/\/leagues\/\d+$/);
+  await expect(mine).toContainText("Pelipper");
+  await expect(mine).not.toContainText("Pikachu");
+  await expect(page.getByText("4 of 5 free agent trades left.")).toBeVisible();
+  await gary.goto(page.url());
+  await expect(gary.getByRole("list", { name: "Free agent trades" })).toContainText(
+    /Ash dropped\s*Pikachu\s*for\s*Pelipper/,
+  );
+  await expect(gary.getByRole("list", { name: "Ash's roster" })).toContainText("Pelipper");
+  await gary.getByRole("link", { name: "Prep for Ash" }).click();
+  await expect(gary.getByRole("list").filter({ hasText: "Pelipper" }).first()).toBeVisible();
+  await gary.goto("/draft/room");
+  await expect(gary.getByText(/This is how the draft went/)).toBeVisible();
 
   // A league you aren't in looks like it doesn't exist.
   await page.goto("/leagues/9999");

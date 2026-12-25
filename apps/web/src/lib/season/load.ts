@@ -4,7 +4,7 @@ import { requireCoach, sessionToken } from "@/lib/access/session";
 import { listDraftableSpecies } from "@/lib/dex";
 import { getFormat } from "@/lib/format";
 import { draftedTeams, type Team } from "./teams";
-import type { Board, DraftMon, DraftRoom, Season, TierEntry } from "./types";
+import type { Board, DraftMon, DraftRoom, Season, TierEntry, Trades } from "./types";
 
 /** The current Season of the signed-in Coach's League, or null before there is one. */
 export async function currentSeason(): Promise<Season | null> {
@@ -26,6 +26,11 @@ export async function seasonTeams(season: Season): Promise<Team[]> {
   return draftedTeams(
     await Promise.all(drafted.map((pool) => api<DraftRoom>(`/pools/${pool.id}/draft`, { token }))),
   );
+}
+
+/** Every Free Agent Trade in the Season, and whether there can be more. */
+export async function seasonTrades(season: Season): Promise<Trades> {
+  return api<Trades>(`/seasons/${season.id}/trades`, { token: await sessionToken() });
 }
 
 /** Every Pokémon in the Season's format with its picture, types and Point Value, sorted by name. */

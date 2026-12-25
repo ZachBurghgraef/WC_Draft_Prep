@@ -8,6 +8,10 @@ export interface SeasonSettings {
   tera_budget: number;
   /** Moves, abilities and items, by name. */
   battle_bans: string[];
+  /** How many each Coach may make in the Season. */
+  free_agent_trades: number;
+  /** "2027-02-14", in the deadline's time zone. null: no last day is set yet. */
+  last_trade_day: string | null;
   /** 0 is Monday. */
   deadline_day: number;
   /** "23:59" */
@@ -69,11 +73,14 @@ export interface RosterPick {
 export interface DraftCoach {
   slot_id: number;
   name: string;
-  /** With Tera Captains at their captain price once they're named. */
+  /** Now, after Free Agent Trades and with Tera Captains at their captain price. */
   points_left: number;
   most_for_next_pick: number;
   owed: number;
+  /** As drafted. */
   roster: RosterPick[];
+  /** After Free Agent Trades. */
+  current: { species_id: string; points: number }[];
   tera_captains: string[];
 }
 
@@ -92,6 +99,23 @@ export interface DraftRoom {
   last_was_skip: boolean;
   my_slot_id: number;
   am_admin: boolean;
+}
+
+/** A Free Agent Trade. */
+export interface Trade {
+  slot_id: number;
+  coach_name: string;
+  /** Species ids. */
+  dropped: string;
+  added: string;
+  at: string;
+}
+
+export interface Trades {
+  /** Whether Coaches can still make them. */
+  open: boolean;
+  /** Newest first. */
+  trades: Trade[];
 }
 
 /** A Pokémon with what the planner and draft room show about it. */

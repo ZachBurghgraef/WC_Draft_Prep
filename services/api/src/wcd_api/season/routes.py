@@ -7,6 +7,8 @@ Any Coach in the League:
   changed since version V, or for a while, so the page can keep asking without hammering us
 - `POST /pools/{id}/draft/picks`       a Pick, for the Coach whose turn it is
 - `PUT  /pools/{id}/tera-captains`     the signed-in Coach's own, after the Draft
+- `POST /pools/{id}/trades`           a Free Agent Trade, for the signed-in Coach
+- `GET  /seasons/{id}/trades`         everyone's, newest first
 - `GET/POST /seasons/{id}/boards`, `PUT/DELETE /seasons/{id}/boards/{board}`   private boards
 
 Admins only:
@@ -24,7 +26,7 @@ import asyncio
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import date, datetime
 from functools import lru_cache
 from typing import Annotated, Literal
 
@@ -117,6 +119,8 @@ class SettingsBody(BaseModel):
     tera_captains: int = Field(ge=0, le=20)
     tera_budget: int = Field(ge=0, le=999)
     battle_bans: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(max_length=100)
+    free_agent_trades: int = Field(ge=0, le=99)
+    last_trade_day: date | None
     deadline_day: int = Field(ge=0, le=6)
     deadline_time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     deadline_zone: str = Field(min_length=1, max_length=64)
@@ -218,6 +222,11 @@ class PickBody(BaseModel):
     species_id: str = Field(max_length=64)
 
 
+class TradeBody(BaseModel):
+    drop: str = Field(max_length=64)
+    add: str = Field(max_length=64)
+
+
 class CaptainsBody(BaseModel):
     species_ids: list[str] = Field(max_length=20)
 
@@ -244,14 +253,33 @@ class RosterPick(BaseModel):
     catch_up: bool
 
 
+class RosterMon(BaseModel):
+    species_id: str
+    points: int
+
+
 class DraftCoach(BaseModel):
     slot_id: int
     name: str
-    points_left: int  # with Tera Captains at their captain price once they're named
+    points_left: int  # now, with Tera Captains at their captain price
     most_for_next_pick: int
     owed: int
-    roster: list[RosterPick]
+    roster: list[RosterPick]  # as drafted
+    current: list[RosterMon]  # after Free Agent Trades
     tera_captains: list[str]
+
+
+class TradeOut(BaseModel):
+    slot_id: int
+    coach_name: str
+    dropped: str
+    added: str
+    at: datetime
+
+
+class TradesOut(BaseModel):
+    open: bool
+    trades: list[TradeOut]
 
 
 class TurnOut(BaseModel):
@@ -314,6 +342,10 @@ class RoomOut(BaseModel):
                     most_for_next_pick=draft.most_for_next_pick(s.slot_id) if draft else budget,
                     owed=draft.owed(s.slot_id) if draft else 0,
                     roster=rosters.get(s.slot_id, []),
+                    current=[
+                        RosterMon(species_id=p.species_id, points=p.points)
+                        for p in room.rosters.get(s.slot_id, [])
+                    ],
                     tera_captains=room.tera_captains.get(s.slot_id, []),
                 )
                 for s in room.pool.order
@@ -327,10 +359,11 @@ class RoomOut(BaseModel):
 
 
 def _spent(room: DraftRoom, slot_id: int) -> int:
+    """What this Coach's Roster costs now, after any Free Agent Trades."""
     if room.draft is None:
         return 0
     return points_spent(
-        room.draft.rosters[slot_id],
+        room.rosters[slot_id],
         room.tera_captains.get(slot_id, []),
         room.draft.rules.captain_prices,
     )
@@ -386,6 +419,34 @@ def name_captains(pool_id: int, body: CaptainsBody, coach: CurrentCoach, store: 
     _, slot = _pool_for(coach, pool_id, store)
     with refusing():
         store.name_tera_captains(pool_id, slot, body.species_ids)
+
+
+# --- Free Agent Trades -----------------------------------------------------------------------
+
+
+@router.post("/pools/{pool_id}/trades", status_code=204)
+def make_trade(pool_id: int, body: TradeBody, coach: CurrentCoach, store: Seasons) -> None:
+    _, slot = _pool_for(coach, pool_id, store)
+    with refusing():
+        store.trade(pool_id, slot, body.drop, body.add)
+
+
+@router.get("/seasons/{season_id}/trades")
+def list_trades(season_id: int, coach: CurrentCoach, store: Seasons) -> TradesOut:
+    season, _ = _season_for(coach, season_id, store)
+    return TradesOut(
+        open=store.trading_open(season),
+        trades=[
+            TradeOut(
+                slot_id=t.trade.slot_id,
+                coach_name=t.coach_name,
+                dropped=t.trade.dropped,
+                added=t.trade.added,
+                at=t.at,
+            )
+            for t in store.trades(season)
+        ],
+    )
 
 
 # --- Planner boards: always the signed-in Coach's own ----------------------------------------

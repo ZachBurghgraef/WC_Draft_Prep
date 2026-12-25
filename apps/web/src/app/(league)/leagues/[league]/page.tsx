@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
 import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
-import { leagueSeason, seasonMons, seasonTeams } from "@/lib/season/load";
+import { leagueSeason, seasonMons, seasonTeams, seasonTrades } from "@/lib/season/load";
 import { opponentsOf, type Team } from "@/lib/season/teams";
-import type { DraftMon, Pool, Season } from "@/lib/season/types";
+import { dayText, tradesLeft } from "@/lib/season/trades";
+import type { DraftMon, Pool, Season, Trades } from "@/lib/season/types";
 import { MonFace, TILE_GRID } from "../../draft/mon-tile";
 
 export const metadata: Metadata = { title: "League" };
@@ -55,7 +56,11 @@ export default async function LeaguePage({ params }: PageProps<"/leagues/[league
 }
 
 async function Rosters({ season, pool }: { season: Season; pool?: Pool }) {
-  const [teams, mons] = await Promise.all([seasonTeams(season), seasonMons(season)]);
+  const [teams, mons, trades] = await Promise.all([
+    seasonTeams(season),
+    seasonMons(season),
+    seasonTrades(season),
+  ]);
   const byId = new Map(mons.map((mon) => [mon.id, mon]));
   const mine = teams.find((team) => team.slotId === season.my_slot_id);
   const others = mine ? opponentsOf(teams, mine) : teams;
@@ -70,7 +75,11 @@ async function Rosters({ season, pool }: { season: Season; pool?: Pool }) {
             </Link>
           )}
         </div>
-        {mine ? <MyRoster team={mine} season={season} byId={byId} /> : <NotDrafted pool={pool} />}
+        {mine ? (
+          <MyRoster team={mine} season={season} trades={trades} byId={byId} />
+        ) : (
+          <NotDrafted pool={pool} />
+        )}
       </section>
       {others.length > 0 && (
         <section className="space-y-4">
@@ -88,6 +97,7 @@ async function Rosters({ season, pool }: { season: Season; pool?: Pool }) {
           </ul>
         </section>
       )}
+      {trades.trades.length > 0 && <TradeLog trades={trades} byId={byId} />}
     </>
   );
 }
@@ -95,21 +105,26 @@ async function Rosters({ season, pool }: { season: Season; pool?: Pool }) {
 function MyRoster({
   team,
   season,
+  trades,
   byId,
 }: {
   team: Team;
   season: Season;
+  trades: Trades;
   byId: Map<string, DraftMon>;
 }) {
   const { settings } = season;
+  const left = tradesLeft(season, trades);
   return (
     <>
       <p className="text-sm text-muted">
         {team.picks.length} Pokémon, {settings.point_budget - team.pointsLeft} of{" "}
         {settings.point_budget} points spent.{" "}
-        {settings.tera_captains > 0 && team.teraCaptains.length === 0 && (
+        {team.teraCaptains.length < settings.tera_captains && (
           <Link href="/draft/room" className="text-accent underline">
-            Name your Tera Captains
+            {team.teraCaptains.length === 0
+              ? "Name your Tera Captains"
+              : "Name another Tera Captain"}
           </Link>
         )}
       </p>
@@ -131,6 +146,20 @@ function MyRoster({
           );
         })}
       </ul>
+      <p className="text-sm text-muted">
+        {!trades.open
+          ? "Free agent trades are over for this season."
+          : `${left} of ${settings.free_agent_trades} free agent trades left${
+              settings.last_trade_day
+                ? `, until the end of ${dayText(settings.last_trade_day)}`
+                : ""
+            }.`}{" "}
+        {left > 0 && (
+          <Link href={`/leagues/${season.league_id}/trade`} className="text-accent underline">
+            Trade for a free agent
+          </Link>
+        )}
+      </p>
     </>
   );
 }
@@ -175,6 +204,32 @@ function TeamRow({
         </Link>
       )}
     </li>
+  );
+}
+
+/** Every Free Agent Trade in the League, so that nobody is surprised by a new Pokémon. */
+function TradeLog({ trades, byId }: { trades: Trades; byId: Map<string, DraftMon> }) {
+  const mon = (id: string) => (
+    <span className="flex items-center gap-1">
+      <Sprite id={byId.get(id)?.sprite ?? id} size={34} />
+      {byId.get(id)?.name ?? id}
+    </span>
+  );
+  return (
+    <section className="space-y-4">
+      <h2 className="text-lg font-medium">Free agent trades</h2>
+      <ul aria-label="Free agent trades" className="space-y-2 text-sm">
+        {trades.trades.map((t, i) => (
+          <li key={trades.trades.length - i} className="flex flex-wrap items-center gap-x-2">
+            <span className="font-medium">{t.coach_name}</span> dropped {mon(t.dropped)} for{" "}
+            {mon(t.added)}
+            <span className="text-muted">
+              <LocalTime iso={t.at} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

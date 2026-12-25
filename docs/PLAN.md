@@ -288,6 +288,9 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   round-robin start, hidden rivalry weeks, availability entry and time matching,
   weekly deadline, match window, postponements, forfeits, no-show alerts, league-wide match
   times, catch-up week, automatic results from the battle server, standings, free-agent trades.
+  - [x] **Free Agent Trades** from the league page, limited by the **Point Budget**, a number per
+    **Coach** and a last day, both set at `/admin/season`. The whole **League** sees every trade.
+  - [ ] Work out the last day for trades (the first half of the weeks) from the **Schedule**.
 - [ ] **M5 Prep sheet.** Pick an opponent, see their roster, threats,
   speed comparison (no likely or earlier sets), calcs prefilled from both rosters via `@smogon/calc`,
   and a matchup facts tab that finds pins (knockouts a certain set forces) and

@@ -261,7 +261,7 @@ def check_tera_captains(
     """Raise unless these Pokémon may be this Roster's Tera Captains. Their captain prices count
     against two limits: `tera_budget` for the captains alone, and `point_budget` for the Roster."""
     if len(set(chosen)) != len(chosen) or not set(chosen) <= {p.species_id for p in roster}:
-        raise DraftError("not-on-roster", "Tera Captains must be different Pokémon you drafted.")
+        raise DraftError("not-on-roster", "Tera Captains must be different Pokémon on your roster.")
     if len(chosen) > most:
         raise DraftError("too-many-captains", f"You can name at most {most} Tera Captains.")
     if not set(chosen) <= captain_prices.keys():
@@ -273,9 +273,8 @@ def check_tera_captains(
             f"Those Tera Captains cost {total} points together; the limit is {tera_budget}.",
         )
     spent = points_spent(roster, chosen, captain_prices)
-    if chosen and spent > point_budget:
+    if spent > point_budget:
         raise DraftError(
             "roster-over-budget",
-            f"With those Tera Captains your roster costs {spent} points; the limit is "
-            f"{point_budget}.",
+            f"With that choice your roster costs {spent} points; the limit is {point_budget}.",
         )
