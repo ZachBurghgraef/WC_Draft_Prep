@@ -13,7 +13,13 @@ from sqlalchemy import Engine, Row, func, select
 
 from wcd_api.access.store import Clock, utc_now
 from wcd_api.battles.tables import battles
-from wcd_api.schedule.rules import FORFEIT_DIFFERENTIAL, MatchResult, Pairing, deadline
+from wcd_api.schedule.rules import (
+    FORFEIT_DIFFERENTIAL,
+    MatchResult,
+    Pairing,
+    deadline,
+    is_hidden,
+)
 from wcd_api.schedule.tables import matches, postponements, weeks
 from wcd_api.season.store import Season
 
@@ -70,15 +76,19 @@ class ScheduleStore:
                     .group_by(postponements.c.match_id)
                 )
             )
+            # A Forfeit entered after a Battle was played doesn't count it.
             battle = _by_match(
                 db.execute(
-                    select(battles.c.match_id, battles.c.id).where(battles.c.match_id.in_(ids))
+                    select(battles.c.match_id, battles.c.id)
+                    .join(matches, matches.c.id == battles.c.match_id)
+                    .where(battles.c.match_id.in_(ids))
+                    .where(matches.c.result.in_(("battle", "admin")))
                 )
             )
         current = max((w.number for w in found if w.starts_on <= today), default=None)
         schedule = []
         for w in found:
-            hidden = w.kind == "rivalry" and today < w.starts_on
+            hidden = is_hidden(w.kind, w.starts_on, s.deadline_zone, self._now())
             schedule.append(
                 Week(
                     number=w.number,

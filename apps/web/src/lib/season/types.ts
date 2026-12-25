@@ -181,3 +181,60 @@ export interface PoolStandings {
     differential: number;
   }[];
 }
+
+// Battles and stats (services/api/src/wcd_api/battles/routes.py).
+
+/** A Set as it was played on our own server. */
+export interface PlayedSet {
+  species: string;
+  ability: string;
+  item: string;
+  moves: string[];
+  nature: string;
+  evs: Record<string, number>;
+  ivs: Record<string, number>;
+  level: number;
+  /** Only a Tera Captain has one. */
+  tera_type: string | null;
+}
+
+export interface BattlePokemon {
+  slot_id: number | null;
+  species_id: string;
+  kos: number;
+  /** From poison, hazards and the like. Not in `kos`. */
+  indirect_kos: number;
+  fainted: boolean;
+  /** % of max HP. */
+  damage_dealt: number;
+  damage_taken: number;
+  switches_in: number;
+  /** "move: Knock Off" to the turn it was first shown. */
+  revealed: Record<string, number>;
+  /** null for a Match played on the main Showdown site. */
+  set: PlayedSet | null;
+}
+
+export interface BattleStats {
+  id: number;
+  match_id: number | null;
+  p1_slot_id: number | null;
+  p2_slot_id: number | null;
+  played_at: string;
+  /** On the main Showdown site. null for a Match on our own server. */
+  replay_id: string | null;
+  pokemon: BattlePokemon[];
+}
+
+/** What a Pokémon did for one Coach over the Season. */
+export interface SeasonPokemon {
+  slot_id: number | null;
+  species_id: string;
+  battles: number;
+  kos: number;
+  indirect_kos: number;
+  faints: number;
+  damage_dealt: number;
+  damage_taken: number;
+  switches_in: number;
+}

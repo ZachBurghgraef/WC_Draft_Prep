@@ -14,13 +14,11 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
-from access_fixtures import BATTLE_SERVER_KEY, League
+from access_fixtures import League
 from fastapi.routing import APIRoute
 from sqlalchemy import insert, select
 
-import wcd_api.battles.tables  # noqa: F401 - declares its tables, which nothing else uses yet
 from wcd_api import home
-from wcd_api.battles import parse
 from wcd_api.battles.routes import router as battles_router
 from wcd_api.db import metadata
 from wcd_api.not_built import NotBuiltYet
@@ -35,20 +33,6 @@ from wcd_api.schedule.tables import availabilities, late_notices, matches, weeks
 
 AT = "2027-01-10T18:00:00Z"
 WEEK = {"starts_on": "2027-01-11", "matches": [{"slot_a_id": 1, "slot_b_id": 2}]}
-BATTLE = {
-    "room_id": "battle-gen9wcdraft-1",
-    "format_id": "gen9wcdraft",
-    "p1": "misty",
-    "p2": "brock",
-    "winner": "p1",
-    "p1_left": 2,
-    "p2_left": 0,
-    "started_at": AT,
-    "ended_at": "2027-01-10T18:30:00Z",
-    "spectator_view": "|win|misty",
-    "full_log": "|win|misty",
-    "input_log": ">start {}",
-}
 
 
 @dataclass(frozen=True)
@@ -61,10 +45,6 @@ class Planned:
     @property
     def for_admins(self) -> bool:
         return self.path.startswith("/admin/")
-
-    @property
-    def for_battle_server(self) -> bool:
-        return self.path.startswith("/battle-server/")
 
 
 S, L = "/seasons/{season_id}", "/leagues/{league_id}"
@@ -79,13 +59,8 @@ PLANNED = [
     Planned("PUT", "/admin" + S + "/schedule", "M4", {"weeks": [WEEK]}),
     Planned("GET", "/admin" + S + "/match-alerts", "M4"),
     Planned("PUT", "/admin" + MATCH + "/result", "M4", {"result": "forfeit", "winner_slot_id": 1}),
-    Planned("GET", "/battle-server/roster/{name}", "M3"),
-    Planned("POST", "/battle-server/battles", "M3", BATTLE),
     Planned("GET", L + "/battles", "M6"),
-    Planned("POST", L + "/battles/import", "M6", {"replay_id": "gen9draft-1234567"}),
     Planned("GET", L + "/battles/{battle_id}", "M6"),
-    Planned("GET", L + "/battles/{battle_id}/stats", "M6"),
-    Planned("GET", S + "/pokemon-stats", "M6"),
     Planned("GET", PREP, "M5"),
     Planned("PUT", PREP + "/sets/{species_id}", "M5", {"moves": ["Knock Off"]}),
     Planned("DELETE", PREP + "/sets/{species_id}", "M5"),
@@ -97,7 +72,6 @@ PLANNED = [
     Planned("POST", "/admin" + L + "/events", "Home", {"title": "Draft night", "at": AT}),
     Planned("DELETE", "/admin" + L + "/events/{event_id}", "Home"),
 ]
-FOR_COACHES = [r for r in PLANNED if not r.for_battle_server]
 
 
 def name_of(route: Planned) -> str:
@@ -116,7 +90,6 @@ def ask(
         event_id=1,
         opponent_slot_id=2,
         species_id="garchomp",
-        name="misty",
     )
     r = league.client.request(route.method, path, json=route.body, headers=headers)
     return r.status_code, r.json().get("detail")
@@ -145,7 +118,7 @@ def test_every_unbuilt_route_is_listed() -> None:
     assert unbuilt == {name_of(r) for r in PLANNED}
 
 
-@pytest.mark.parametrize("route", FOR_COACHES, ids=name_of)
+@pytest.mark.parametrize("route", PLANNED, ids=name_of)
 def test_tells_the_right_people_it_is_not_built_yet(
     league: League, season: int, route: Planned
 ) -> None:
@@ -154,7 +127,7 @@ def test_tells_the_right_people_it_is_not_built_yet(
     assert (status, detail["code"], detail["milestone"]) == (501, "not-built-yet", route.milestone)
 
 
-@pytest.mark.parametrize("route", FOR_COACHES, ids=name_of)
+@pytest.mark.parametrize("route", PLANNED, ids=name_of)
 def test_refuses_everyone_else(league: League, season: int, route: Planned) -> None:
     assert ask(league, route, {}, season_id=season)[0] == 401
 
@@ -167,24 +140,6 @@ def test_refuses_everyone_else(league: League, season: int, route: Planned) -> N
         assert ask(league, route, coach, season_id=season)[0] == 403
 
 
-@pytest.mark.parametrize("route", [r for r in PLANNED if r.for_battle_server], ids=name_of)
-def test_battle_server_routes_need_its_key(league: League, route: Planned) -> None:
-    assert ask(league, route, {})[0] == 401
-    assert ask(league, route, league.admin())[0] == 401
-    status, detail = ask(league, route, {"X-WCD-Battle-Server-Key": BATTLE_SERVER_KEY})
-    assert (status, detail["milestone"]) == (501, "M3")
-
-
-def test_a_replay_is_asked_for_by_id_never_by_address(league: League) -> None:
-    for bad in ("https://example.com/a-1", "../a-1", "a-1?x", "a-1\n"):
-        r = league.client.post(
-            f"/leagues/{league.league_id}/battles/import",
-            json={"replay_id": bad},
-            headers=league.admin(),
-        )
-        assert r.status_code == 422, bad
-
-
 PAIR = rules.Pairing(1, 2)
 STATE = score.DraftState(roster=(), roster_size=8, points_left=90, available={"star": 19})
 
@@ -194,8 +149,6 @@ STATE = score.DraftState(roster=(), roster_size=8, points_left=90, available={"s
     [
         lambda: rules.round_robin([1, 2]),
         lambda: rules.settle_time(PAIR, [], None),
-        lambda: parse.parse_log("|win|p1"),
-        lambda: parse.pokemon_stats(parse.ParsedBattle((), 0, None)),
         lambda: sparring.sparring_species({"star": 19}),
         lambda: sparring.choose_move([sparring.MoveOption("tackle", 10)]),
         lambda: score.recommend([], STATE, []),

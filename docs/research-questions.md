@@ -126,7 +126,15 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** How should the season MVP race rank Pokémon? KOs minus faints is the placeholder, but it favours attackers over walls and support. Should indirect KOs credit the Pokémon that caused them, and does a second race (damage taken, healing) cover support? How did the league's old Excel sheets rank it, and which past stats can be imported?
 - **First look at a past Season's sheets (2026-12-25):** they rank by KOs minus faints, so our placeholder matches them. The KO entries are typed by hand and some don't add up (swapped columns, missing faints), and no replay links are kept, so imported stats need checking first.
+- **Built for now (2026-12-25):** KOs minus faints, then most KOs, with indirect KOs credited to the Pokémon that caused them. Damage dealt and taken are shown beside it but don't count. Nobody is credited when a Pokémon knocks itself out (recoil, Life Orb, Explosion).
 - **Source:** `.scratch/site-structure/spec.md` (Zach, 2026-12-23).
+- **Status:** open
+
+### How much is a Match won by when someone gives up?
+
+- **Question:** a **Coach** gives up with Pokémon still standing. Is the **Differential** the winner's Pokémon left, or the winner's minus the loser's?
+- **Going with, unless Zach says otherwise (2026-12-25):** the winner's Pokémon left, the same as if it had been played out. The other way, giving up early would lose by less.
+- **Source:** reading results from **Battles**, `services/api/src/wcd_api/battles/parse.py`
 - **Status:** open
 
 ### Forcing progress against a team
@@ -161,16 +169,9 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 ### How long to keep saved Battles
 
 - **Question:** When M3 starts saving each **Battle**'s **Full Log**, how long are they kept, and what happens to a **Coach**'s name in them once the Coach has left (ADR 0013)?
+- **Settled so far (2026-12-25):** no names or chat are saved in them, so nothing has to change when a **Coach** leaves (ADR 0016). They are kept for good until someone decides otherwise.
 - **Source:** privacy check (2026-12-23)
 - **Status:** open
-
-### Where Battle logs are kept
-
-- **Question:** Files on the server, or Oracle's file storage?
-- **Going with, unless Zach says otherwise (2026-12-25):** files on the server, beside the database. Today's backups only cover the database (ADR 0014), so the logs have to be added to them before the first **Battle** is saved. Three logs a **Battle** should stay under about 20 MB a **Season** (a guess from six public draft replays of 9 to 25 KB).
-- **Relates to:** "How long to keep saved Battles".
-- **Source:** back end skeleton, `services/api/src/wcd_api/battles/logs.py` (2026-12-24)
-- **Status:** open (settle before M3 saves its first **Battle**)
 
 ### How often a battle pass gets in a Coach's way
 
@@ -188,12 +189,6 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** League access data (slots, invites, sessions) runs on SQLite through SQLAlchemy on the API's volume. Keep it there for 12 to 30 users (backups are one file), or move it to Postgres with the job queue? This feeds the "Neon or Postgres on the VM" question above. Switching is a `WCD_DATABASE_URL` change plus a driver. Schema migrations are in place (`docs/migrations.md`, 2026-12-24).
 - **Source:** `services/api/src/wcd_api/access/` (2026-12-21)
-- **Status:** open
-
-### Which league rules live in the battle server's format file, and which are looked up live
-
-- **Question:** A custom format (for example `[Gen 9] WC Draft`) is a file in the `services/showdown` overlay, committed to git and copied into the image at build time (ADR 0003). Changing it means a rebuild and restart, which ends **Battles** in progress, or Showdown's `/hotpatch formats` on the running server (but a hotpatched file that isn't also committed is lost at the next rebuild). Which rules belong in that file (clauses, mechanics, standing bans), and which should the battle server read live from league settings so an **Admin** can change them with no deploy (**Rosters**, point values, per-league bans, a second format)? How does it read them: polling the API, or the site pushing changes?
-- **Source:** Zach, review of PR 11 (2026-12-21). Decide before M3's format and roster-only team validation.
 - **Status:** open
 
 ### Where the live view's likely Sets come from
@@ -258,6 +253,18 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Status:** open
 
 ## Closed
+
+### Where Battle logs are kept
+
+- **Question:** Files on the server, or Oracle's file storage?
+- **Answer (2026-12-25):** Neither: in the database, compressed, so today's backups cover them (ADR 0016). 200 public draft replays average 1.9 KB each that way. Replaces the earlier default of files beside the database.
+- **Status:** closed
+
+### Which league rules live in the battle server's format file, and which are looked up live
+
+- **Question:** Which rules belong in the committed format file, and which should the **Battle Server** read live so an **Admin** can change them with no deploy? (Zach, 2026-12-21)
+- **Answer (2026-12-25):** Clauses are in the file. **Rosters**, League bans and **Tera Captains** are asked of the API for every **Team**, through the Battle Server's plugin (ADR 0016).
+- **Status:** closed
 
 ### Signing up for the League
 
