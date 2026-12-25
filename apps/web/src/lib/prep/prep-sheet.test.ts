@@ -4,7 +4,7 @@ import { fakeFormat, fakeSpecies } from "@/test/fake-format";
 import { dependableAttacks } from "./attacks";
 import { averageStats, sortByStat, statLevel } from "./base-stats";
 import { parseBoost, setups, type BoostStages } from "./boosts";
-import { currentMatchup } from "./matchup";
+import { matchupOf, SAMPLE_MATCHUP } from "./matchup";
 import { findPins, type HitTera } from "./pins";
 import { parseTeras } from "./tera";
 import { boostThreats, rosterThreats, teraEffect } from "./threats";
@@ -200,7 +200,7 @@ describe("move traits (from Showdown)", () => {
 
 describe("base stats", () => {
   it("sorts either way and keeps the Roster's order for ties", () => {
-    const { species: roster } = currentMatchup().you;
+    const { species: roster } = matchupOf(SAMPLE_MATCHUP).you;
     const fastest = sortByStat(roster, { stat: "spe", highestFirst: true });
     expect(fastest[0]?.name).toBe("Weavile");
     expect(sortByStat(roster, { stat: "spe", highestFirst: false })[0]?.name).toBe("Amoonguss");
@@ -422,7 +422,7 @@ describe("Pins after a boost", () => {
   });
 
   it("never loses a Pin, and +2 has every Pin that +1 has", async () => {
-    const { format, you, opponent } = currentMatchup();
+    const { format, you, opponent } = matchupOf(SAMPLE_MATCHUP);
     const base = await rosterThreats(format, you.species, opponent.species);
     const at = (stages: BoostStages) =>
       boostThreats(format, you.species, opponent.species, {}, stages, base);

@@ -1,7 +1,7 @@
 import { Explain } from "@/components/explain";
 import { Sprite } from "@/components/sprite";
 import { SIDES, type Side } from "@/components/team-label";
-import { currentMatchup } from "@/lib/prep/matchup";
+import { matchupOf, type Rosters } from "@/lib/prep/matchup";
 import {
   HAZARDS,
   JOBS,
@@ -14,10 +14,10 @@ import {
 } from "@/lib/prep/support-moves";
 import { SectionHeading } from "./section-heading";
 
-/** Worked out once per build, because the Rosters are samples. */
-async function supportMoves() {
+/** Kept for each pair of Rosters, because it only changes when one of them does. */
+async function supportMoves(matchup: Rosters) {
   "use cache";
-  const { format, you, opponent } = currentMatchup();
+  const { format, you, opponent } = matchupOf(matchup);
   const rosters = { you: you.species, opponent: opponent.species };
   const withRows = (groups: readonly ToolGroup[]) =>
     Promise.all(
@@ -100,8 +100,8 @@ const JOB_LOOKS: Record<
 };
 
 /** Who on each Roster can do each support job, yours on the left and the opponent's on the right. */
-export async function SupportMoves() {
-  const { hazards, removal, status, jobs } = await supportMoves();
+export async function SupportMoves({ matchup }: { matchup: Rosters }) {
+  const { hazards, removal, status, jobs } = await supportMoves(matchup);
   return (
     <div className="space-y-10 overflow-x-auto [&>section]:min-w-4xl">
       <section>
