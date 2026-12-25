@@ -124,6 +124,16 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await page.getByRole("button", { name: "Resume" }).click();
   await draft(page, "Garchomp", 19);
 
+  // The first pick is on the prep sheet already, against a sample until Gary picks.
+  const prep = await page.context().newPage();
+  await prep.goto("/prep");
+  await expect(prep.getByText(/against\s*a sample team, until another coach/)).toBeVisible();
+  await expect(prep.getByText("The draft is still going.")).toBeVisible();
+  const early = prep.getByRole("list").filter({ hasText: "Garchomp" }).first();
+  await expect(early).toContainText("Iron Valiant");
+  await expect(early).not.toContainText("Weavile"); // the sample for Ash's own team
+  await prep.close();
+
   // Gary's timer runs out. He makes both picks on his next turn, one from his board.
   await expect(gary.getByText("Your pick (2 picks this turn)")).toBeVisible({ timeout: 25_000 });
   await gary.getByRole("region", { name: "Your boards" }).getByRole("button").click();
@@ -146,6 +156,15 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
     "1 of 2 Tera Captains",
   );
   await draft(page, "Pikachu", 2);
+
+  await gary
+    .context()
+    .newPage()
+    .then(async (sheet) => {
+      await sheet.goto("/prep");
+      await expect(sheet.getByRole("combobox", { name: "Opponent" })).toContainText("Ash");
+      await sheet.close();
+    });
 
   // The finished board stays, and coaches can still change their Tera Captains.
   await expect(gary.getByText("The Pool A draft is finished.")).toBeVisible();
@@ -227,4 +246,46 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await page.goto("/leagues/9999");
   await expect(page.getByText(/could not be found/)).toBeVisible();
   await gary.context().close();
+});
+
+test("a coach who drafts alone gets their own team on the prep sheet", async ({ page }) => {
+  await page.goto(createLeague("Solo Test League"));
+  await signInWithDiscord(page, "Red");
+  await page.getByRole("link", { name: "Admin" }).click();
+  await page.getByRole("link", { name: "Season setup" }).click();
+  await page.getByRole("button", { name: "Create season" }).click();
+  await page.getByLabel("Pokémon per roster").fill("2");
+  await page.getByRole("button", { name: "Save rules" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await page.getByText("Replace the whole list").click();
+  await page.getByLabel("Point list to paste").fill("Garchomp, 19\nPikachu, 2, 4");
+  await page.getByRole("button", { name: "Replace the list" }).click();
+  await expect(
+    page.getByRole("spinbutton", { name: "Points for Garchomp", exact: true }),
+  ).toHaveValue("19");
+
+  await page.goto("/prep");
+  await expect(page.getByText(/you haven't drafted anyone yet/)).toBeVisible();
+  await page.goto("/draft/room");
+  await page.getByRole("button", { name: "Start the draft" }).click();
+  await draft(page, "Garchomp", 19);
+  await draft(page, "Pikachu", 2);
+  await expect(page.getByText("The Pool A draft is finished.")).toBeVisible();
+  await page.getByRole("checkbox", { name: /^Pikachu/ }).check();
+  await page.getByRole("button", { name: "Save Tera Captains" }).click();
+  await expect(page.getByRole("cell", { name: /Pikachu 4 .*Tera/ })).toBeVisible();
+
+  await page.goto("/leagues");
+  await page.getByRole("link", { name: /Solo Test League/ }).click();
+  await page.getByRole("link", { name: "Open the prep sheet" }).click();
+  await expect(page.getByText(/against\s*a sample team, until another coach/)).toBeVisible();
+  await expect(page.getByText("The draft is still going.")).toHaveCount(0);
+  const speeds = page.getByRole("list").filter({ hasText: "Garchomp" }).first();
+  await expect(speeds).toContainText("Pikachu");
+  await expect(speeds).not.toContainText("Weavile");
+  await page.getByRole("link", { name: "Matchup facts" }).click();
+  await expect(
+    page.getByRole("group", { name: "Your Roster Tera" }).getByLabel("Tera Pokémon 1"),
+  ).toHaveValue("Pikachu");
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
 });

@@ -3,8 +3,8 @@ import { api } from "@/lib/access/api";
 import { requireCoach, sessionToken } from "@/lib/access/session";
 import { listDraftableSpecies } from "@/lib/dex";
 import { getFormat } from "@/lib/format";
-import { draftedTeams, type Team } from "./teams";
-import type { Board, DraftMon, DraftRoom, Season, TierEntry, Trades } from "./types";
+import { draftedTeams, teamsSoFar, type Team } from "./teams";
+import type { Board, DraftMon, DraftRoom, DraftStatus, Season, TierEntry, Trades } from "./types";
 
 /** The current Season of the signed-in Coach's League, or null before there is one. */
 export async function currentSeason(): Promise<Season | null> {
@@ -21,10 +21,20 @@ export async function leagueSeason(leagueId: number): Promise<Season | null> {
 
 /** Every finished Roster in the Season, from all of its Pools. */
 export async function seasonTeams(season: Season): Promise<Team[]> {
+  return draftedTeams(await draftRooms(season, ["done"]));
+}
+
+/** Every Roster in the Season with at least one Pick, finished or not. */
+export async function seasonTeamsSoFar(season: Season): Promise<Team[]> {
+  return teamsSoFar(await draftRooms(season, ["live", "paused", "done"]));
+}
+
+async function draftRooms(season: Season, statuses: readonly DraftStatus[]): Promise<DraftRoom[]> {
   const token = await sessionToken();
-  const drafted = season.pools.filter((pool) => pool.draft_status === "done");
-  return draftedTeams(
-    await Promise.all(drafted.map((pool) => api<DraftRoom>(`/pools/${pool.id}/draft`, { token }))),
+  return Promise.all(
+    season.pools
+      .filter((pool) => statuses.includes(pool.draft_status))
+      .map((pool) => api<DraftRoom>(`/pools/${pool.id}/draft`, { token })),
   );
 }
 

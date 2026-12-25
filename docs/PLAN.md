@@ -297,7 +297,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   STAB coverage for both rosters, never from the opponent's real sets.
   - [x] Speed chart (`apps/web/src/components/speed-chart.tsx`, shared with Learn).
   - [x] Shows the coach's drafted **Roster** against an opponent they choose, reached from `/leagues`.
-    Sample rosters show only until their draft is finished.
+    Picks show as soon as they are made. A sample opponent stands in until another coach has one.
   - [ ] Open on this week's opponent, once M4 has a schedule.
   - [x] Main view: base Speed list, type gaps, support moves.
   - [x] Matchup facts tab: speed chart, full type charts, base stats.
