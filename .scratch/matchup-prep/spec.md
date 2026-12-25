@@ -327,6 +327,9 @@ Ivy Cudgel has the mask's type. Terastallizing gives Ogerpon its +1 stat and rep
 Terastal Form, where Tera Shell resists everything from full health, and in its Stellar Form once it Terastallizes. Both
 can only pick their own Tera type.
 
+**Decided (Zach, 2026-12-25):** STAB coverage ignores Terapagos's ability, so only its Normal type counts there. Tera
+Shell still counts for **Pins**.
+
 **Decided (Zach, 2026-12-24):** a menu in the **Pins** section boosts first, by +1 or +2, to show whether a setup move such
 as Swords Dance or Dragon Dance adds many **Pins**.
 
