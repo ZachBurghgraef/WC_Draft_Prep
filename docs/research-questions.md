@@ -11,7 +11,7 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 ### Player skill in the recommender (standing: raise every time)
 
 - **Question:** Should the recommender, and its back-test, account for how good each **Coach** is? If so, how?
-- **Source:** `.scratch/recommender/spec.md` (Zach, 2026-12-20). Ignored for now by choice, but Zach asked that it be raised every time the recommender is revisited.
+- **Source:** `.scratch/recommender/spec.md` (Zach, 2026-12-20). Ignored for now by choice, but Zach asked that it be raised every time the recommender is revisited. Raised again 2026-12-25: Zach left it open, and the recommender stays unbuilt for now. Suggested then, not decided: Showdown ladder ratings as the first measure, used in the back-test only.
 - **Status:** open
 
 ### Loop scoring
@@ -140,6 +140,14 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** privacy check (2026-12-23)
 - **Status:** open
 
+### Where Battle logs are kept
+
+- **Question:** Files on the server, or Oracle's file storage?
+- **Going with, unless Zach says otherwise (2026-12-25):** files on the server, beside the database. Today's backups only cover the database (ADR 0014), so the logs have to be added to them before the first **Battle** is saved. Three logs a **Battle** should stay under about 20 MB a **Season** (a guess from six public draft replays of 9 to 25 KB).
+- **Relates to:** "How long to keep saved Battles".
+- **Source:** back end skeleton, `services/api/src/wcd_api/battles/logs.py` (2026-12-24)
+- **Status:** open (settle before M3 saves its first **Battle**)
+
 ### How often a battle pass gets in a Coach's way
 
 - **Question:** A pass covers one network for 12 hours (ADR 0011). How often do **Coaches** lose access because their address changes (phones, VPNs, iCloud Private Relay), and is 12 hours right? If it's a nuisance, hosting our own client would let a cookie replace it.
@@ -261,4 +269,16 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** The prep sheet no longer shows likely **Sets**. What should its damage calcs and threat list assume about an opponent's Pokémon?
 - **Answer (Zach, 2026-12-22 and 2026-12-23):** The calc shows damage against maximum bulk and no bulk, and the **Coach** can edit any **Set**. There is no threat list, because **Pins** and STAB coverage do its job. See `.scratch/matchup-prep/spec.md`.
+- **Status:** closed
+
+### Where the game state is calculated
+
+- **Question:** The game state behind the **Win Bar** needs `@smogon/calc`, which is JavaScript. Calculate it in TypeScript or Python?
+- **Answer (Zach, 2026-12-25):** Once, in TypeScript. Live, it runs in the browser; after the **Match**, the server runs the same code. See `apps/web/src/lib/win-bar/`.
+- **Status:** closed
+
+### History when a Coach Slot changes hands
+
+- **Question:** **Seasons** belong to **Coach Slots** (ADR 0015), so if someone new claims a slot, would its old **Seasons** look like theirs?
+- **Answer (Zach, 2026-12-25):** No. Each **Season** remembers who held each slot. If that **Coach** deletes their account, History shows "former coach" instead of a name (ADR 0013).
 - **Status:** closed

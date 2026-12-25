@@ -1,0 +1,176 @@
+"""HTTP routes for the Schedule, Matches and standings (M4). Skeleton: every one answers 501.
+
+Any Coach in the League:
+- `GET  /seasons/{id}/schedule`       weeks and Matches, with agreed times
+- `GET  /seasons/{id}/standings`      each Pool's table
+- `GET/PUT /seasons/{id}/weeks/{number}/availability`   the signed-in Coach's own
+
+The two Coaches in a Match:
+- `PUT  /seasons/{id}/matches/{match}/time`       agree a time themselves
+- `POST /seasons/{id}/matches/{match}/postpone`   before the Weekly Deadline
+- `POST /seasons/{id}/matches/{match}/late`       running late or can't make it, so not a No-show
+
+Admins only:
+- `GET  /admin/seasons/{id}/round-robin`   a starting point to edit; saves nothing
+- `PUT  /admin/seasons/{id}/schedule`
+- `GET  /admin/seasons/{id}/match-alerts`  No-shows and Matches that need a decision
+- `PUT  /admin/seasons/{id}/matches/{match}/result`   enter, correct, or force a Forfeit
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Annotated, Literal
+
+from fastapi import APIRouter
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
+
+from wcd_api.membership import InSeason, SeasonAdmin
+from wcd_api.not_built import NotBuiltYet
+
+router = APIRouter()
+
+WeekKind = Literal["regular", "rivalry", "catch-up"]
+ResultKind = Literal["battle", "forfeit", "double-forfeit", "admin"]
+
+
+class ResultOut(BaseModel):
+    result: ResultKind
+    winner_slot_id: int | None
+    margin: int
+
+
+class MatchOut(BaseModel):
+    id: int
+    slot_a_id: int
+    slot_b_id: int
+    plays_at: datetime | None
+    postponements: int
+    result: ResultOut | None
+    battle_id: int | None
+
+
+class WeekOut(BaseModel):
+    number: int
+    kind: WeekKind
+    starts_on: date
+    deadline: datetime
+    hidden: bool  # a Rivalry Week that hasn't begun: `matches` is empty, except for Admins
+    matches: list[MatchOut]
+
+
+class StandingOut(BaseModel):
+    slot_id: int
+    name: str
+    wins: int
+    losses: int
+    differential: int
+
+
+class PoolStandings(BaseModel):
+    pool_id: int
+    pool_name: str
+    rows: list[StandingOut]  # best first
+
+
+class TimeRangeBody(BaseModel):
+    start: AwareDatetime
+    end: AwareDatetime
+
+    @model_validator(mode="after")
+    def _forwards(self) -> TimeRangeBody:
+        if self.end <= self.start:
+            raise ValueError("A time range has to end after it starts.")
+        return self
+
+
+class AvailabilityBody(BaseModel):
+    times: list[TimeRangeBody] = Field(max_length=100)  # empty: entered, but never free
+
+
+class MatchTimeBody(BaseModel):
+    plays_at: AwareDatetime
+
+
+class PairingBody(BaseModel):
+    slot_a_id: int
+    slot_b_id: int
+
+
+class WeekBody(BaseModel):
+    kind: WeekKind = "regular"
+    starts_on: date
+    matches: list[PairingBody] = Field(max_length=100)
+
+
+class ScheduleBody(BaseModel):
+    weeks: list[WeekBody] = Field(max_length=60)  # in order; the first is week 1
+
+
+class ResultBody(BaseModel):
+    result: Literal["forfeit", "double-forfeit", "admin"]
+    winner_slot_id: int | None
+    margin: Annotated[int, Field(ge=0, le=6)] | None = None  # Forfeits always count as 3
+
+
+class MatchAlert(BaseModel):
+    match_id: int
+    kind: Literal["no-show", "may-force-forfeit", "unplayed-after-catch-up"]
+    slot_ids: list[int]
+
+
+@router.get("/seasons/{season_id}/schedule")
+def schedule(season_id: int, member: InSeason) -> list[WeekOut]:
+    raise NotBuiltYet("The schedule", "M4")
+
+
+@router.get("/seasons/{season_id}/standings")
+def season_standings(season_id: int, member: InSeason) -> list[PoolStandings]:
+    raise NotBuiltYet("Standings", "M4")
+
+
+@router.get("/seasons/{season_id}/weeks/{number}/availability")
+def my_availability(season_id: int, number: int, member: InSeason) -> AvailabilityBody | None:
+    raise NotBuiltYet("Availability", "M4")
+
+
+@router.put("/seasons/{season_id}/weeks/{number}/availability", status_code=204)
+def enter_availability(
+    season_id: int, number: int, body: AvailabilityBody, member: InSeason
+) -> None:
+    raise NotBuiltYet("Availability", "M4")
+
+
+@router.put("/seasons/{season_id}/matches/{match_id}/time", status_code=204)
+def agree_time(season_id: int, match_id: int, body: MatchTimeBody, member: InSeason) -> None:
+    raise NotBuiltYet("Match times", "M4")
+
+
+@router.post("/seasons/{season_id}/matches/{match_id}/postpone", status_code=204)
+def postpone(season_id: int, match_id: int, member: InSeason) -> None:
+    raise NotBuiltYet("Postponements", "M4")
+
+
+@router.post("/seasons/{season_id}/matches/{match_id}/late", status_code=204)
+def running_late(season_id: int, match_id: int, member: InSeason) -> None:
+    raise NotBuiltYet("Late notices", "M4")
+
+
+@router.get("/admin/seasons/{season_id}/round-robin")
+def suggest_round_robin(season_id: int, admin: SeasonAdmin) -> list[list[PairingBody]]:
+    raise NotBuiltYet("Round robin", "M4")
+
+
+@router.put("/admin/seasons/{season_id}/schedule", status_code=204)
+def save_schedule(season_id: int, body: ScheduleBody, admin: SeasonAdmin) -> None:
+    raise NotBuiltYet("The schedule", "M4")
+
+
+@router.get("/admin/seasons/{season_id}/match-alerts")
+def match_alerts(season_id: int, admin: SeasonAdmin) -> list[MatchAlert]:
+    raise NotBuiltYet("Match alerts", "M4")
+
+
+@router.put("/admin/seasons/{season_id}/matches/{match_id}/result", status_code=204)
+def set_result(season_id: int, match_id: int, body: ResultBody, admin: SeasonAdmin) -> None:
+    raise NotBuiltYet("Match results", "M4")
