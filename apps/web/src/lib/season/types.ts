@@ -45,6 +45,8 @@ export interface Season {
   tier_list_source: string;
   drafting_started: boolean;
   pools: Pool[];
+  /** Coaches waiting for a Pool: all of them for an Admin, otherwise only yourself. Oldest first. */
+  sign_ups: PoolSlot[];
   my_slot_id: number;
   my_pool_id: number | null;
 }

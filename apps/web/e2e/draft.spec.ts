@@ -18,6 +18,14 @@ const chosen = async (page: Page, name: string, points: number) => {
 const draft = async (page: Page, name: string, points: number) =>
   (await chosen(page, name, points)).click();
 
+/** On Season setup, as the Admin. */
+const putInPoolA = async (page: Page, coach: string) => {
+  await page.getByRole("button", { name: `Add ${coach} to Pool A` }).click();
+  await expect(
+    page.getByRole("group", { name: "Pool A" }).getByText(coach, { exact: true }),
+  ).toBeVisible();
+};
+
 test("an admin sets up a season and two coaches draft it live", async ({ page, browser }) => {
   test.setTimeout(120_000);
   await page.goto(createLeague("Draft Test League"));
@@ -42,6 +50,8 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   // The Admin makes the season, shortens it, and prices four Pokémon.
   await page.getByRole("link", { name: "Season setup" }).click();
   await page.getByRole("button", { name: "Create season" }).click();
+  await putInPoolA(page, "Ash");
+  await putInPoolA(page, "Gary");
   await page.getByLabel("Pokémon per roster").fill("2");
   await page.getByLabel("Pick timer (minutes)").fill("0.25");
   await page.getByRole("button", { name: "Save rules" }).click();
@@ -257,12 +267,59 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await gary.context().close();
 });
 
+test("a coach signs up for the league and an admin puts them in a pool", async ({
+  page,
+  browser,
+}) => {
+  await page.goto(createLeague("Sign-up Test League"));
+  await signInWithDiscord(page, "Lorelei");
+  await page.goto("/admin/season");
+  await page.getByRole("button", { name: "Create season" }).click();
+  const pool = page.getByRole("group", { name: "Pool A" });
+  await expect(pool).toBeVisible();
+
+  await page.goto("/admin");
+  await page.getByLabel("New slot name").fill("Late");
+  await page.getByRole("button", { name: "Add slot" }).click();
+  await page.getByRole("button", { name: "Create invite link for Late" }).click();
+  const link = await page.getByLabel("Invite link for Late", { exact: true }).inputValue();
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const bruno = await context.newPage();
+  await bruno.goto(link);
+  await signInWithDiscord(bruno, "Bruno");
+  const main = bruno.getByRole("main");
+  await expect(main.getByText("You aren't signed up for Season 1 yet.")).toBeVisible();
+  await main.getByRole("link", { name: "Sign up", exact: true }).click();
+  await bruno.getByRole("button", { name: "Sign up" }).click();
+  const waiting = bruno.getByText("You're signed up. An admin will put you in a pool.");
+  await expect(waiting).toBeVisible();
+
+  // Declined, he can sign up again.
+  await page.goto("/");
+  await expect(page.getByText("1 coach has signed up and needs a pool.")).toBeVisible();
+  await page.getByRole("link", { name: "Choose their pools" }).click();
+  await page.getByRole("button", { name: "Decline Bruno" }).click();
+  await expect(page.getByRole("button", { name: "Decline Bruno" })).toHaveCount(0);
+  await bruno.reload();
+  await bruno.getByRole("button", { name: "Sign up" }).click();
+  await expect(waiting).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("listitem").filter({ hasText: "Bruno" })).toContainText("signed up");
+  await putInPoolA(page, "Bruno");
+  await bruno.reload();
+  await expect(bruno.getByText(/You're in Pool A/)).toBeVisible();
+  await expect(bruno.getByRole("button", { name: "Sign up" })).toHaveCount(0);
+  await context.close();
+});
+
 test("a coach who drafts alone gets their own team on the prep sheet", async ({ page }) => {
   await page.goto(createLeague("Solo Test League"));
   await signInWithDiscord(page, "Red");
   await page.getByRole("link", { name: "Admin" }).click();
   await page.getByRole("link", { name: "Season setup" }).click();
   await page.getByRole("button", { name: "Create season" }).click();
+  await putInPoolA(page, "Red");
   await page.getByLabel("Pokémon per roster").fill("2");
   await page.getByRole("button", { name: "Save rules" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved.");

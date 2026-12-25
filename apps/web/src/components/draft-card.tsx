@@ -37,7 +37,7 @@ export function DraftCard({
           ? "Nobody is in it yet."
           : `Coaches: ${pool.order.map((slot) => slot.coach_name ?? slot.label).join(", ")}`}
       </p>
-      {children && <p className="flex flex-wrap gap-4 text-sm">{children}</p>}
+      {children && <div className="flex flex-wrap gap-4 text-sm">{children}</div>}
     </li>
   );
 }

@@ -1,6 +1,6 @@
 # Seasons belong to Coach Slots, and a Draft is a list of what happened
 
-Everything a **Season** stores about its **Coaches** (**Pool**, draft order, **Picks**, **Tera Captains**) points at the **Coach Slot**, never at the Coach. A Coach who leaves or deletes their account (ADR 0013) takes nothing out of the Season: the slot keeps its **Roster**, and whoever claims it next carries on. So none of it needs to be covered by `AccessStore._forget`. Planner boards are the exception. They're private plans, so opening a slot deletes them.
+Everything a **Season** stores about its **Coaches** (**Pool**, draft order, **Picks**, **Tera Captains**) points at the **Coach Slot**, never at the Coach. A Coach who leaves or deletes their account (ADR 0013) takes nothing out of the Season: the slot keeps its **Roster**, and whoever claims it next carries on. So none of it needs to be covered by `AccessStore._forget`. Planner boards and **Sign-ups** are the exception. They were the Coach's own, so opening a slot deletes them.
 
 A **Draft** is stored as its rules plus a list of **Picks** and **Skipped Picks**. Whose turn it is, who owes **Catch-up Picks**, every Roster and every budget are worked out from that list each time (`services/api/src/wcd_api/season/draft.py`), so they can't disagree, and undo is dropping the last entry. A Draft is at most a few hundred entries, so working it out again is instant.
 

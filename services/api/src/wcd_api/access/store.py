@@ -44,7 +44,7 @@ from sqlalchemy import (
 from wcd_api.db import UtcDateTime, metadata
 from wcd_api.prep.tables import prep_notes, prep_sets
 from wcd_api.schedule.tables import availabilities, late_notices
-from wcd_api.season.tables import planner_boards
+from wcd_api.season.tables import planner_boards, sign_ups
 
 INVITE_LIFETIME = timedelta(days=7)
 DEAD_INVITE_KEPT = timedelta(days=30)  # so an old link can still say why it stopped working
@@ -635,7 +635,14 @@ class AccessStore:
         """The slot keeps its place in the Season and its Roster for whoever claims it next, but
         not the Coach's own plans, or when they were free to play."""
         held = select(slots.c.id).where(which)
-        for table in (planner_boards, prep_sets, prep_notes, availabilities, late_notices):
+        for table in (
+            planner_boards,
+            sign_ups,
+            prep_sets,
+            prep_notes,
+            availabilities,
+            late_notices,
+        ):
             db.execute(table.delete().where(table.c.slot_id.in_(held)))
         db.execute(update(slots).where(which).values(coach_id=None, claimed_at=None))
 

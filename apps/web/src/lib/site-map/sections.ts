@@ -40,7 +40,7 @@ export function siteSections({ leagueId, inDraft }: SiteContext): SiteSection[] 
         leagueId === undefined
           ? []
           : [
-              { href: `${league}/sign-up`, label: "Sign up for a draft" },
+              { href: `${league}/sign-up`, label: "Sign up for the league" },
               { href: "/planner", label: "Draft planner" },
               { href: league, label: "Teams, schedule and standings" },
               { href: "/prep", label: "Prep sheet" },
@@ -90,11 +90,14 @@ export function nextStep(season: Season | null): NextStep | null {
   if (!season) return null;
   const pool = season.pools.find((p) => p.id === season.my_pool_id);
   if (!pool) {
+    const signedUp = season.sign_ups.some((s) => s.slot_id === season.my_slot_id);
     return {
-      text: "You aren't in a draft yet.",
+      text: signedUp
+        ? `You're signed up for ${season.name}. An admin will put you in a pool.`
+        : `You aren't signed up for ${season.name} yet.`,
       at: null,
       href: `/leagues/${season.league_id}/sign-up`,
-      label: "See the drafts",
+      label: signedUp ? "See your sign-up" : "Sign up",
     };
   }
   const steps: Record<DraftStatus, NextStep> = {

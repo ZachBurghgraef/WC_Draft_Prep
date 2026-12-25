@@ -5,9 +5,12 @@ import { nextStep, siteSections, whereIs } from "./sections";
 const season = (status: DraftStatus, mine: number | null = 1) =>
   ({
     league_id: 7,
+    my_slot_id: 3,
     my_pool_id: mine,
+    name: "Season 1",
+    sign_ups: [],
     pools: [{ id: 1, name: "Pool A", draft_at: "2027-01-02T00:00:00Z", draft_status: status }],
-  }) as Season;
+  }) as unknown as Season;
 
 describe("site layout", () => {
   const sections = siteSections({ leagueId: 7, inDraft: true });
@@ -57,7 +60,16 @@ describe("next step", () => {
     expect(nextStep(season("done"))?.href).toBe("/prep");
   });
 
-  it("points a coach without a pool to the drafts, and says nothing before a season", () => {
+  it("says a coach's sign-up is waiting, but not someone else's", () => {
+    const signedUp = (slot_id: number) => ({
+      ...season("waiting", null),
+      sign_ups: [{ slot_id, label: "Slot", coach_name: "Misty" }],
+    });
+    expect(nextStep(signedUp(3))?.text).toMatch(/You're signed up for Season 1/);
+    expect(nextStep(signedUp(4))?.text).toMatch(/aren't signed up/);
+  });
+
+  it("points a coach without a pool to sign-up, and says nothing before a season", () => {
     expect(nextStep(season("waiting", null))?.href).toBe("/leagues/7/sign-up");
     expect(nextStep(null)).toBeNull();
   });

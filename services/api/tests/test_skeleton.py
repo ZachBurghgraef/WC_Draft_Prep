@@ -213,7 +213,14 @@ def test_the_functions_behind_them_say_so_too(call: Callable[[], object]) -> Non
 # --- The new tables and ADR 0013 -------------------------------------------------------------
 
 # Every table that points at a Coach Slot, and what happens to its rows when the Coach leaves.
-GO_WITH_THE_COACH = {"planner_board", "prep_set", "prep_note", "availability", "late_notice"}
+GO_WITH_THE_COACH = {
+    "planner_board",
+    "sign_up",
+    "prep_set",
+    "prep_note",
+    "availability",
+    "late_notice",
+}
 STAY_WITH_THE_SLOT = {
     "invite",
     "pool_slot",

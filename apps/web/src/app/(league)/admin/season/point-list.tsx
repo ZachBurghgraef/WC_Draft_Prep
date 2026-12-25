@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ConfirmButton } from "@/components/confirm-button";
 import type { DraftMon, Season } from "@/lib/season/types";
 import { importTierList, resetTierList, setTierEntry } from "./actions";
-import { useAct } from "./use-act";
+import { useAct } from "@/lib/season/use-act";
 
 const SHOWN = 50;
 const number =

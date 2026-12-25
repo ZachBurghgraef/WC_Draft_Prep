@@ -2,7 +2,8 @@
 
 Nothing here points at a Coach, only at their Coach Slot, so a Coach who leaves takes nothing out of
 the Season: the slot keeps its Roster and whoever claims it next carries on (ADR 0015). Planner
-boards are the exception: they're private, so they go when the slot is opened.
+boards and Join Requests are the exception: they were the Coach's own, so they go when the slot is
+opened.
 """
 
 from __future__ import annotations
@@ -72,6 +73,15 @@ pool_slots = Table(
     Column("slot_id", ForeignKey("coach_slot.id"), primary_key=True),
     Column("pool_id", ForeignKey("pool.id"), nullable=False),
     Column("position", Integer, nullable=False),  # draft order, from 0
+)
+
+# Coaches asking to play in a Season. Gone once an Admin puts them in a Pool or declines.
+sign_ups = Table(
+    "sign_up",
+    metadata,
+    Column("season_id", ForeignKey("season.id"), primary_key=True),
+    Column("slot_id", ForeignKey("coach_slot.id"), primary_key=True),
+    Column("at", UtcDateTime, nullable=False),
 )
 
 # A Pool's Draft, from the moment it starts. What happened in it is `draft_event`.

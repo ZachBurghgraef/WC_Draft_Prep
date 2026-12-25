@@ -23,7 +23,7 @@ Main page
 │  └─ Drafting Time
 │     └─ Draft Board
 ├─ Leagues
-│  ├─ Sign up for a draft   → Drafting Time
+│  ├─ Sign up for the league → Drafting Time
 │  ├─ Draft planner
 │  ├─ Teams, schedule and standings
 │  ├─ Prep sheet            → Practice ("Try it out")
@@ -40,8 +40,7 @@ Main page
   `apps/web/src/lib/site-map/sections.ts`, as does the main page.
 - **Admin** stays a separate link that only **Admins** see, next to the account link.
 
-What still waits for its data, and says so on the page: signing up (an **Admin** adds **Coaches** to **Pools** for now),
-**Schedule**, standings, all of Results, posted **Events** and **Match** times, the calendar, and both practice opponents.
+What still waits for its data, and says so on the page: **Schedule**, standings, all of Results, posted **Events** and **Match** times, the calendar, and both practice opponents.
 
 ## Home
 
@@ -96,6 +95,15 @@ What still waits for its data, and says so on the page: signing up (an **Admin**
   **Schedule** the **Admin** enters.
 - **Proposed:** a **Match** between **Pools** counts in each coach's own **Pool** standings. Both coaches can
   have the same Pokémon, since each **Pool** drafts separately.
+
+## Signing up for the League
+
+- **Decided (Zach, 2026-12-25):** **Coaches** sign up to play in the league, and an **Admin** puts them in a **Pool**.
+  (First asked as "approve who gets into a **Pool**"; Zach changed it the same day so that **Coaches** don't choose one.)
+- **Proposed (built):** a **Sign-up** is for the current **Season**. A new **Season** starts with an empty Pool A. An **Admin** can
+  also add someone who hasn't signed up. A **Coach** can take a **Sign-up** back, and a declined **Coach** can sign up again.
+- **Proposed (built):** only **Admins** see who has signed up. Home tells them when someone is waiting.
+- **Proposed:** an account still needs an **Invite Link**. Signing up without one would open the site to strangers.
 
 ## Season setup and matchups
 
@@ -170,5 +178,3 @@ What still waits for its data, and says so on the page: signing up (an **Admin**
    to everyone once the **Match** ends.
 4. Can a **Coach** be in more than one **League**? The Leagues page lists all of theirs, but the planner, draft
    room and prep sheet use only the first, because the core spec has one **League** per site.
-5. How should signing up for a **Draft** work: does a **Coach** join a **Pool** straight away, or does an **Admin** approve it?
-   The sketch's note beside it ("can") was unfinished.
