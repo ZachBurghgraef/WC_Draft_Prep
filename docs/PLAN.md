@@ -17,6 +17,7 @@ This is the overview. The detail lives in the files the repo's Matt Pocock skill
 | `.scratch/player-skill/spec.md` | Scoring a **Battle's** state and a coach's skill from how they play. Draft with open questions. |
 | `docs/research-questions.md` | Project-wide log of open experiments and research questions. |
 | `.scratch/site-structure/spec.md` | The site's sections, landing page, pools and matchup entry. Draft with open questions. |
+| `docs/migrations.md` | How a change to a database table reaches the live server without losing data. |
 | `docs/pr-review.md` | How pull requests are reviewed out loud, and the evidence each one must state. |
 | `docs/agents/` | Config for the skills (local-markdown issues, default triage labels, one domain). |
 
@@ -202,9 +203,10 @@ the core spec, ADR 0008 and the question tickets.
   Coaches from different pools can play each other if the admin schedules it.
 - **Draft:** live snake draft on our site, 8 Pokémon, 90-point budget, Smogon's Gen 9 Draft
   rules. Point values come from the most recent Smogon Gen 9 draft pool. Two Tera Captains
-  worth at most 25 points together. League bans on Last Respects, Shed Tail and Moody, plus
+  worth at most 25 points together, each at its captain price instead of its normal one, out of
+  the same 90. League bans on Last Respects, Shed Tail and Moody, plus
   items unreleased in SV. 5-minute pick timer: if it runs out the turn is skipped and the coach
-  makes a catch-up pick on their next turn. Async drafting comes later.
+  makes a catch-up pick on their next turn, never sooner. Missed picks add up. Async drafting comes later.
 - **Free agency:** up to five free-agent trades per coach in the first half of the season; no
   coach-to-coach trades.
 - **Schedule:** an admin enters the matchups (a round robin can be the starting point), and can
@@ -225,7 +227,7 @@ the core spec, ADR 0008 and the question tickets.
 Relational data (lives in Postgres, not the graph; until Postgres is wired in, the access tables
 `league`, `coach`, `coach_slot`, `invite`, `session` use SQLite through SQLAlchemy and move with a
 `WCD_DATABASE_URL` change): `League`, `Season`, `Coach`, `CoachSlot`, `Invite`,
-`TierList` (point values and bans), `DraftPick` (species, cost, round, skipped/catch-up),
+`TierEntry` (point values and bans, per season), `Pool`, `Draft` and `DraftEvent` (picks and skips),
 `FreeAgentTrade`, `Week`, `Match`, `Availability`, `Postponement`, `Battle` (full log,
 spectator view), `BattleStat`. The graph links to
 these by IRI when a feature needs both (e.g. "teams in this season weak to Ground").
@@ -249,11 +251,14 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   - [x] Little kept about people (ADR 0013): scrambled Discord IDs, expired records deleted,
     Coaches can delete their account and Admins can remove a Coach, and the battle server learns no
     addresses and sends nothing to the main Showdown site.
-  - [ ] Admin panel: create season, format, tier list import (Smogon Gen 9 draft pool) and
-    editing, budget, roster size, pick timer, weekly deadline.
-- [ ] **M2 Draft planner and live draft.** Planner with point budget and type coverage
-  (coverage started in M0), saved boards. Live snake draft room with the 5-minute pick timer,
-  skipped and catch-up picks, admin pause and undo, Tera Captains after the draft.
+  - [x] Season setup at `/admin/season`: rules, **Pools**, draft order and time, and the **Tier List**,
+    edited one by one or pasted from a spreadsheet. Schema migrations (`docs/migrations.md`).
+  - [x] Smogon's latest Gen 9 draft point values (Autumn Seasonal 2026) as the default
+    **Tier List**. `wcd_api.dev.smogon_tier_list` makes a new snapshot from a newer sheet.
+- [x] **M2 Draft planner and live draft.** Planner with point budget, type coverage and saved
+  boards. Live snake draft room with the pick timer, skipped and catch-up picks, admin pause and
+  undo, Tera Captains after the draft (ADR 0015). Both show the Tier List as a draft board, one
+  column per Point Value with Tera Captain prices.
 - [ ] **M3 Battle server.** `services/showdown` overlay on the pinned `pokemon-showdown`
   package (confirmed to work on 0.11.11): `[Gen 9] WC Draft` format, roster-only team validation,
   roster-only login filter (done with M1 access, ADR 0010), recording plugin that saves the full log, input log and spectator

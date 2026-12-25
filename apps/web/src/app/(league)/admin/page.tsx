@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ConfirmButton } from "@/components/confirm-button";
 import { api, type Slot } from "@/lib/access/api";
@@ -30,6 +31,12 @@ async function Leagues() {
     const slots = await api<Slot[]>(`/admin/leagues/${adminSlot.league_id}/slots`, { token });
     return (
       <div key={adminSlot.league_id} className="space-y-4">
+        <p>
+          <Link href="/admin/season" className="text-accent underline">
+            Season setup
+          </Link>{" "}
+          <span className="text-sm text-muted">rules, pools, draft order and point values</span>
+        </p>
         <h2 className="text-lg font-medium">{adminSlot.league_name}: coach slots</h2>
         <p className="text-sm text-muted">
           Each slot is a place for one coach. Create an invite link for an empty slot and send it to

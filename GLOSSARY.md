@@ -64,11 +64,11 @@ A **Pick** a **Coach** didn't make before their **Pick Timer** ran out; the **Dr
 _Avoid_: Missed turn, timeout, auto-pick
 
 **Catch-up Pick**:
-A **Skipped Pick** made later, on the **Coach's** next turn alongside their current **Pick**.
+A **Skipped Pick** made later, on the **Coach's** next turn alongside their current **Pick**, never sooner. Several can be owed at once; after the last round, **Coaches** who still owe some keep getting turns.
 _Avoid_: Make-up pick, deferred pick
 
 **Tier List**:
-The per-**League** list giving every draftable Pokémon its **Point Value**; starts from Smogon's official tiers and **Admins** can edit it.
+The list giving every draftable Pokémon its **Point Value** and its price as a **Tera Captain**, shared by all of a **Season's** **Pools**; starts from Smogon's Gen 9 draft values or the last **Season's** list, and **Admins** can edit it until a **Draft** starts.
 _Avoid_: Point list, price list
 
 **Point Value**:
@@ -84,7 +84,7 @@ All the Pokémon a **Coach** drafted for a **Season**, typically 8 or 9.
 _Avoid_: Team (a **Team** is the 6 brought to one **Battle**), draft board, box
 
 **Tera Captain**:
-One of the two **Roster** Pokémon a **Coach** names after the **Draft** as the only ones allowed to Terastallize.
+One of the two **Roster** Pokémon a **Coach** names after the **Draft** as the only ones allowed to Terastallize. Each costs its captain price, from the **Tier List**, instead of its **Point Value**; a Pokémon without one can't be a Tera Captain.
 _Avoid_: Tera user, captain
 
 **Free Agent**:

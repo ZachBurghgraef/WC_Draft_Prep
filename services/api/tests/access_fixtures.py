@@ -8,13 +8,18 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from draft_fixtures import DEFAULT_TIER_LIST, DRAFT_DEX
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine
 
 from wcd_api import main
 from wcd_api.access import routes
 from wcd_api.access.store import AccessError, AccessStore, DiscordIdentity
+from wcd_api.db import bring_up_to_date
 from wcd_api.dev.fake_discord import user_for
+from wcd_api.season.format import format_from_dex
+from wcd_api.season.routes import get_seasons
+from wcd_api.season.store import SeasonStore
 
 REDIRECT_URI = "http://localhost:3000/auth/discord/callback"
 BATTLE_SERVER_KEY = "test-battle-server-key"
@@ -47,6 +52,7 @@ class League:
     league_id: int
     admin_slot_id: int
     engine: Engine
+    seasons: SeasonStore
     _admin: dict[str, str] | None = None
 
     def sign_in(self, username: str, invite: str | None = None) -> tuple[int, dict[str, object]]:
@@ -68,6 +74,11 @@ class League:
             self._admin = self.session("zach", self.store.create_invite(self.admin_slot_id).token)
         return self._admin
 
+    def coach(self, username: str) -> tuple[int, dict[str, str]]:
+        """A Coach who claimed a new slot. Returns (slot id, headers)."""
+        slot, invite = self.new_invite(f"{username}'s slot")
+        return slot, self.session(username, invite)
+
     def new_invite(self, label: str = "Slot 2") -> tuple[int, str]:
         """An Admin creates a Coach Slot and its Invite Link. Returns (slot id, token)."""
         slot = self.client.post(
@@ -80,12 +91,15 @@ class League:
 def make_league(tmp_path: Path) -> Iterator[League]:
     clock = Clock()
     engine = create_engine(f"sqlite:///{tmp_path / 'wcd.sqlite3'}")
+    bring_up_to_date(engine)
     store = AccessStore(engine, id_key="test-id-key", clock=clock)
     league_id, admin_slot = store.create_league("WC Draft League")
     main.app.dependency_overrides[routes.get_store] = lambda: store
+    seasons = SeasonStore(engine, format_from_dex(DRAFT_DEX, DEFAULT_TIER_LIST), clock=clock)
+    main.app.dependency_overrides[get_seasons] = lambda: seasons
     main.app.dependency_overrides[routes.get_discord] = FakeDiscord
     main.app.dependency_overrides[routes.battle_server_key] = lambda: BATTLE_SERVER_KEY
     try:
-        yield League(TestClient(main.app), store, clock, league_id, admin_slot, engine)
+        yield League(TestClient(main.app), store, clock, league_id, admin_slot, engine, seasons)
     finally:
         main.app.dependency_overrides.clear()

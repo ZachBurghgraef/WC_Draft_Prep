@@ -4,9 +4,9 @@ import { currentCoach } from "@/lib/access/session";
 
 export const NAV_ITEMS = [
   {
-    href: "/planner",
-    label: "Draft Planner",
-    blurb: "Build a draft board and check type coverage.",
+    href: "/draft",
+    label: "Draft",
+    blurb: "Plan your roster, then draft it live with your pool.",
   },
   { href: "/prep", label: "Prep Sheet", blurb: "Scout this week's opponent and plan the matchup." },
   { href: "/replays", label: "Replays", blurb: "Watch and annotate league replays with stats." },

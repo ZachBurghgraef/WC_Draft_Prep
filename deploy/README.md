@@ -166,6 +166,50 @@ as unhealthy when the last try failed; `... logs backup` says why.
 docker compose -f deploy/compose.yaml exec backup python -m wcd_api.backup now
 ```
 
+#### If backups aren't on yet
+
+The first update that changes the database also brings the backups, so the command above isn't there
+to run. Take a plain copy instead. It isn't encrypted and stays on the VM, so it helps with a bad
+update, not a lost server.
+
+1. **Before** `git pull`, on the VM as `deploy`, in the repo. The site is down for a few seconds.
+
+   ```sh
+   git rev-parse --short HEAD   # write this down: it's the version to go back to
+   docker compose -f deploy/compose.yaml stop api
+   (umask 077; docker compose -f deploy/compose.yaml run --rm --no-deps -T api \
+     cat /var/lib/wcd/wcd.sqlite3 > ~/league-before-update.sqlite3)
+   docker compose -f deploy/compose.yaml start api
+   ```
+
+2. Check the copy. This should print `ok` and how many people have an account. If it doesn't, stop
+   here and don't update.
+
+   ```sh
+   python3 -c 'import sqlite3, sys; db = sqlite3.connect(sys.argv[1]); print(*db.execute("pragma integrity_check").fetchone(), *db.execute("select count(*) from coach").fetchone())' ~/league-before-update.sqlite3
+   ```
+
+3. Update, then sign in on the site and check that your account and league are there.
+4. Delete the copy. It holds people's accounts and sessions, unlocked (ADR 0013).
+
+   ```sh
+   rm ~/league-before-update.sqlite3
+   ```
+
+If the update goes wrong, go back to the old version and the old data. Anything that changed since
+the copy is lost, and live **Battles** end. Never add `-v` to `down`: it deletes the league's data.
+
+```sh
+docker compose -f deploy/compose.yaml down
+git checkout <the version you wrote down>
+docker compose -f deploy/compose.yaml build
+docker compose -f deploy/compose.yaml run --rm --no-deps -T api \
+  sh -c 'cd /var/lib/wcd && rm -f wcd.sqlite3-journal wcd.sqlite3-wal wcd.sqlite3-shm && cat > wcd.sqlite3' < ~/league-before-update.sqlite3
+docker compose -f deploy/compose.yaml up -d --wait
+```
+
+To update again later, `git checkout main` first.
+
 ### Restore
 
 On a new VM, first set it up as above, with the **same `WCD_ID_KEY`** from your password manager,

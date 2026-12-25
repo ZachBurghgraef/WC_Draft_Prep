@@ -154,7 +154,7 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ### SQLite or Postgres for league data
 
-- **Question:** League access data (slots, invites, sessions) runs on SQLite through SQLAlchemy on the API's volume. Keep it there for 12 to 30 users (backups are one file), or move it to Postgres with the job queue? This feeds the "Neon or Postgres on the VM" question above. Switching is a `WCD_DATABASE_URL` change plus a driver; schema migrations (Alembic) come with the first schema change after launch.
+- **Question:** League access data (slots, invites, sessions) runs on SQLite through SQLAlchemy on the API's volume. Keep it there for 12 to 30 users (backups are one file), or move it to Postgres with the job queue? This feeds the "Neon or Postgres on the VM" question above. Switching is a `WCD_DATABASE_URL` change plus a driver. Schema migrations are in place (`docs/migrations.md`, 2026-12-24).
 - **Source:** `services/api/src/wcd_api/access/` (2026-12-21)
 - **Status:** open
 
@@ -180,6 +180,19 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** Any signed-in **Coach** can send a graph query that runs for as long as it likes (one over a 1,000-fact test graph was still going after 15 seconds), and the API has no request limits. What time limit fits real queries, and does the API need request limits for a league of 12 to 30 people?
 - **Source:** security check against common flaws in AI-written sites (2026-12-24)
+- **Status:** open
+
+### Follow Smogon's newer Gen 9 draft rules?
+
+- **Question:** Smogon's 2026 draft tours allow 2 or 3 **Tera Captains** worth 28 points together, where we allow 2 worth 25 (ADR 0008). Captain prices now count toward that limit, so 25 is tighter than it was: should it go up to 28, and is a third captain allowed? They also ban sleep moves other than Yawn, Shadow Tag, Quick Claw, King's Rock and Razor Claw. Which of these does the **League** want? All of them are settings already. The **League's** own spreadsheet also prices some Pokémon differently from Smogon's (Kingambit is 10, or 14 as a captain, not 9 or 13): which list does the first **Season** use?
+- **Settled so far:** a **Tera Captain** costs its captain price instead of its **Point Value**, out of the same 90 points (Zach, 2026-12-24). The **Tier List** holds both, and a Pokémon without a captain price can't be one.
+- **Source:** sign-up post and point sheet for Smogon's Autumn Seasonal 2026 (2026-12-24)
+- **Status:** open
+
+### When Tera Captains lock
+
+- **Question:** **Coaches** name their **Tera Captains** after the **Draft**. Until when may they change them: the first **Match**, a deadline, or never once saved? For now they can change them at any time.
+- **Source:** building the live draft (2026-12-24). Decide before M3 checks **Teams** on the **Battle Server**.
 - **Status:** open
 
 ### Who notices when backups stop

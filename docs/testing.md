@@ -23,6 +23,9 @@ throwaway SQLite file, and the Discord stand-in, so they need `uv sync` in `serv
 `npm run export-dex` and builds the knowledge graph from it, so the Node export and the Python
 builder can't drift apart.
 
+`services/api/tests/migrations/` checks that schema changes reach a database already in use
+(`docs/migrations.md`).
+
 ## Conventions
 
 - **Test behaviour at a module's public seam**, never internals (core spec, Testing Decisions).
@@ -52,8 +55,8 @@ finds everything for a milestone.
 
 | Milestone | Where the planned tests are |
 | --- | --- |
-| M1 Access and setup | Built: `apps/web/src/lib/access/`, `e2e/access.spec.ts`, `services/api/tests/auth/`, `tests/battles/test_login_admission.py`. Planned: `tests/league/test_league_setup.py` |
-| M2 Planner and live draft | `apps/web/src/lib/planner/`, `e2e/milestones.spec.ts`, `services/api/tests/league/test_draft_engine.py` |
+| M1 Access and setup | Built: `apps/web/src/lib/access/`, `e2e/access.spec.ts`, `services/api/tests/auth/`, `tests/battles/test_login_admission.py`, `tests/league/test_league_setup.py` |
+| M2 Planner and live draft | Built: `apps/web/src/lib/planner/`, `e2e/draft.spec.ts`, `services/api/tests/league/test_draft_engine.py` (the rules), `test_draft_room.py` (the clock and the API) |
 | M3 Battle server | `services/showdown/tests/`, `e2e/milestones.spec.ts` (iframe), `services/api/tests/battles/`, `tests/jobs/` |
 | M4 Scheduling and results | `services/api/tests/league/` (schedule, match scheduler, standings, free agency), `e2e/milestones.spec.ts` |
 | M5 Prep sheet | `apps/web/src/lib/prep/` |

@@ -29,10 +29,12 @@ api() {
   uv run pytest
 }
 
-# The Node export and the Python graph builder must agree on dex.json's shape.
+# The Node export and the Python graph builder must agree on dex.json's shape, and the default Tier
+# List must match the Pokémon in it.
 dex_export() {
   cd "$root/apps/web" && npm run export-dex
   cd "$root/services/api" && uv run python -m wcd_api.kg.build
+  uv run pytest tests/league/test_shipped_tier_list.py
 }
 
 showdown() {

@@ -37,6 +37,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.pool import StaticPool
 
 from wcd_api.access.store import AccessError, AccessStore, utc_now
+from wcd_api.db import bring_up_to_date
 
 # Rows not worth keeping: they only matter for minutes or days, and bringing old ones back could
 # sign in someone who signed out, or revive a cancelled Invite Link. Every other table is copied,
@@ -233,6 +234,7 @@ def forget(copy: OpenedCopy, coach_ids: list[int], id_key: str) -> list[int]:
     """Delete accounts from the copy the way the site does. Returns those it had to keep, because
     they're a League's only Admin."""
     engine = create_engine("sqlite://", creator=lambda: copy.db, poolclass=StaticPool)
+    bring_up_to_date(engine)  # the copy may be older than the last migration
     store = AccessStore(engine, id_key=id_key)
     kept = []
     for coach_id in coach_ids:

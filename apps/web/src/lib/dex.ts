@@ -4,6 +4,8 @@ import type { TypeChart } from "@/lib/coverage";
 export type PlannerSpecies = {
   id: string;
   name: string;
+  /** Id of its picture on Showdown. */
+  sprite: string;
   types: string[];
   tier: string;
   bst: number;
@@ -17,6 +19,7 @@ export function listDraftableSpecies(format: GameFormat): PlannerSpecies[] {
     .map((s) => ({
       id: s.id,
       name: s.name,
+      sprite: s.sprite,
       types: [...s.types],
       tier: s.tier,
       bst: Object.values(s.baseStats).reduce((a, b) => a + b, 0),

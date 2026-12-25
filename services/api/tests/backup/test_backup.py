@@ -2,8 +2,10 @@
 Seams: the `wcd_api.backup` commands, a stand-in storage bucket, and the HTTP API afterwards.
 """
 
+import contextlib
 import sqlite3
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 
@@ -17,10 +19,12 @@ from sqlalchemy import text
 
 from wcd_api import backup
 from wcd_api.backup import BackupError, Backups, Settings
+from wcd_api.db import bring_up_to_date
 from wcd_api.dev import fake_bucket
 
 WRITE_URL = "http://bucket.test/p/write-only/o/"
 KEY = x25519.Identity.generate()
+BEFORE_MIGRATIONS = Path(__file__).parents[1] / "migrations" / "before_migrations.sql"
 
 
 @pytest.fixture(autouse=True)
@@ -209,6 +213,30 @@ def test_someone_who_left_after_the_copy_stays_deleted_unless_kept(
     league.engine.dispose()
     assert league.sign_in("misty")[0] == status
     assert (b"misty" in settings.database.read_bytes()) == (word == "keep")
+
+
+def test_a_copy_from_before_a_migration_can_be_put_back(
+    league: League, settings: Settings, tmp_path: Path
+) -> None:
+    old = tmp_path / "old" / "wcd.sqlite3"
+    old.parent.mkdir()
+    with contextlib.closing(sqlite3.connect(old)) as db:
+        db.executescript(BEFORE_MIGRATIONS.read_text())
+        db.executescript("""
+            insert into coach values (2, 'x', 'misty', 'Misty', null, '2026-12-24 18:05:00');
+            insert into coach_slot values (2, 1, 'Slot 2', 0, 2, '2026-12-24 18:05:00');
+        """)
+    Backups(replace(settings, database=old)).check()
+    source = newest()
+    league.admin()
+
+    backup.restore(settings, source, str(KEY), ask=answer("delete"))
+
+    league.engine.dispose()
+    bring_up_to_date(league.engine)  # what the API does when it starts
+    slots = [(s.label, s.coach_name) for s in league.store.slots_in(1)]
+    assert slots == [("Admin", "Zach"), ("Slot 2", None)]
+    assert b"misty" not in settings.database.read_bytes()
 
 
 def test_what_was_on_the_server_is_saved_first(league: League, settings: Settings) -> None:
