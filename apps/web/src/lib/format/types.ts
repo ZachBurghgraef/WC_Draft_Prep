@@ -49,6 +49,7 @@ export type MoveTrait = "priority" | "boosting" | "weakening" | "slowing";
 
 export type FormatMove = {
   name: string;
+  type: string;
   /** One plain sentence on what it does. */
   description: string;
   traits: readonly MoveTrait[];
@@ -75,6 +76,9 @@ export type FormatAttack = {
   dependable: boolean;
 };
 
+/** Stages added to each stat, such as 2 Attack for Swords Dance. */
+export type Boosts = Partial<Record<StatId, number>>;
+
 /** One Pokémon's side of a damage calculation: level 100 with the best IVs. */
 export type Fighter = {
   species: string;
@@ -82,8 +86,7 @@ export type Fighter = {
   item?: string;
   nature: string;
   evs: Partial<Record<StatId, number>>;
-  /** Stat stages, such as 1 for +1. */
-  boosts?: Partial<Record<StatId, number>>;
+  boosts?: Boosts;
   /** The type it has Terastallized into. */
   tera?: string;
 };
@@ -124,6 +127,11 @@ export type GameFormat = {
    * Starstorm can change type.
    */
   attackOf(move: FormatMove, user: FormatSpecies, tera?: string): FormatAttack | null;
+  /**
+   * The stages a move always adds to its user's stats. Only counts the move's own effect, not what
+   * an ability such as Contrary makes of it.
+   */
+  selfBoosts(move: FormatMove, user: FormatSpecies, tera?: string): Boosts;
   /** The berry that halves a super effective hit of this type, if there is one. */
   resistBerry(type: string): string | undefined;
   /**

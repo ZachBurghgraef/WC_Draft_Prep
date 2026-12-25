@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BOTH_SIDES, type Side } from "@/components/team-label";
+import { parseBoost, type BoostStages } from "@/lib/prep/boosts";
 import { currentMatchup } from "@/lib/prep/matchup";
 import { parseTeras, type Tera } from "@/lib/prep/tera";
-import { rosterThreats, teraEffect, type ShownThreat } from "@/lib/prep/threats";
+import { boostThreats, rosterThreats, teraEffect, type ShownThreat } from "@/lib/prep/threats";
 import { speedRow } from "@/lib/speed";
 import { Card } from "../card";
 import { BaseStats } from "./base-stats";
@@ -55,17 +56,40 @@ async function threatsWithTera(
   return { you: yours, opponent: theirs };
 }
 
+/** The threats once every Pokémon that can has boosted. Kept, so switching back is quick. */
+async function threatsWithBoost(
+  unboosted: Threats,
+  teras: Record<Side, readonly Tera[]>,
+  stages: BoostStages | null,
+): Promise<Threats> {
+  "use cache";
+  if (!stages) return unboosted;
+  const matchup = currentMatchup();
+  const threatsOf = (side: Side) =>
+    boostThreats(
+      matchup.format,
+      matchup[side].species,
+      matchup[OTHER[side]].species,
+      { roster: teras[side], targets: teras[OTHER[side]] },
+      stages,
+      unboosted[side],
+    );
+  const [yours, theirs] = await Promise.all([threatsOf("you"), threatsOf("opponent")]);
+  return { you: yours, opponent: theirs };
+}
+
 /** Only what the browser needs to show a Pokémon's Pins. */
-const pinsOf = ({ name, sprite, tera, targets, pinless, effect }: ShownThreat): Pinner => ({
+const pinsOf = ({ name, sprite, tera, targets, pinless, effect, boost }: ShownThreat): Pinner => ({
   name,
   sprite,
   tera,
   targets,
   pinless,
   effect,
+  boost,
 });
 
-/** Pins and STAB coverage, with the Teras from the page's address. */
+/** Pins and STAB coverage, with the Teras and the boost from the page's address. */
 async function ThreatSections({
   before,
   searchParams,
@@ -76,7 +100,8 @@ async function ThreatSections({
     you: parseTeras(format, you.species, params.you),
     opponent: parseTeras(format, opponent.species, params.opponent),
   };
-  const threats = await threatsWithTera(before, teras);
+  const stages = parseBoost(params.boost);
+  const threats = await threatsWithBoost(await threatsWithTera(before, teras), teras, stages);
   const choicesOf = (side: Side) =>
     (side === "you" ? you : opponent).species.map(({ name }) => ({
       name,
@@ -85,7 +110,11 @@ async function ThreatSections({
   return (
     <MoveDialogProvider>
       <TeraMenus choices={{ you: choicesOf("you"), opponent: choicesOf("opponent") }} teras={teras}>
-        <Pins you={threats.you.map(pinsOf)} opponent={threats.opponent.map(pinsOf)} />
+        <Pins
+          stages={stages}
+          you={threats.you.map(pinsOf)}
+          opponent={threats.opponent.map(pinsOf)}
+        />
         <StabCoverageTables {...threats} />
       </TeraMenus>
     </MoveDialogProvider>

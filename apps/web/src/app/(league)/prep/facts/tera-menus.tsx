@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { BOTH_SIDES, SideLabel, SIDES, type Side } from "@/components/team-label";
 import { teraParam, TERAS_PER_TEAM, type Tera } from "@/lib/prep/tera";
@@ -30,6 +30,7 @@ export function TeraMenus({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const boost = useSearchParams().get("boost");
   const [pending, startTransition] = useTransition();
   const [chosen, setChosen] = useState<Record<Side, Slots>>({
     you: slotsOf(teras.you),
@@ -44,6 +45,7 @@ export function TeraMenus({
         if (picked?.type) params.append(team, teraParam(picked));
       }
     }
+    if (boost) params.set("boost", boost);
     startTransition(() => {
       router.replace(`/prep/facts?${params}`, { scroll: false });
     });
