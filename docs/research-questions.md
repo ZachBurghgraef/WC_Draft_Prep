@@ -11,7 +11,7 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 ### Player skill in the recommender (standing: raise every time)
 
 - **Question:** Should the recommender, and its back-test, account for how good each **Coach** is? If so, how?
-- **Source:** `.scratch/recommender/spec.md` (Zach, 2026-12-20). Ignored for now by choice, but Zach asked that it be raised every time the recommender is revisited.
+- **Source:** `.scratch/recommender/spec.md` (Zach, 2026-12-20). Ignored for now by choice, but Zach asked that it be raised every time the recommender is revisited. Raised again 2026-12-25: Zach left it open, and the recommender stays unbuilt for now. Suggested then, not decided: Showdown ladder ratings as the first measure, used in the back-test only.
 - **Status:** open
 
 ### Loop scoring
