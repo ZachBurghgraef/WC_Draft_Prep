@@ -583,6 +583,16 @@ describe("STAB coverage", () => {
     const types = others.map((move) => move.type);
     expect(new Set(types).size).toBe(types.length);
   });
+
+  it("doesn't mark a move that only does normal damage to a resister", async () => {
+    const { others } = await cover("Hoopa-Unbound", "Tinkaton"); // Steel and Fairy
+    const answers = (name: string) => others.find((move) => move.name === name)?.answers;
+    expect(answers("Focus Blast")).toEqual([]);
+    expect(answers("Thunderbolt")).toEqual([]);
+    expect(others.find((move) => move.type === "Fire")?.answers).toMatchObject([
+      { name: "Tinkaton" },
+    ]);
+  });
 });
 
 describe("prep sheet (M5)", () => {

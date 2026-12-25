@@ -18,7 +18,7 @@ export type OtherMove = {
   type: string;
   category: "Physical" | "Special";
   accuracy: number;
-  /** Pokémon that resist the STAB types but take at least normal damage from this. */
+  /** Pokémon that resist the STAB types but are weak to this, whichever ability they have. */
   answers: { name: string; sprite: string }[];
   /** If it can miss, the strongest more accurate move of its type. */
   safer: { name: string; accuracy: number } | null;
@@ -98,7 +98,7 @@ export function stabCoverage(
           category,
           accuracy,
           answers: resisters
-            .filter(({ target }) => taken([type], target).multiplier >= 1)
+            .filter(({ target }) => taken([type], target).multiplier > 1)
             .map(({ target: { name, sprite } }) => ({ name, sprite })),
           safer: safer && { name: safer.name, accuracy: safer.attack.accuracy },
         };
