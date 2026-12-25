@@ -203,7 +203,7 @@ the core spec, ADR 0008 and the question tickets.
   Coaches from different pools can play each other if the admin schedules it.
 - **Draft:** live snake draft on our site, 8 Pokémon, 90-point budget, Smogon's Gen 9 Draft
   rules. Point values come from the most recent Smogon Gen 9 draft pool. Two Tera Captains
-  worth at most 25 points together, each at its captain price instead of its normal one, out of
+  worth at most 28 points together, each at its captain price instead of its normal one, out of
   the same 90. League bans on Last Respects, Shed Tail and Moody, plus
   items unreleased in SV. 5-minute pick timer: if it runs out the turn is skipped and the coach
   makes a catch-up pick on their next turn, never sooner. Missed picks add up. Async drafting comes later.
@@ -331,8 +331,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 - [ ] **Site layout** from Zach's sketch (`.scratch/site-structure/spec.md`): a main page with the Event Board, Leagues,
   Practice and Learn.
   - [x] Every page has its place, and "Try it out" takes the prep sheet's matchup to Practice.
-  - [ ] Fill in the parts marked "to come" as their milestones land, and signing up for a **Draft** once
-    its rules are settled.
+  - [x] Signing up: a **Coach** signs up for the **Season** and an **Admin** puts them in a **Pool**.
+  - [ ] Fill in the parts marked "to come" as their milestones land.
 - [ ] **Later:** a defined synergy metric (design in `.scratch/recommender/spec.md`) and glossary pass, several recommendation styles,
   team building from 8 or 9 picks, a model-driven battler, a trained win model, a player skill score
   (design in `.scratch/player-skill/spec.md`), bluff scoring,

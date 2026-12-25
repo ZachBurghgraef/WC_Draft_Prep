@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import type { Season, SeasonSettings } from "@/lib/season/types";
 import { saveSettings } from "./actions";
-import { useAct } from "./use-act";
+import { useAct } from "@/lib/season/use-act";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const ZONES: Record<string, string> = {

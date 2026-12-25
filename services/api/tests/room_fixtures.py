@@ -72,4 +72,10 @@ def waiting_room(league: League) -> Room:
     ).json()
     assert configure(league, season["id"], roster_size=2) == 204
     pool = season["pools"][0]["id"]
+    r = league.client.put(
+        f"/admin/pools/{pool}/order",
+        json={"slot_ids": [league.admin_slot_id, misty_slot]},
+        headers=zach,
+    )
+    assert r.status_code == 200
     return Room(league, season["id"], pool, zach, misty, league.admin_slot_id, misty_slot)

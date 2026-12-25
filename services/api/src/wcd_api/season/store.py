@@ -39,6 +39,7 @@ from wcd_api.season.tables import (
     pool_slots,
     pools,
     seasons,
+    sign_ups,
     tera_captains,
     tier_entries,
 )
@@ -58,13 +59,13 @@ class SeasonError(Exception):
 
 @dataclass(frozen=True)
 class SeasonSettings:
-    """What an Admin may change. The defaults follow Smogon's Gen 9 Draft format (ADR 0008)."""
+    """What an Admin may change. The defaults are the League's rules in ADR 0008."""
 
     roster_size: int = 8
     point_budget: int = 90
     pick_timer_seconds: int = 300
     tera_captains: int = 2
-    tera_budget: int = 25
+    tera_budget: int = 28
     battle_bans: list[str] = field(default_factory=lambda: ["Last Respects", "Shed Tail", "Moody"])
     free_agent_trades: int = 5
     # "The first half of the Season" as a day, set by hand until there is a Schedule.
@@ -105,6 +106,7 @@ class Season:
     settings: SeasonSettings
     tier_list_source: str
     pools: tuple[Pool, ...]
+    sign_ups: tuple[PoolSlot, ...]  # oldest first; only Admins may see other Coaches'
 
     @property
     def drafting_started(self) -> bool:
@@ -168,8 +170,9 @@ class SeasonStore:
     # --- Seasons -------------------------------------------------------------------------------
 
     def create_season(self, league_id: int, name: str) -> Season:
-        """Start a Season with one Pool of every Coach in the League. It copies the settings and
-        Tier List of the League's last Season, or starts from the defaults."""
+        """Start a Season with one empty Pool: Coaches sign up and an Admin puts them in. It
+        copies the settings and Tier List of the League's last Season, or starts from the
+        defaults."""
         with self._engine.begin() as db:
             last = db.execute(
                 select(seasons)
@@ -201,18 +204,7 @@ class SeasonStore:
                     db.execute(insert(tier_entries), rows)
             else:
                 self._load_default_tier_list(db, season_id)
-            pool_id = _inserted(db, insert(pools).values(season_id=season_id, name="Pool A"))
-            members = (
-                db.execute(
-                    select(slots.c.id)
-                    .where(slots.c.league_id == league_id)
-                    .where(slots.c.coach_id.is_not(None))
-                    .order_by(slots.c.id)
-                )
-                .scalars()
-                .all()
-            )
-            self._set_order(db, season_id, pool_id, members)
+            db.execute(insert(pools).values(season_id=season_id, name="Pool A"))
         return self.season(season_id)
 
     def current_season(self, league_id: int) -> Season | None:
@@ -404,6 +396,12 @@ class SeasonStore:
             .where(pool_slots.c.season_id == season_id)
             .where(pool_slots.c.slot_id.in_(slot_ids))
         )
+        # Whoever has a Pool isn't waiting for one any more.
+        db.execute(
+            sign_ups.delete()
+            .where(sign_ups.c.season_id == season_id)
+            .where(sign_ups.c.slot_id.in_(slot_ids))
+        )
         if slot_ids:
             db.execute(
                 insert(pool_slots),
@@ -411,6 +409,31 @@ class SeasonStore:
                     {"season_id": season_id, "pool_id": pool_id, "slot_id": s, "position": i}
                     for i, s in enumerate(slot_ids)
                 ],
+            )
+
+    # --- Sign-ups --------------------------------------------------------------------------------
+
+    def sign_up(self, season_id: int, slot_id: int) -> None:
+        """Ask to play in this Season. An Admin chooses the Pool."""
+        with self._engine.begin() as db:
+            self._lock_season(db, season_id)
+            season = self._season(db, season_id)
+            for pool in season.pools:
+                if slot_id in {s.slot_id for s in pool.order}:
+                    raise SeasonError("already-in-a-pool", f"You're already in {pool.name}.")
+            if slot_id in {s.slot_id for s in season.sign_ups}:
+                return  # keep their place in the queue
+            db.execute(
+                insert(sign_ups).values(season_id=season_id, slot_id=slot_id, at=self._now())
+            )
+
+    def drop_sign_up(self, season_id: int, slot_id: int) -> None:
+        """The Coach takes it back, or an Admin declines it. They may sign up again."""
+        with self._engine.begin() as db:
+            db.execute(
+                sign_ups.delete()
+                .where(sign_ups.c.season_id == season_id)
+                .where(sign_ups.c.slot_id == slot_id)
             )
 
     # --- The Draft: what an Admin does ------------------------------------------------------------
@@ -887,7 +910,19 @@ class SeasonStore:
             settings=_settings(row),
             tier_list_source=row.tier_list_source,
             pools=tuple(self._pool(db, i) for i in ids.scalars().all()),
+            sign_ups=self._sign_ups(db, season_id),
         )
+
+    @staticmethod
+    def _sign_ups(db: Connection, season_id: int) -> tuple[PoolSlot, ...]:
+        rows = db.execute(
+            select(slots.c.id, slots.c.label, coaches.c.display_name)
+            .join(sign_ups, slots.c.id == sign_ups.c.slot_id)
+            .outerjoin(coaches, coaches.c.id == slots.c.coach_id)
+            .where(sign_ups.c.season_id == season_id)
+            .order_by(sign_ups.c.at, slots.c.id)
+        )
+        return tuple(PoolSlot(r.id, r.label, r.display_name) for r in rows)
 
     @staticmethod
     def _pool(db: Connection, pool_id: int) -> Pool:

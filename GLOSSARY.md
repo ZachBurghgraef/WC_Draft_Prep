@@ -25,6 +25,10 @@ _Avoid_: Player (reserve for the two sides of a single **Battle**), user, manage
 A **Coach** who can change **League** settings, the **Tier List**, the **Schedule** and invites.
 _Avoid_: Commissioner, mod, host
 
+**Sign-up**:
+A **Coach** asking to play in a **Season**. It names no **Pool**: an **Admin** accepts it by putting them in one, or declines it. It ends then, or when the **Coach** takes it back.
+_Avoid_: Registration, application, join request
+
 **Coach Slot**:
 A place for one **Coach** in a **League**, created by an **Admin**. Claimed by whoever signs in with Discord through its **Invite Link**; an Admin slot makes its holder an **Admin**.
 _Avoid_: Seat, roster slot (a **Roster** holds Pokémon, not people), spot

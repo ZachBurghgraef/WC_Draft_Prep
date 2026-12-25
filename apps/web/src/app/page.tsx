@@ -25,6 +25,8 @@ async function Home() {
     );
   }
   const next = nextStep(site.season);
+  const isAdmin = site.coach.slots.some((s) => s.is_admin);
+  const signedUp = isAdmin ? (site.season?.sign_ups.length ?? 0) : 0;
   return (
     <div className="space-y-8">
       <header className="space-y-2">
@@ -39,6 +41,15 @@ async function Home() {
             )}
             <Link href={next.href} className="text-accent underline">
               {next.label}
+            </Link>
+          </p>
+        )}
+        {signedUp > 0 && (
+          <p className="text-muted">
+            {signedUp === 1 ? "1 coach has" : `${signedUp} coaches have`} signed up and need
+            {signedUp === 1 && "s"} a pool.{" "}
+            <Link href="/admin/season" className="text-accent underline">
+              Choose their pools
             </Link>
           </p>
         )}

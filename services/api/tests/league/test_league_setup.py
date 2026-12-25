@@ -53,6 +53,15 @@ def paste(league: League, season: Json, text: str) -> list[str]:
     return problems
 
 
+def fill(league: League, pool: Json, slot_ids: list[int]) -> list[int]:
+    """Put these Coaches in a Pool. Returns its draft order."""
+    r = league.client.put(
+        f"/admin/pools/{pool['id']}/order", json={"slot_ids": slot_ids}, headers=league.admin()
+    )
+    assert r.status_code == 200, r.text
+    return [s["slot_id"] for s in r.json()["order"]]
+
+
 def test_a_league_has_no_season_until_an_admin_makes_one(league: League) -> None:
     r = league.client.get(f"/leagues/{league.league_id}/season", headers=league.admin())
     assert (r.status_code, r.json()) == (200, None)
@@ -65,7 +74,7 @@ def test_new_season_defaults_to_the_smogon_gen_9_draft_ruleset(league: League) -
         "point_budget": 90,
         "pick_timer_seconds": 300,
         "tera_captains": 2,
-        "tera_budget": 25,
+        "tera_budget": 28,
         "battle_bans": ["Last Respects", "Shed Tail", "Moody"],
         "free_agent_trades": 5,
         "last_trade_day": None,
@@ -183,13 +192,14 @@ def test_the_next_season_copies_the_last_ones_settings_and_tier_list(league: Lea
     assert current(league)["name"] == "Season 2"
 
 
-def test_a_season_starts_with_one_pool_of_every_coach_and_can_be_split(league: League) -> None:
+def test_an_admin_fills_the_pools_and_can_move_coaches_between_them(league: League) -> None:
     misty, _ = league.coach("misty")
     brock, brock_headers = league.coach("brock")
-    league.new_invite("Nobody yet")
     season = create(league)
     (pool_a,) = season["pools"]
-    assert [s["slot_id"] for s in pool_a["order"]] == [league.admin_slot_id, misty, brock]
+    assert pool_a["order"] == []
+    everyone = [league.admin_slot_id, misty, brock]
+    assert fill(league, pool_a, everyone) == everyone
 
     pool_b = league.client.post(
         f"/admin/seasons/{season['id']}/pools", json={"name": "Pool B"}, headers=league.admin()
@@ -206,11 +216,11 @@ def test_a_season_starts_with_one_pool_of_every_coach_and_can_be_split(league: L
 
 
 def test_shuffling_keeps_the_same_coaches(league: League) -> None:
-    for name in ("misty", "brock", "erika"):
-        league.coach(name)
+    slots = [league.coach(name)[0] for name in ("misty", "brock", "erika")]
     (pool,) = create(league)["pools"]
+    fill(league, pool, slots)
     r = league.client.post(f"/admin/pools/{pool['id']}/shuffle", headers=league.admin())
-    assert {s["slot_id"] for s in r.json()["order"]} == {s["slot_id"] for s in pool["order"]}
+    assert {s["slot_id"] for s in r.json()["order"]} == set(slots)
 
 
 def test_a_draft_time_is_stored_with_its_time_zone(league: League) -> None:

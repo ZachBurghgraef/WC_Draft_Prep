@@ -52,7 +52,7 @@ The draft recommender, **CPU Sparring** and **Win Bar** are a separate, later sp
 
 ### Live draft
 
-17. As a **Coach**, I want to name my two **Tera Captains** after the **Draft**, within their 25-point limit, so that I know which Pokémon can Terastallize.
+17. As a **Coach**, I want to name my two **Tera Captains** after the **Draft**, within their 28-point limit, so that I know which Pokémon can Terastallize.
 
 18. As a **Coach**, I want a live draft room that shows the board, whose turn it is and the **Pick Timer**, so that I can follow the **Draft** in real time.
 19. As a **Coach**, I want to make my **Pick** from the remaining Pokémon I can afford, so that I can't make an illegal pick.
@@ -126,7 +126,7 @@ The draft recommender, **CPU Sparring** and **Win Bar** are a separate, later sp
 
 - **Modules:** website (Next.js, TypeScript); Python API with a job runner and the knowledge graph; **Battle Server** (pinned `pokemon-showdown` plus our overlay of formats and plugins); Postgres. See ADRs 0002, 0003, 0005.
 - **Pokémon data** comes only from Showdown's packages (ADR 0001). **Point Values** and bans are league data layered on top.
-- **Default ruleset** is Smogon's Gen 9 Draft format (ADR 0008): 8 Pokémon, 90 points, two **Tera Captains** (25 points max), Showdown's `[Gen 9] Draft` clauses, no ties, unreleased SV items banned, plus our own bans on Last Respects, Shed Tail and Moody. Every value is a per-**League** setting.
+- **Default ruleset** is Smogon's Gen 9 Draft format (ADR 0008): 8 Pokémon, 90 points, two **Tera Captains** (28 points max), Showdown's `[Gen 9] Draft` clauses, no ties, unreleased SV items banned, plus our own bans on Last Respects, Shed Tail and Moody. Every value is a per-**League** setting.
 - **Formats** are data on a **Season**, never hard-coded; only Gen 9 6v6 singles ships, and it is the default.
 - **Draft engine:** a server-authoritative state machine (order, current pick, timer deadline, owed **Catch-up Picks**, rosters, budgets). Default **Pick Timer** 5 minutes; expiry records a **Skipped Pick** owed on the **Coach's** next turn with live updates to every client in the draft room. Async drafting must fit later without a rewrite.
 - **Schedule:** entered by an **Admin** per **Pool** (matchups across **Pools** are allowed), optionally from a generated round robin; a **Rivalry Week** stays hidden until it begins (`../site-structure/spec.md`).
