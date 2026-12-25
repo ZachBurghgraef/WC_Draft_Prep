@@ -1,17 +1,7 @@
 import { test } from "@playwright/test";
 
 // Flows that need features from later milestones. Each `fixme` becomes a real test when its
-// milestone starts; ticket 11 and ADR 0004 call out the M3 battle checks in particular.
-
-test.describe("access (M1)", () => {
-  test.fixme("a signed-out visitor is sent to Discord sign-in from /planner", async () => {});
-  test.fixme("an invite link creates an account and lands on the league home", async () => {});
-});
-
-test.describe("live draft room (M2)", () => {
-  test.fixme("two coaches see each other's picks live", async () => {});
-  test.fixme("the pick timer runs out and the turn is skipped", async () => {});
-});
+// milestone starts (M1 access now lives in access.spec.ts); ticket 11 and ADR 0004 call out the M3 battle checks in particular.
 
 test.describe("battle page (M3)", () => {
   test.fixme("embeds the official client pointed at our battle server", async () => {});

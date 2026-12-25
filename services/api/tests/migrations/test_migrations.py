@@ -1,0 +1,100 @@
+"""Schema changes reach a database that already has a League in it, without losing anything.
+Seam: `bring_up_to_date`, on databases in the states a server can be in.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
+from sqlalchemy import Engine, create_engine, inspect, text
+
+import wcd_api.access.store
+import wcd_api.season.tables  # noqa: F401 - declares its tables
+from wcd_api.db import bring_up_to_date, metadata
+
+BEFORE_MIGRATIONS = Path(__file__).parent / "before_migrations.sql"
+
+
+def database(tmp_path: Path, script: str = "") -> Engine:
+    path = tmp_path / "wcd.sqlite3"
+    with sqlite3.connect(path) as db:
+        db.executescript(script)
+    return create_engine(f"sqlite:///{path}")
+
+
+def dump(engine: Engine) -> list[str]:
+    db = sqlite3.connect(str(engine.url.database))
+    try:
+        return list(db.iterdump())
+    finally:
+        db.close()
+
+
+def rows(engine: Engine) -> set[str]:
+    return {line for line in dump(engine) if line.startswith("INSERT")}
+
+
+def test_the_migrations_build_exactly_the_tables_the_code_uses(tmp_path: Path) -> None:
+    """Fails when a table changes without a migration (docs/migrations.md)."""
+    engine = database(tmp_path)
+    bring_up_to_date(engine)
+    with engine.connect() as db:
+        assert compare_metadata(MigrationContext.configure(db), metadata) == []
+
+
+def test_the_live_database_gains_the_new_tables_and_keeps_every_row(tmp_path: Path) -> None:
+    engine = database(tmp_path, BEFORE_MIGRATIONS.read_text())
+    before = rows(engine)
+    assert any("Zach" in row for row in before)
+
+    bring_up_to_date(engine)
+
+    assert before <= rows(engine)
+    assert "season" in inspect(engine).get_table_names()
+    with engine.connect() as db:
+        assert compare_metadata(MigrationContext.configure(db), metadata) == []
+
+
+def test_a_second_start_changes_nothing(tmp_path: Path) -> None:
+    engine = database(tmp_path, BEFORE_MIGRATIONS.read_text())
+    bring_up_to_date(engine)
+    before = dump(engine)
+    bring_up_to_date(engine)
+    assert dump(engine) == before
+
+
+def test_a_database_it_does_not_recognize_is_left_alone(tmp_path: Path) -> None:
+    old = BEFORE_MIGRATIONS.read_text().replace("discord_id_hash", "discord_id")
+    engine = database(tmp_path, old)
+    before = dump(engine)
+    with pytest.raises(RuntimeError, match="'coach' table has different columns"):
+        bring_up_to_date(engine)
+    assert dump(engine) == before
+
+
+def test_a_migration_that_fails_part_way_is_undone(tmp_path: Path) -> None:
+    # The second migration creates `season` first, then trips over a table that's in the way.
+    engine = database(tmp_path, BEFORE_MIGRATIONS.read_text())
+    with engine.begin() as db:
+        db.execute(text("create table tera_captain (id integer)"))
+    before = dump(engine)
+    with pytest.raises(Exception, match="tera_captain"):
+        bring_up_to_date(engine)
+    assert dump(engine) == before
+
+
+def test_two_processes_starting_together_both_succeed(tmp_path: Path) -> None:
+    engine = database(tmp_path, BEFORE_MIGRATIONS.read_text())
+    start = (
+        "import sys; from sqlalchemy import create_engine; from wcd_api.db import bring_up_to_date;"
+        "bring_up_to_date(create_engine(sys.argv[1]))"
+    )
+    both = [subprocess.Popen([sys.executable, "-c", start, str(engine.url)]) for _ in range(2)]
+    assert [p.wait(30) for p in both] == [0, 0]
+    assert "season" in inspect(engine).get_table_names()

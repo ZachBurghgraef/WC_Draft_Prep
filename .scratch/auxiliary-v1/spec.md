@@ -37,14 +37,14 @@ the initial deployment.
 - **Synergy score** is a placeholder interface (Roster + candidate → number) whose first implementation is a simple offensive-coverage proxy. `../recommender/spec.md` defines it properly.
 - **CPU Sparring access:** any **Coach's Roster**, defaulting to this week's opponent; private to the **Coach** sparring.
 - **CPU Sparring v1:** **Team** = top 6 by **Point Value** with the most common **Sets** from Showdown usage stats; battler = an established max-damage baseline that never switches and uses its strongest available move.
-- **Win Bar v1:** a heuristic from HP remaining and Pokémon remaining per side; a trained model on recorded **Full Logs** later.
+- **Win Bar v1:** a heuristic from the shared game state in `../player-skill/spec.md` (total health and 1v1s won), not Pokémon remaining (Zach, 2026-12-22). Live, it uses only revealed information plus likely **Sets** from OU, never real ones; a trained model on recorded **Full Logs** later.
 - All three run in the Python API as jobs, or in the browser where cheap.
 
 ## Testing Decisions
 
 - **Recommender:** given a board state and **Roster**, assert the **Recommended Pick** for each phase; seam is the recommend function.
 - **CPU Sparring:** fixed-seed simulator battles; assert **Team** selection and that the battler picks the highest-damage move.
-- **Win Bar:** monotonic checks (losing HP or Pokémon never raises a side's estimate).
+- **Win Bar:** monotonic checks (losing HP or Pokémon never raises a side's estimate, with the assumed **Sets** held fixed).
 
 ## Out of Scope
 

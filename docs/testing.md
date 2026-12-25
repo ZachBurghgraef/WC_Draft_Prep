@@ -2,18 +2,29 @@
 
 `scripts/verify.sh` is the one entry point: CI calls it, and so should you before a PR.
 `scripts/verify.sh` runs everything except the browser tests; `scripts/verify.sh web`, `api`,
-`showdown`, `dex-export` or `web-e2e` runs one part. Install dependencies first (`npm ci`,
+`showdown`, `dex-export`, `web-e2e` or `deploy` runs one part. `deploy` needs Docker: it builds
+the images and checks the API and Battle Server through Caddy (`deploy/smoke-test.sh`), then
+checks that kept data survives restarts and rebuilds (`deploy/restart-test.sh`) and that a lost
+server can be restored from a backup (`deploy/backup-test.sh`). A new store of player data gets a
+seed and snapshot pair in the restart test. Install dependencies first (`npm ci`,
 `uv sync`).
 
 | Package | Lint and types | Tests |
 | --- | --- | --- |
 | `apps/web` | `npm run lint` (ESLint with type-aware rules: no floating promises, no `any`, no `@ts-ignore`), `npm run typecheck` (tsc, with `noUncheckedIndexedAccess`), `npm run format:check` (Prettier) | `npm test` (Vitest), `npm run test:e2e` (Playwright, after `npm run build`) |
 | `services/api` | `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy` (strict) | `uv run pytest` |
-| `services/showdown` | (no source yet) | `npm test` (Vitest) |
+| `services/showdown` | (plain JS plugin, no linter yet) | `npm test` (Vitest; `tests/end-to-end.test.ts` starts the real pinned server with our overlay) |
+
+The browser tests start three servers (`apps/web/playwright.config.ts`): the site, the API on a
+throwaway SQLite file, and the Discord stand-in, so they need `uv sync` in `services/api` too. A
+`setup` project creates the league and signs its first Admin in; other tests reuse that session.
 
 `npm run check` in `apps/web` runs lint, types, format and unit tests in one go. CI also runs
 `npm run export-dex` and builds the knowledge graph from it, so the Node export and the Python
 builder can't drift apart.
+
+`services/api/tests/migrations/` checks that schema changes reach a database already in use
+(`docs/migrations.md`).
 
 ## Conventions
 
@@ -44,8 +55,8 @@ finds everything for a milestone.
 
 | Milestone | Where the planned tests are |
 | --- | --- |
-| M1 Access and setup | `apps/web/src/lib/access/`, `e2e/milestones.spec.ts`, `services/api/tests/auth/`, `tests/league/test_league_setup.py` |
-| M2 Planner and live draft | `apps/web/src/lib/planner/`, `e2e/milestones.spec.ts`, `services/api/tests/league/test_draft_engine.py` |
+| M1 Access and setup | Built: `apps/web/src/lib/access/`, `e2e/access.spec.ts`, `services/api/tests/auth/`, `tests/battles/test_login_admission.py`, `tests/league/test_league_setup.py` |
+| M2 Planner and live draft | Built: `apps/web/src/lib/planner/`, `e2e/draft.spec.ts`, `services/api/tests/league/test_draft_engine.py` (the rules), `test_draft_room.py` (the clock and the API) |
 | M3 Battle server | `services/showdown/tests/`, `e2e/milestones.spec.ts` (iframe), `services/api/tests/battles/`, `tests/jobs/` |
 | M4 Scheduling and results | `services/api/tests/league/` (schedule, match scheduler, standings, free agency), `e2e/milestones.spec.ts` |
 | M5 Prep sheet | `apps/web/src/lib/prep/` |
@@ -54,6 +65,10 @@ finds everything for a milestone.
 | M8 CPU sparring | `services/api/tests/sparring/` |
 | M9 Win bar | `services/api/tests/win_bar/` |
 | M10 Graph explorer | `services/api/tests/kg/test_explorer_queries.py` |
+
+Learn isn't a milestone. `apps/web/src/lib/learn/lessons.test.ts` plays every option of every lesson over
+60 random seeds and checks its claims (who faints, who moves first, damage ranges), so a Showdown
+update can't leave a wrong lesson behind. `e2e/learn.spec.ts` replaces Showdown's scripts with a stub.
 
 League logic (draft engine, schedule, standings, free agency) is planned in the Python API,
 since the Battle Server already asks the API for Rosters (decision of 2026-12-20). Move the

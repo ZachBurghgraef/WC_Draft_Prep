@@ -12,13 +12,15 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
+    "test:e2e": "npm run export-dex && playwright test",
     "check": "npm run lint && npm run typecheck && npm run format:check && npm run test",
     "export-dex": "tsx --conditions=react-server scripts/export-dex.ts"
   },
   "dependencies": {
     "@pkmn/data": "^0.11.3",
     "@pkmn/dex": "^0.11.3",
+    "@pkmn/sim": "^0.11.3",
+    "@smogon/calc": "^0.12.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

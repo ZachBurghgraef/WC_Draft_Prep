@@ -7,9 +7,9 @@ The target is $0 a month:
 
 | Piece | Host |
 | --- | --- |
-| `apps/web` (Next.js) | Vercel Hobby |
+| `apps/web` (Next.js) | Vercel Hobby (project set up 2026-12-22, deploys from `main`) |
 | `services/showdown` (**Battle Server**), `services/api` (FastAPI + knowledge graph), light worker | One Oracle Cloud Always Free Arm VM, Docker Compose, Caddy for HTTPS |
-| Postgres | Neon free plan |
+| Postgres (not needed for the first deploy) | Neon free plan |
 | Heavy, occasional jobs | GitHub Actions |
 
 **How to read this list**
@@ -26,47 +26,49 @@ any time. Section 6 needs everything above it.
 
 ## 1. Merge the open pull requests
 
-- [ ] 👤 Review and merge PR 7 (linters, planned tests for every milestone, injectable game
+- [x] 👤 Review and merge PR 7 (linters, planned tests for every milestone, injectable game
   format). It changes CI, so later deploy work builds on it.
 - [x] 👤 Review and merge PR 8 (recommender scoring design spec).
 
 ## 2. Oracle Cloud: the free VM
 
-- [ ] 👤 Sign up for an Oracle Cloud Free Tier account. Pick the **home region** carefully: it
+- [x] 👤 Sign up for an Oracle Cloud Free Tier account. Pick the **home region** carefully: it
   can't be changed later, and free Arm capacity is easier to get in quieter regions. A US East
   region keeps the battle server close to most of the league.
-- [ ] 👤 **Upgrade the account to Pay As You Go.** It needs a card, but you're still billed $0
-  inside the Always Free limits. This stops Oracle reclaiming the VM when it looks idle
-  (under 20% CPU, network and memory over 7 days), which a small league server often will.
+- [x] 👤 **Upgrade the account to Pay As You Go.** It needs a card, but you're still billed $0
+  inside the Always Free limits. Expect a temporary $100 hold on the card. This stops Oracle
+  reclaiming the VM when it looks idle (under 20% CPU, network and memory over 7 days), which a
+  small league server often will.
 - [ ] 👤 Create a **budget alert** (Billing, Budgets) at $1 so any accidental paid resource
   emails you straight away.
-- [ ] 👤 Create the VM: shape `VM.Standard.A1.Flex` (Arm, Always Free eligible), Ubuntu 24.04,
+- [x] 👤 Create the VM: shape `VM.Standard.A1.Flex` (Arm, Always Free eligible), Ubuntu 24.04,
   using the free allowance (2 OCPUs and 12 GB at the time of writing; check the console's
   "Always Free eligible" label). Keep the default boot volume. Paste in an SSH public key you
   generate for yourself.
   - If you get "Out of host capacity", retry later or in another availability domain. If it
     never comes, the fallbacks in ADR 0005 apply (Google Cloud e2-micro free, or a Hetzner VPS
     at about $7 a month).
-- [ ] 👤 Reserve a **public IP** (Networking, Reserved public IPs) and attach it, so the address
-  survives a stop and start.
-- [ ] 👤 Open ports 80 and 443 in the VCN's security list (ingress, TCP, source `0.0.0.0/0`).
+- [x] 👤 Open ports 80 and 443 in the VCN's security list (ingress, TCP, source `0.0.0.0/0`).
   Leave 22 open for SSH.
-- [ ] 👤 SSH in once and open 80 and 443 in the VM's own firewall too. Oracle's Ubuntu images
-  ship iptables rules that block everything but SSH, so the security list alone isn't enough.
-  Claude can give you the exact commands, or put them in the setup script below.
+
+The VM's own firewall also blocks 80 and 443 on Oracle's Ubuntu images; `deploy/setup-vm.sh`
+opens them.
 
 ## 3. A hostname for HTTPS
 
 Caddy needs a hostname, not a bare IP, to get a free Let's Encrypt certificate.
 
-- [ ] 👤 Pick one:
+- [x] 👤 Pick one (chosen: DuckDNS, `wcd-league.duckdns.org`):
   - **Free:** a DuckDNS subdomain (for example `wcd-league.duckdns.org`) pointed at the
-    reserved IP.
+    VM's public IP.
   - **About $10 a year:** your own domain, with `battle.` and `api.` records pointing at the VM
     and the root pointing at Vercel. Nicer links, but it breaks the $0 target.
-- [ ] 👤 Point the hostname at the reserved IP and tell the setup thread which name you chose.
+- [x] 👤 Point the hostname at the VM's public IP and tell the setup thread which name you chose.
 
-## 4. Neon: Postgres
+## 4. Neon: Postgres (later)
+
+Skip this for the first deploy: no code reads a Postgres connection string yet. It's needed only
+if league data or the job queue moves to Postgres (`docs/research-questions.md`).
 
 - [ ] 👤 Create a Neon account and a project (free plan: 1 GB storage, 100 compute-hours a month,
   sleeps after 5 idle minutes). Pick the AWS region closest to the Oracle region.
@@ -76,14 +78,17 @@ Caddy needs a hostname, not a bare IP, to get a free Let's Encrypt certificate.
 
 ## 5. Discord and Vercel
 
-- [ ] 👤 Create a Discord application in the Discord Developer Portal for sign-in (OAuth2).
-  Note the client ID and secret; add the redirect URL once the Vercel URL is known.
-- [ ] 👤 Create a Vercel account on the **Hobby** plan, import
+- [x] 👤 Create a Discord application in the Discord Developer Portal for sign-in (OAuth2).
+  Note the client ID and secret; add the redirect URL `https://<site>/auth/discord/callback`
+  once the Vercel URL is known. Until then, everything runs against the local stand-in
+  (`services/api/src/wcd_api/dev/fake_discord.py`); switching is configuration only.
+- [x] 👤 Create a Vercel account on the **Hobby** plan, import
   `ZachBurghgraef/WC_Draft_Prep`, and set the project's **Root Directory** to `apps/web`.
-  Every push to `main` then deploys the site, and every PR gets a preview URL. Website deploys
+  Every push to `main` then deploys the site, and every PR gets a preview URL. `dev` has a fixed
+  preview URL for trying work before it goes to `main` (`docs/branches.md`). Website deploys
   don't touch the battle server, so they're safe at any time.
-- [ ] 👤 Add the site's environment variables in Vercel (the setup PR lists them): the API URL,
-  the Neon connection string, and the Discord client ID and secret.
+- [x] 👤 Add the site's environment variables in Vercel: `WCD_API_URL` (the VM's HTTPS URL)
+  and `DISCORD_CLIENT_ID`. The Discord secret goes only to the API (`deploy/.env`), not Vercel.
 - [ ] 👤 Leave the production URL unshared until invite links work (M1). ADR 0007 keeps every
   feature behind sign-in; a preview URL is fine to look at before then.
 
@@ -93,31 +98,45 @@ These are what's missing from the repo today. Most belong to milestones M1 and M
 `docs/PLAN.md`; the rest is deployment plumbing.
 
 - [ ] 🛠️ **Battle Server** (M3): `services/showdown` overlay on the pinned `pokemon-showdown`
-  package, with the `[Gen 9] WC Draft` format, roster-only login filter and recording plugin
-  (ADR 0003, ADR 0007).
-- [ ] 🛠️ **Sign-in and invite links** (M1): Discord sign-in, invite links from an **Admin**, every
-  feature page behind sign-in, and the site filling the league **Roster** that the battle
-  server's login filter reads.
+  package, with the `[Gen 9] WC Draft` format and recording plugin (ADR 0003). The roster-only
+  login filter is done (ADR 0007, ADR 0010).
+- [x] 🛠️ **Sign-in and invite links** (M1): Discord sign-in, one-time invite links tied to a
+  **Coach Slot**, every feature page behind sign-in, and the battle server's roster login filter
+  (ADR 0010). Built and tested against a Discord stand-in.
+- [x] 👤 Make the first Admin on the VM: `docker compose -f deploy/compose.yaml exec api python
+  -m wcd_api.access.cli create-league "WC Draft League"`, then open the printed link.
 - [ ] 🛠️ **Postgres** in the API: replace the in-memory job runner with a Postgres table as the
   job queue, with migrations.
-- [ ] 🛠️ **Dockerfiles** for `services/api` and `services/showdown`, built for `linux/arm64`.
-- [ ] 🛠️ **`deploy/compose.yaml`** with three services: `showdown`, `api` (plus the worker from
-  the same image) and `caddy`. Volumes for Showdown's `logs/`, the knowledge graph file and
-  Caddy's certificates. Restart policy `unless-stopped`.
-- [ ] 🛠️ **`deploy/Caddyfile`**: HTTPS for the hostname, reverse proxy to the API, and the battle
-  server's WebSocket path to Showdown.
-- [ ] 🛠️ **`deploy/.env.example`** listing every variable (no values), and `.env` in
+- [x] 🛠️ **Dockerfiles** for `services/api` and `services/showdown`, built for `linux/arm64`.
+  Multi-arch base images, so building on the VM gives Arm images; CI builds them on an Arm
+  runner. Until M3 the battle server image runs plain pinned Showdown with our config only.
+- [x] 🛠️ **`deploy/compose.yaml`** with three services: `showdown`, `api` and `caddy`. Volumes
+  for Showdown's `logs/` and Caddy's certificates. Restart policy `unless-stopped`.
+  - [ ] 🛠️ Add the worker (same image as `api`) once the Postgres job queue exists.
+  - [ ] 🛠️ Add a volume for the knowledge graph file once it moves to pyoxigraph. Today the
+    graph is built in memory from `dex.json` baked into the image, so there's nothing to keep.
+- [x] 🛠️ **`deploy/Caddyfile`**: HTTPS for the hostname, reverse proxy to the API, and the battle
+  server's WebSocket path (`/showdown/`) to Showdown. `SITE_ADDRESS` switches between local
+  mode (`localhost`, self-signed) and the real hostname (Let's Encrypt).
+- [x] 🛠️ **`deploy/.env.example`** listing every variable (no values), and `.env` in
   `.gitignore`. The public repo must never hold a secret.
-- [ ] 🛠️ **`deploy/setup-vm.sh`**: one-time VM setup. Docker Engine and the Compose plugin,
-  the iptables rules for 80 and 443, unattended security upgrades, and a `deploy` user.
+- [x] 🛠️ **`deploy/smoke-test.sh`**: builds and starts the stack locally and checks the API,
+  the knowledge graph and a Showdown WebSocket through Caddy. Runs in CI.
+- [x] 🛠️ **`deploy/restart-test.sh`**: Coach accounts, slots, invites, sessions and linked Showdown
+  names (API database), Showdown's logs and Caddy's certificates survive a restart, `down`/`up`,
+  a rebuild and a Docker restart. Runs in CI.
+- [x] 🛠️ **`deploy/setup-vm.sh`**: one-time VM setup. Docker and the Compose plugin, the iptables
+  rules for 80 and 443, unattended security upgrades (all but Docker's, which would end live
+  **Battles**), and a `deploy` user with the repo. `deploy/setup-vm-test.sh` checks it in CI.
 - [ ] 🛠️ **Deploy workflow** (`.github/workflows/deploy.yml`), see section 8.
 
 ## 7. First bring-up on the VM
 
-- [ ] 👤 SSH in and run `deploy/setup-vm.sh`.
-- [ ] 👤 Clone the repo on the VM and create `deploy/.env` from `.env.example` with the real
-  values (Neon string, hostname, secrets).
-- [ ] 👤 Run `docker compose -f deploy/compose.yaml up -d --build`.
+- [x] 👤 SSH in and run `deploy/setup-vm.sh` (commands in `deploy/README.md`). It clones the repo.
+- [x] 👤 As the `deploy` user, create `deploy/.env` from `.env.example` with the real
+  values (hostname, secrets). Save a copy of `WCD_ID_KEY` in your password manager: if it's
+  lost, every coach needs a new invite (ADR 0013).
+- [x] 👤 Run `docker compose -f deploy/compose.yaml up -d --build` (`deploy/README.md`).
 - [ ] 👤 Check it works, or ask Claude to walk through it with you:
   - `https://<hostname>/health` (API) answers.
   - The official Showdown client connects to the battle server through Caddy.
@@ -147,8 +166,11 @@ automatically.
 
 - [ ] 👤 Turn on two-factor sign-in for Oracle, Neon, Vercel, Discord and GitHub. One
   compromised account takes the league down.
-- [ ] 🛠️ Back up Showdown's `logs/` and the battle recordings off the VM (Oracle's free object
-  storage, or a GitHub Actions job).
+- [x] 🛠️ Encrypted backups of the league data, with a restore that CI rehearses (ADR 0014).
+- [ ] 👤 Turn the backups on and check one copy, before real coaches join (`deploy/README.md`,
+  "Backups").
+- [ ] 🛠️ Back up the battle recordings too, once M3 saves them and it's settled how long they're
+  kept (`docs/research-questions.md`).
 - [ ] 👤 Glance at Oracle's billing page once a month for the first few months to confirm $0.
 
 ---

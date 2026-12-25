@@ -1,0 +1,60 @@
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, type Page } from "@playwright/test";
+
+// Ports, settings and helpers shared by playwright.config.ts and the tests.
+const sitePort = Number(process.env.PORT ?? 3100);
+const apiPort = 8100;
+const discordPort = 8099;
+const database = join(tmpdir(), "wcd-e2e.sqlite3");
+
+export const E2E = {
+  sitePort,
+  apiPort,
+  discordPort,
+  database,
+  siteUrl: `http://localhost:${sitePort}`,
+  apiUrl: `http://localhost:${apiPort}`,
+  discordUrl: `http://localhost:${discordPort}`,
+  adminState: join(__dirname, ".auth/admin.json"),
+  apiEnv: {
+    WCD_DATABASE_URL: `sqlite:///${database}`,
+    WCD_SITE_URL: `http://localhost:${sitePort}`,
+    DISCORD_CLIENT_ID: "e2e-client",
+    DISCORD_CLIENT_SECRET: "e2e-secret",
+    DISCORD_API_URL: `http://localhost:${discordPort}/api`,
+    WCD_ID_KEY: "e2e-id-key",
+    WCD_BATTLE_SERVER_KEY: "e2e-battle-server-key",
+    WCD_SHOWDOWN_CLIENT_URL: `http://localhost:${discordPort}/health`, // stands in for the client
+  },
+  webEnv: {
+    WCD_API_URL: `http://localhost:${apiPort}`,
+    DISCORD_CLIENT_ID: "e2e-client",
+    DISCORD_AUTHORIZE_URL: `http://localhost:${discordPort}/oauth2/authorize`,
+  },
+};
+
+/** Runs the admin CLI against the e2e database and returns the invite link it prints. */
+export function createLeague(name: string): string {
+  const out = execFileSync(
+    "uv",
+    ["run", "python", "-m", "wcd_api.access.cli", "create-league", name],
+    {
+      cwd: join(__dirname, "../../../services/api"),
+      env: { ...process.env, ...E2E.apiEnv },
+      encoding: "utf8",
+    },
+  );
+  const link = out.split("\n").find((l) => l.includes("/invite/"));
+  if (!link) throw new Error(`no invite link in:\n${out}`);
+  return link.trim();
+}
+
+/** Clicks "Sign in with Discord" and signs in on the stand-in as `username`. */
+export async function signInWithDiscord(page: Page, username: string) {
+  await page.getByRole("link", { name: "Sign in with Discord" }).click();
+  await expect(page.getByRole("heading", { name: "Fake Discord" })).toBeVisible();
+  await page.getByLabel("Discord username").fill(username);
+  await page.getByRole("button", { name: "Authorize" }).click();
+}
