@@ -19,5 +19,5 @@ The server's database needs a copy somewhere else before real **Coaches** join, 
 
 - Lose the private key and every copy is useless. Lose `WCD_ID_KEY` and a restore brings back accounts nobody can sign in to.
 - The copies and the server share one Oracle account. Losing that account loses both.
-- Battle logs and chat logs (`showdown_logs`) aren't backed up. Decide with "How long to keep saved Battles" (`docs/research-questions.md`).
+- Finished **Matches** are in the database, so they are backed up (ADR 0016). Showdown's own chat logs (`showdown_logs`) aren't.
 - Moving to Postgres means a new way to make the copy; `wcd_api.backup` refuses to run on anything but SQLite.

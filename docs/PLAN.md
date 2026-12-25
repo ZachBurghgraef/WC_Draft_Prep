@@ -1,6 +1,6 @@
 # WC Draft League: plan
 
-_Last updated 2026-12-21._
+_Last updated 2026-12-25._
 
 This is the overview. The detail lives in the files the repo's Matt Pocock skills use:
 
@@ -66,7 +66,7 @@ and the site makes that advantage easy to use. One website runs the league end t
             └──────────────┬───────────────┘                        │ SockJS
                            │                         players on the official
                    Postgres (league data) ·          Showdown client
-                   log files on the VM (battles)
+                   battle logs
 ```
 
 - **TypeScript front end** for everything interactive. Light computations (type coverage,
@@ -161,7 +161,7 @@ metrics come from the gap between them:
 | **Full Log** | Everything: full sets (moves, items, EVs, Tera type), exact HP, every choice each player made, and the RNG seed (Showdown's *input log*). | Our server's recording plugin writes the full log and input log when a battle ends. |
 | **Spectator View** | What an opponent or spectator could see at each turn: revealed moves, HP %, items only once revealed. | Showdown already splits each battle message into private and public lines; the plugin keeps the public stream alongside. |
 
-Both are stored per battle (raw logs as files on the server, included in its backups, parsed turns in Postgres) and parsed by
+Both are stored per battle in the database, compressed, so its backups include them (ADR 0016), and parsed by
 the Python service. The full log opens to the whole league once the match ends.
 
 **What this enables**
@@ -240,8 +240,7 @@ Everything below has its tables, routes and rule functions, but no behaviour. Pa
 | Area | Where | Milestone |
 | --- | --- | --- |
 | **Schedule**, **Availability**, **Matches**, standings | `schedule/` | M4 |
-| Roster checks and results from the **Battle Server** | `battles/routes.py` | M3 |
-| Replays, log parsing, per-Pokémon stats | `battles/` | M6 |
+| Watching saved **Battles** again | `battles/routes.py` | M6 |
 | Saved **Sets** and notes | `prep/` | M5 |
 | Recommender and its back-test | `recommender/` | M7 |
 | **CPU Sparring** | `prep/sparring.py` | M8 |
@@ -280,10 +279,13 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   undo, Tera Captains chosen with the pick or after the draft (ADR 0015). Both show the Tier List as a draft board, one
   column per Point Value with Tera Captain prices.
 - [ ] **M3 Battle server.** `services/showdown` overlay on the pinned `pokemon-showdown`
-  package (confirmed to work on 0.11.11): `[Gen 9] WC Draft` format, roster-only team validation,
-  roster-only login filter (done with M1 access, ADR 0010), recording plugin that saves the full log, input log and spectator
-  view and reports the result. `/battle` page embedding the official client with an
-  open-in-new-tab fallback. Deployed on the free VM.
+  package (confirmed to work on 0.11.11). Deployed on the free VM.
+  - [x] Roster-only login filter (done with M1 access, ADR 0010).
+  - [x] `[Gen 9] WC Draft Match` format. Before a **Match** the API checks each **Team** against the **Coach's**
+    **Roster** and the League bans, and only **Tera Captains** can Terastallize.
+  - [x] Every finished **Match** is saved with its **Full Log**, input log, **Spectator View** and both exact **Teams**,
+    and decides the result (ADR 0016).
+  - [ ] `/battle` page embedding the official client with an open-in-new-tab fallback.
 - [ ] **M4 Scheduling and results.** Admin-entered matchups with an optional
   round-robin start, hidden rivalry weeks, availability entry and time matching,
   weekly deadline, match window, postponements, forfeits, no-show alerts, league-wide match
@@ -292,6 +294,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     **Coach** and a last day, both set at `/admin/season`. The whole **League** sees every trade.
   - [x] Show the **Schedule** and standings on the league page: this week's **Matches** first, every
     **Pool's** table beside them, and a **Rivalry Week** hidden until it begins.
+  - [x] A **Battle** on our server, or a replay link from the main Showdown site, decides its **Match**.
   - [ ] Let an **Admin** enter the **Schedule** (with a round robin to start from) and correct results.
     Until then only a script can add **Matches**.
   - [ ] Work out the last day for trades (the first half of the weeks) from the **Schedule**.
@@ -316,6 +319,9 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   - [x] Command-line tool that graphs any player's public draft replays (`wcd_api.replays`, see the
     README). Its timeline reader (`replays/timeline.py`) is separate from the graphs, for the replay
     viewer, battle stats and win bar to build on.
+  - [x] Per-Pokémon stats (KOs, indirect KOs, faints, damage, switches, what was revealed) from our own
+    **Battles** and from replays: a page for each **Match** with both **Teams**, and the MVP race and **Coach** stats
+    on Results.
 - [ ] **M7 Draft recommender v1.** One recommended pick per turn: top-point star first, then
   offensive synergy (placeholder score) unless a high-value Pokémon is still on the board, then
   low-point picks that fill weaknesses for picks 6 to 8.

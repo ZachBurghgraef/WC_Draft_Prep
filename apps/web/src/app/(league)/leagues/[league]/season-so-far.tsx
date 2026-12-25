@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import {
   coachNames,
@@ -87,15 +88,16 @@ function Matches({ week, season }: { week: Week; season: Season }) {
               mine ? "border-accent" : "border-border"
             }`}
           >
-            {outcome(match, name) ?? (
-              <>
-                <span>
-                  {name(match.slot_a_id)} vs {name(match.slot_b_id)}
-                </span>
-                <span className="text-muted">
-                  {match.plays_at ? <LocalTime iso={match.plays_at} /> : "No time agreed yet"}
-                </span>
-              </>
+            <Link
+              href={`/leagues/${season.league_id}/matches/${match.id}`}
+              className="hover:text-accent hover:underline"
+            >
+              {outcome(match, name) ?? `${name(match.slot_a_id)} vs ${name(match.slot_b_id)}`}
+            </Link>
+            {!match.result && (
+              <span className="text-muted">
+                {match.plays_at ? <LocalTime iso={match.plays_at} /> : "No time agreed yet"}
+              </span>
             )}
           </li>
         );

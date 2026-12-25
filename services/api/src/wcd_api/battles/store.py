@@ -306,9 +306,11 @@ class BattleStore:
         if len(fits) == 1:
             return fits[0]
         if not fits:
+            first, more = ", ".join((fewest or [])[:3]), len(fewest or []) - 3
             raise BattleError(
                 "wrong-teams",
-                f"Those teams don't match these two rosters: nobody has {', '.join(fewest or [])}.",
+                f"The teams in that replay don't match these two rosters, because of {first}"
+                f"{f' and {more} more' if more > 0 else ''}.",
             )
         linked = self._linked_names(pair)
         names = {(side, showdown_id(name)) for name, side in player_names(replay.log).items()}
