@@ -28,7 +28,7 @@ export function Room({
   useEffect(() => {
     if (!myTurn) return;
     const before = document.title;
-    document.title = "Your pick! Draft room";
+    document.title = "Your pick! Draft Board";
     return () => {
       document.title = before;
     };

@@ -2,10 +2,10 @@ import Link from "next/link";
 
 const TABS = [
   { href: "/planner", label: "Planner" },
-  { href: "/draft/room", label: "Draft room" },
+  { href: "/draft/room", label: "Draft Board" },
 ] as const;
 
-/** The Draft section's tabs (.scratch/site-structure/spec.md). */
+/** Switches between planning a Draft and the live one (.scratch/site-structure/spec.md). */
 export function DraftTabs({ current }: { current: (typeof TABS)[number]["href"] }) {
   return (
     <nav aria-label="Draft" className="flex gap-4 border-b border-border text-sm">

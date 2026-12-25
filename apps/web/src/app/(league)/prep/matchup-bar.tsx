@@ -11,7 +11,7 @@ export function MatchupBar({ matchup: { teams } }: { matchup: PrepMatchup }) {
         These are sample rosters, because you haven&apos;t drafted anyone yet. Your picks show up
         here as you make them in the{" "}
         <Link href="/draft/room" className="text-accent underline">
-          draft room
+          Draft Board
         </Link>
         . Boards from the draft planner don&apos;t count as picks.
       </p>

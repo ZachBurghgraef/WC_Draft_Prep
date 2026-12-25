@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { DiscordButton } from "@/components/discord-button";
+import { LocalTime } from "@/components/local-time";
 import { SignInPanel } from "@/components/sign-in-panel";
-import { NAV_ITEMS } from "@/components/site-nav";
-import { currentCoach } from "@/lib/access/session";
+import { loadSite } from "@/lib/site-map/load";
+import { nextStep } from "@/lib/site-map/sections";
 
 export default function HomePage() {
   return (
@@ -15,35 +16,56 @@ export default function HomePage() {
 
 // Anyone who isn't signed in sees only the sign-in panel (.scratch/site-structure/spec.md).
 async function Home() {
-  const coach = await currentCoach().catch(() => null);
-  if (!coach) {
+  const site = await loadSite();
+  if (!site) {
     return (
       <SignInPanel>
         <DiscordButton href="/auth/discord/start?next=%2F" />
       </SignInPanel>
     );
   }
+  const next = nextStep(site.season);
   return (
-    <div className="space-y-10">
-      <section className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">Draft league prep, in one place.</h1>
-        <p className="max-w-2xl text-muted">
-          Plan your draft, scout your weekly opponent, review replays, and learn the game through a
-          Pokémon knowledge graph. Built on Pokémon Showdown&apos;s data and simulator.
-        </p>
-      </section>
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {NAV_ITEMS.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="rounded-lg border border-border bg-surface p-5 transition hover:border-accent/60 hover:bg-surface-2"
-          >
-            <h2 className="font-medium">{item.label}</h2>
-            <p className="mt-1 text-sm text-muted">{item.blurb}</p>
-          </Link>
+    <div className="space-y-8">
+      <header className="space-y-2">
+        <h1 className="text-3xl font-semibold tracking-tight">WC Draft League</h1>
+        {next && (
+          <p className="text-muted">
+            {next.text}{" "}
+            {next.at && (
+              <>
+                The draft is planned for <LocalTime iso={next.at} />.{" "}
+              </>
+            )}
+            <Link href={next.href} className="text-accent underline">
+              {next.label}
+            </Link>
+          </p>
+        )}
+      </header>
+      <ul className="grid gap-4 sm:grid-cols-2">
+        {site.sections.map((section) => (
+          <li key={section.href} className="rounded-lg border border-border bg-surface p-5">
+            <h2 className="text-lg font-medium">
+              <Link href={section.href} className="hover:text-accent">
+                {section.label}
+              </Link>
+            </h2>
+            <p className="mt-1 text-sm text-muted">{section.blurb}</p>
+            {section.pages.length > 0 && (
+              <ul aria-label={section.label} className="mt-3 space-y-1.5 text-sm">
+                {section.pages.map((page) => (
+                  <li key={page.href}>
+                    <Link href={page.href} className="text-accent hover:underline">
+                      {page.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
         ))}
-      </section>
+      </ul>
     </div>
   );
 }

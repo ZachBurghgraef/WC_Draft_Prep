@@ -111,14 +111,14 @@ _Avoid_: Suggestion, auto-pick
 
 **Schedule**:
 Which **Coaches** play each other in which week of a **Season**; entered by an **Admin**, who can start from a round robin.
-_Avoid_: Fixtures, calendar (the calendar on Home shows **Events**)
+_Avoid_: Fixtures, calendar (the calendar on the Event Board shows **Events**)
 
 **Rivalry Week**:
 A week whose matchups stay hidden from **Coaches** until that week begins.
 _Avoid_: Mystery week, secret week
 
 **Event**:
-Something with a date on the Home calendar: a post by an **Admin**, a **Draft**, a deadline or an agreed **Match** time.
+Something with a date on the Event Board: a post by an **Admin**, a **Draft**, a deadline or an agreed **Match** time.
 _Avoid_: Announcement, reminder
 
 **Catch-up Week**:
