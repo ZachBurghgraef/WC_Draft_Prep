@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
+import { NotYet } from "@/components/not-yet";
 import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
 import { leagueSeason, seasonMons, seasonTeams, seasonTrades } from "@/lib/season/load";
@@ -97,6 +98,12 @@ async function Rosters({ season, pool }: { season: Season; pool?: Pool }) {
           </ul>
         </section>
       )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <NotYet title="Schedule">
+          Who plays whom each week, with this week&apos;s matches first.
+        </NotYet>
+        <NotYet title="Standings">Every coach&apos;s record, worked out from the results.</NotYet>
+      </div>
       {trades.trades.length > 0 && <TradeLog trades={trades} byId={byId} />}
     </>
   );
@@ -270,7 +277,7 @@ function NotDrafted({ pool }: { pool?: Pool }) {
         will show up here when it&apos;s finished.
       </p>
       <Link href="/draft/room" className={BUTTON}>
-        Go to the draft room
+        Go to the Draft Board
       </Link>
     </div>
   );

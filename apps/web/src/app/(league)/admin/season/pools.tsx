@@ -97,7 +97,7 @@ function PoolCard({ pool }: { pool: Pool }) {
         <span className="text-muted">
           {STATUS[pool.draft_status]} ·{" "}
           <Link href={`/draft/room?pool=${pool.id}`} className="text-accent underline">
-            Open the draft room
+            Open the Draft Board
           </Link>
         </span>
       </div>

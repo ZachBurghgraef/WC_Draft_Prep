@@ -8,7 +8,7 @@ import type { DraftRoom } from "@/lib/season/types";
 import { DraftTabs } from "../tabs";
 import { Room } from "./room";
 
-export const metadata: Metadata = { title: "Draft room" };
+export const metadata: Metadata = { title: "Draft Board" };
 
 export default function DraftRoomPage({
   searchParams,
@@ -17,7 +17,7 @@ export default function DraftRoomPage({
 }) {
   return (
     <section className="space-y-6">
-      <h1 className="text-2xl font-semibold">Draft room</h1>
+      <h1 className="text-2xl font-semibold">Draft Board</h1>
       <DraftTabs current="/draft/room" />
       <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
         <PoolRoom searchParams={searchParams} />

@@ -236,6 +236,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/site-structure/spec.md`, question 4 (2026-12-24)
 - **Status:** open
 
+### Signing up for a Draft
+
+- **Question:** When a **Coach** signs up for a **Draft** on the site, do they join a **Pool** straight away, or does an **Admin** approve it? Until this is settled, an **Admin** adds everyone.
+- **Source:** `.scratch/site-structure/spec.md`, question 5 (Zach's sketch, 2026-12-25)
+- **Status:** open
+
 ## Closed
 
 ### Does cancelling Discord's token make it ask for permission every time

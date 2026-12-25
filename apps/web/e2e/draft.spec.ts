@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createLeague, E2E, signInWithDiscord } from "./stack";
+import { createLeague, signInWithDiscord } from "./stack";
 
 // M1 season setup and M2 live draft, from an empty League to finished Rosters. It has a League of
 // its own, so it can't get in the way of the other tests.
@@ -76,6 +76,8 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
 
   // Gary plans, saves, and finds the board again after a reload.
   await gary.goto("/draft");
+  await expect(gary.getByRole("heading", { level: 2, name: "Pool A draft (yours)" })).toBeVisible();
+  await gary.getByRole("link", { name: "Plan your draft" }).click();
   await expect(gary.getByRole("heading", { level: 1, name: "Draft Planner" })).toBeVisible();
   await gary.getByRole("textbox", { name: "Search Pokémon" }).fill("koraidon");
   await expect(gary.getByRole("button", { name: /Koraidon/ })).toBeDisabled();
@@ -101,9 +103,9 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await gary.goto("/planner");
 
   // Gary is already in the room when the Admin starts the draft.
-  await gary.getByRole("link", { name: "Draft room" }).click();
+  await gary.getByRole("link", { name: "Draft Board" }).click();
   await expect(gary.getByText(/hasn't started drafting/)).toBeVisible();
-  await page.getByRole("link", { name: "Open the draft room" }).click();
+  await page.getByRole("link", { name: "Open the Draft Board" }).click();
   await page.getByRole("button", { name: "Start the draft" }).click();
   await expect(gary.getByText("Ash is picking")).toBeVisible();
   await expect(page.getByText("Your pick", { exact: true })).toBeVisible();
@@ -176,15 +178,15 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await corviknight.check();
   await gary.getByRole("button", { name: "Save Tera Captains" }).click();
   await expect(gary.getByRole("columnheader", { name: /^Gary .*66 points left/ })).toBeVisible();
-  await page.goto("/draft");
-  await expect(page).toHaveURL(`${E2E.siteUrl}/draft/room`);
+  await page.goto("/events");
+  await expect(page.getByText("No drafts are coming up.")).toBeVisible();
+  await page.getByRole("link", { name: "Drafting Time" }).click();
+  await page.getByRole("link", { name: "Pool A Draft Board" }).click();
+  await expect(page.getByText("The Pool A draft is finished.")).toBeVisible();
 
   // From the home page, through the league, to a prep sheet that already has both Rosters.
   await page.goto("/");
-  await page
-    .getByRole("main")
-    .getByRole("link", { name: /^Leagues/ })
-    .click();
+  await page.getByRole("main").getByRole("link", { name: "Leagues", exact: true }).click();
   await page.getByRole("link", { name: /Draft Test League.*Your roster is ready/ }).click();
   await expect(page).toHaveURL(/\/leagues\/\d+$/);
   const mine = page.getByRole("list", { name: "Your roster" });
@@ -201,6 +203,13 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await page.getByRole("link", { name: "Matchup facts" }).click();
   await expect(page).toHaveURL(/\/prep\/facts\?vs=\d+$/);
   await expect(page.getByRole("button", { name: /^Pikachu, has a Pin on \d of 2/ })).toBeVisible();
+
+  // Try it out takes the same matchup to Practice.
+  await page.getByRole("link", { name: "Try it out" }).click();
+  await expect(page).toHaveURL(/\/practice\?vs=\d+$/);
+  await expect(page.getByRole("region", { name: "Your side" })).toContainText("Garchomp");
+  await expect(page.getByRole("region", { name: "Their side" })).toContainText("Toxapex");
+  await page.goBack();
 
   // Gary's one Tera Captain is ready to pick a type for. Ash has named none, so anyone can Tera.
   const theirTera = page.getByRole("group", { name: "Opponent Tera" });

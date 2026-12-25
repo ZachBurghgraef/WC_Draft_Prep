@@ -328,6 +328,11 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     Showdown's own battle scene animates the log in a sandboxed iframe.
   - [x] The speed tiers lesson uses the prep page's speed chart instead of numbers.
   - [ ] Draft terms, drafting lessons, and links from other pages to the lesson that fits.
+- [ ] **Site layout** from Zach's sketch (`.scratch/site-structure/spec.md`): a main page with the Event Board, Leagues,
+  Practice and Learn.
+  - [x] Every page has its place, and "Try it out" takes the prep sheet's matchup to Practice.
+  - [ ] Fill in the parts marked "to come" as their milestones land, and signing up for a **Draft** once
+    its rules are settled.
 - [ ] **Later:** a defined synergy metric (design in `.scratch/recommender/spec.md`) and glossary pass, several recommendation styles,
   team building from 8 or 9 picks, a model-driven battler, a trained win model, a player skill score
   (design in `.scratch/player-skill/spec.md`), bluff scoring,
