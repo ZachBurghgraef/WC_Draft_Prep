@@ -69,7 +69,7 @@ async function Rosters({ season, pool }: { season: Season; pool?: Pool }) {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-medium">Your roster</h2>
-          {mine && others.length > 0 && (
+          {mine && (
             <Link href="/prep" className={BUTTON}>
               Open the prep sheet
             </Link>

@@ -38,7 +38,7 @@ export function matchupOf({ formatId, you, opponent }: Rosters): {
   return { format, you: side(you), opponent: side(opponent) };
 }
 
-/** Shown until the Coach's Draft is finished. */
+/** Shown until the Coach has drafted someone. */
 export const SAMPLE_MATCHUP: Rosters = { formatId: getFormat().id, ...SAMPLE_ROSTERS };
 
 export const sampleTeras = (names: readonly string[]): TeraOptions => ({
@@ -46,6 +46,12 @@ export const sampleTeras = (names: readonly string[]): TeraOptions => ({
   captains: false,
   rows: TERAS_PER_TEAM,
 });
+
+/** The sample opponent, for a Coach who has a team before anyone else does. */
+export function sampleOpponent(format: GameFormat): string[] {
+  const names = new Set(format.species().map((s) => s.name));
+  return SAMPLE_ROSTERS.opponent.filter((name) => names.has(name));
+}
 
 /** A drafted Roster as Pokémon names. */
 export function rosterNames(format: GameFormat, team: Team): string[] {
@@ -58,9 +64,9 @@ export function rosterNames(format: GameFormat, team: Team): string[] {
 /** Who on a drafted team can Terastallize. The Season's rules say how many Tera Captains it gets. */
 export function teraOptions(format: GameFormat, team: Team, allowed: number): TeraOptions {
   const captains = namesOf(format, team.teraCaptains);
-  return captains.length > 0
-    ? { names: captains, captains: true, rows: captains.length }
-    : { names: rosterNames(format, team), captains: false, rows: allowed };
+  if (captains.length > 0) return { names: captains, captains: true, rows: captains.length };
+  const names = rosterNames(format, team);
+  return { names, captains: false, rows: Math.min(allowed, names.length) };
 }
 
 function namesOf(format: GameFormat, ids: readonly string[]): string[] {

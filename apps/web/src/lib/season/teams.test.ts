@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftedTeams, opponentsOf } from "./teams";
+import { draftedTeams, opponentsOf, teamsSoFar } from "./teams";
 import type { DraftCoach, DraftRoom, DraftStatus } from "./types";
 
 const coach = (
@@ -53,6 +53,19 @@ describe("drafted Rosters", () => {
       picks: [{ speciesId: "garchomp" }, { speciesId: "clefable" }],
       teraCaptains: ["clefable"],
     });
+  });
+
+  it("can be seen while the Draft is still going", () => {
+    const teams = teamsSoFar([
+      room(1, "done", [coach(1, ["garchomp"])]),
+      room(2, "live", [coach(2, ["heatran"]), coach(3, [])]),
+      room(3, "paused", [coach(4, ["clefable"])]),
+    ]);
+    expect(teams.map((team) => [team.slotId, team.drafting])).toEqual([
+      [1, false],
+      [2, true],
+      [4, true],
+    ]);
   });
 
   it("are what a Coach has after their Free Agent Trades", () => {

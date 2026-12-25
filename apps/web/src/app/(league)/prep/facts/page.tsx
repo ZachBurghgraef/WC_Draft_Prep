@@ -124,7 +124,7 @@ async function ThreatSections({
       <TeraMenus
         menus={{ you: menuOf("you"), opponent: menuOf("opponent") }}
         teras={teras}
-        vs={teams?.opponent.slotId}
+        vs={teams?.opponent?.slotId}
       >
         <Pins
           stages={stages}
