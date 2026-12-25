@@ -261,3 +261,7 @@ def test_a_coach_who_leaves_takes_their_plans_and_free_times(league: League, sea
         for table in (availabilities, late_notices, prep_notes, prep_sets):
             assert db.execute(select(table.c.slot_id)).scalars().all() == [brock], table.name
         assert db.execute(select(matches.c.slot_a_id)).scalars().all() == [misty]
+
+
+@pytest.mark.todo("M4")
+def test_opening_a_slot_deletes_its_coachs_plans_even_if_they_keep_their_account() -> None: ...
