@@ -1,0 +1,562 @@
+"""Saving Battles: which Match one belongs to, its result, and what each Pokémon did.
+
+A Battle on the Battle Server and a replay from the main Showdown site go the same way. Saving one
+decides its Match, in one step, so a Match never has a result without its stats.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Literal
+
+from sqlalchemy import Connection, Engine, Row, insert, select, update
+
+from wcd_api.access.store import Clock, coaches, showdown_id, slots, utc_now
+from wcd_api.battles.logs import SavedLogs, input_without_people, pack, player_names, without_people
+from wcd_api.battles.parse import ParsedBattle, read_battle
+from wcd_api.battles.replays import PublicReplay
+from wcd_api.battles.rosters import TeamMember, held_as, team_problems
+from wcd_api.battles.tables import battle_logs, battle_stats, battles
+from wcd_api.replays.timeline import Side
+from wcd_api.schedule.rules import is_hidden
+from wcd_api.schedule.tables import matches, weeks
+from wcd_api.season.format import FormatData, species_key
+from wcd_api.season.store import Season, SeasonStore
+
+COUNTS_STATS = ("battle", "admin")  # results that keep a Battle's stats; a Forfeit doesn't
+
+
+class BattleError(Exception):
+    """A refused Battle. `code` is stable; the message is written for the person."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class CoachRoster:
+    now: frozenset[str]
+    ever: frozenset[str]  # with everything traded away since the Draft
+    tera_captains: frozenset[str]
+
+
+@dataclass(frozen=True)
+class TeamCheck:
+    problems: list[str]
+    may_tera: list[int]  # which of the Team, from 0
+
+
+@dataclass(frozen=True)
+class FoundMatch:
+    match_id: int
+    week_number: int
+    season: Season
+    slot_ids: dict[Side, int]
+
+
+@dataclass(frozen=True)
+class Report:
+    """A finished Battle, as the Battle Server tells it."""
+
+    room_id: str
+    format_id: str
+    names: Mapping[Side, str]
+    teams: Mapping[Side, list[dict[str, Any]]]
+    started_at: datetime
+    ended_at: datetime
+    spectator_view: str
+    full_log: str
+    input_log: str
+
+
+@dataclass(frozen=True)
+class SavedPokemon:
+    slot_id: int | None
+    species_id: str
+    kos: int
+    indirect_kos: int
+    fainted: bool
+    damage_dealt: int
+    damage_taken: int
+    switches_in: int
+    revealed: dict[str, int]
+    set: dict[str, Any] | None
+
+
+@dataclass(frozen=True)
+class SavedBattle:
+    id: int
+    source: Literal["battle-server", "showdown-replay"]
+    source_id: str
+    match_id: int | None
+    p1_slot_id: int | None
+    p2_slot_id: int | None
+    started_at: datetime
+    pokemon: tuple[SavedPokemon, ...]
+
+
+@dataclass(frozen=True)
+class SeasonTotals:
+    slot_id: int | None
+    species_id: str
+    battles: int
+    kos: int
+    indirect_kos: int
+    faints: int
+    damage_dealt: int
+    damage_taken: int
+    switches_in: int
+
+
+class BattleStore:
+    def __init__(
+        self,
+        engine: Engine,
+        seasons: SeasonStore,
+        format_: FormatData,
+        *,
+        clock: Clock = utc_now,
+    ) -> None:
+        self._engine = engine
+        self._seasons = seasons
+        self._format = format_
+        self._now = clock
+
+    # --- What the Battle Server asks ------------------------------------------------------------
+
+    def check_team(self, name: str, team: list[TeamMember]) -> TeamCheck:
+        """Whether this Coach may bring this Team to a Match, and who on it may Terastallize."""
+        playing = self._playing(name)
+        if playing is None:
+            return TeamCheck(["You aren't in a pool this season."], [])
+        season, slot_id = playing
+        roster = self._roster(season, slot_id)
+        if roster is None:
+            return TeamCheck(["Your pool's draft isn't finished."], [])
+        listed = self._listed(season)
+        return TeamCheck(
+            team_problems(team, roster.now, season.settings.battle_bans, listed, self._format),
+            [
+                i
+                for i, p in enumerate(team)
+                if held_as(p.species, roster.now, listed, self._format) in roster.tera_captains
+            ],
+        )
+
+    def find_match(self, names: Mapping[Side, str]) -> FoundMatch:
+        """The Match these two would be playing: their first one still without a result."""
+        playing = {side: self._playing(name) for side, name in names.items()}
+        p1, p2 = playing["p1"], playing["p2"]
+        if p1 is None or p2 is None or p1[0].id != p2[0].id:
+            raise BattleError("not-a-match", "These two aren't playing in the same season.")
+        season = p1[0]
+        pair = {p1[1], p2[1]}
+        with self._engine.connect() as db:
+            rows = db.execute(
+                select(matches, weeks.c.number, weeks.c.kind, weeks.c.starts_on)
+                .join(weeks, weeks.c.id == matches.c.week_id)
+                .where(weeks.c.season_id == season.id)
+                .where(matches.c.slot_a_id.in_(pair))
+                .where(matches.c.slot_b_id.in_(pair))
+                .where(matches.c.result.is_(None))
+                .order_by(weeks.c.number, matches.c.id)
+            ).all()
+        for m in rows:
+            if not is_hidden(m.kind, m.starts_on, season.settings.deadline_zone, self._now()):
+                return FoundMatch(m.id, m.number, season, {"p1": p1[1], "p2": p2[1]})
+        raise BattleError("not-a-match", "These two have no match left to play on the schedule.")
+
+    def record(self, report: Report) -> int:
+        """Save a Battle from the Battle Server and decide its Match. Telling us twice is fine."""
+        source_id = f"{report.room_id}@{report.started_at.isoformat()}"
+        with self._engine.connect() as db:
+            known = db.execute(
+                select(battles.c.id)
+                .where(battles.c.source == "battle-server")
+                .where(battles.c.source_id == source_id)
+            ).scalar()
+        if known is not None:
+            return int(known)
+        found = self.find_match(report.names)
+        parsed = _read(report.spectator_view)
+        listed = self._listed(found.season)
+        species: dict[tuple[Side, str], str] = {}
+        for side, slot_id in found.slot_ids.items():
+            roster = self._roster(found.season, slot_id)
+            held = roster.ever if roster else frozenset()
+            for p in parsed.pokemon:
+                if p.side == side:
+                    # The Team was checked beforehand, so one we can't place is kept as it is.
+                    species[side, p.species] = held_as(
+                        p.species, held, listed, self._format
+                    ) or species_key(p.species)
+        sets: dict[tuple[Side, str], dict[str, Any]] = {}
+        for side, team in report.teams.items():
+            for one in team:
+                sets[side, self._base(one["species"], side, species)] = one
+        with self._engine.begin() as db:
+            self._hold(db, found.match_id)
+            return self._save(
+                db,
+                found.season,
+                found.match_id,
+                found.slot_ids,
+                parsed,
+                species,
+                sets,
+                SavedLogs(
+                    without_people(report.spectator_view),
+                    without_people(report.full_log),
+                    input_without_people(report.input_log),
+                ),
+                source="battle-server",
+                source_id=source_id,
+                format_id=report.format_id,
+                started_at=report.started_at,
+                ended_at=report.ended_at,
+            )
+
+    # --- Replays --------------------------------------------------------------------------------
+
+    def attach_replay(
+        self, season: Season, match_id: int, slot_id: int, *, replay: PublicReplay, is_admin: bool
+    ) -> int:
+        """Decide a Match with a replay from the main Showdown site."""
+        self.check_may_attach(season, match_id, slot_id, is_admin=is_admin)
+        parsed = _read(replay.log)
+        with self._engine.connect() as db:
+            match = db.execute(select(matches).where(matches.c.id == match_id)).one()
+        side_of, species = self._sides(season, (match.slot_a_id, match.slot_b_id), parsed, replay)
+        with self._engine.begin() as db:
+            self._hold(db, match_id, replace=is_admin)
+            used = db.execute(
+                select(battles)
+                .where(battles.c.league_id == season.league_id)
+                .where(battles.c.source == "showdown-replay")
+                .where(battles.c.source_id == replay.id)
+            ).first()
+            if used is not None:
+                if used.match_id not in (None, match_id):
+                    raise BattleError("replay-used", "That replay is already another match's.")
+                _delete(db, used.id)  # nothing is lost: it's saved again below
+            return self._save(
+                db,
+                season,
+                match_id,
+                side_of,
+                parsed,
+                species,
+                {},
+                SavedLogs(without_people(replay.log)),
+                source="showdown-replay",
+                source_id=replay.id,
+                format_id=replay.format_id,
+                started_at=replay.uploaded_at,
+                ended_at=replay.uploaded_at,
+            )
+
+    def check_may_attach(
+        self, season: Season, match_id: int, slot_id: int, *, is_admin: bool
+    ) -> None:
+        with self._engine.connect() as db:
+            m = db.execute(
+                select(matches, weeks.c.kind, weeks.c.starts_on)
+                .join(weeks, weeks.c.id == matches.c.week_id)
+                .where(matches.c.id == match_id)
+                .where(weeks.c.season_id == season.id)
+            ).first()
+        zone = season.settings.deadline_zone
+        hidden = m is not None and is_hidden(m.kind, m.starts_on, zone, self._now())
+        if m is None or (hidden and not is_admin):
+            raise BattleError("unknown-match", "No such match.")
+        if hidden:
+            raise BattleError("hidden-match", "That match is hidden until its week starts.")
+        if not is_admin and slot_id not in (m.slot_a_id, m.slot_b_id):
+            raise BattleError("not-your-match", "Only the two coaches or an admin can do that.")
+        if not is_admin and m.result is not None:
+            raise _decided()
+
+    def _sides(
+        self, season: Season, pair: tuple[int, int], parsed: ParsedBattle, replay: PublicReplay
+    ) -> tuple[dict[Side, int], dict[tuple[Side, str], str]]:
+        """Which Coach was which player, by whose Roster each Team came from."""
+        listed = self._listed(season)
+        rosters = {slot: self._roster(season, slot) for slot in pair}
+        fits = []
+        fewest: list[str] | None = None
+        for a, b in (pair, pair[::-1]):
+            slot_of: dict[Side, int] = {"p1": a, "p2": b}
+            species, strangers = {}, []
+            for p in parsed.pokemon:
+                roster = rosters[slot_of[p.side]]
+                held = held_as(
+                    p.species, roster.ever if roster else frozenset(), listed, self._format
+                )
+                if held is None:
+                    strangers.append(p.species)
+                else:
+                    species[p.side, p.species] = held
+            if not strangers:
+                fits.append((slot_of, species))
+            elif fewest is None or len(strangers) < len(fewest):
+                fewest = strangers
+        if len(fits) == 1:
+            return fits[0]
+        if not fits:
+            first, more = ", ".join((fewest or [])[:3]), len(fewest or []) - 3
+            raise BattleError(
+                "wrong-teams",
+                f"The teams in that replay don't match these two rosters, because of {first}"
+                f"{f' and {more} more' if more > 0 else ''}.",
+            )
+        linked = self._linked_names(pair)
+        names = {(side, showdown_id(name)) for name, side in player_names(replay.log).items()}
+        for slot_of, species in fits:
+            if any((side, linked.get(slot)) in names for side, slot in slot_of.items()):
+                return slot_of, species
+        raise BattleError(
+            "which-side",
+            "Both teams fit both rosters, and neither player's Showdown name is linked here.",
+        )
+
+    # --- Reading --------------------------------------------------------------------------------
+
+    def battle(self, league_id: int, battle_id: int) -> SavedBattle:
+        with self._engine.connect() as db:
+            b = db.execute(
+                select(battles)
+                .where(battles.c.id == battle_id)
+                .where(battles.c.league_id == league_id)
+            ).first()
+            if b is None:
+                raise BattleError("unknown-battle", "No such battle.")
+            rows = db.execute(
+                select(battle_stats)
+                .where(battle_stats.c.battle_id == battle_id)
+                .order_by(battle_stats.c.side, battle_stats.c.species_id)
+            ).all()
+        slot_of = {"p1": b.p1_slot_id, "p2": b.p2_slot_id}
+        return SavedBattle(
+            id=b.id,
+            source=b.source,
+            source_id=b.source_id,
+            match_id=b.match_id,
+            p1_slot_id=b.p1_slot_id,
+            p2_slot_id=b.p2_slot_id,
+            started_at=b.started_at,
+            pokemon=tuple(
+                SavedPokemon(
+                    slot_id=slot_of[r.side],
+                    species_id=r.species_id,
+                    kos=r.kos,
+                    indirect_kos=r.indirect_kos,
+                    fainted=r.fainted,
+                    damage_dealt=r.damage_dealt,
+                    damage_taken=r.damage_taken,
+                    switches_in=r.switches_in,
+                    revealed=r.revealed,
+                    set=r.set,
+                )
+                for r in rows
+            ),
+        )
+
+    def season_totals(self, season_id: int) -> list[SeasonTotals]:
+        """What each Pokémon did for each Coach, over the Season's Matches."""
+        s = battle_stats.c
+        with self._engine.connect() as db:
+            rows = db.execute(
+                select(battles, *(c for c in s if c.name not in ("revealed", "set")))
+                .join(battles, battles.c.id == s.battle_id)
+                .join(matches, matches.c.id == battles.c.match_id)
+                .join(weeks, weeks.c.id == matches.c.week_id)
+                .where(weeks.c.season_id == season_id)
+                .where(matches.c.result.in_(COUNTS_STATS))
+            ).all()
+        together: dict[tuple[int | None, str], list[Row[Any]]] = {}
+        for r in rows:
+            slot = r.p1_slot_id if r.side == "p1" else r.p2_slot_id
+            together.setdefault((slot, r.species_id), []).append(r)
+        return [
+            SeasonTotals(
+                slot_id=slot,
+                species_id=species,
+                battles=len(all_),
+                kos=sum(r.kos for r in all_),
+                indirect_kos=sum(r.indirect_kos for r in all_),
+                faints=sum(r.fainted for r in all_),
+                damage_dealt=sum(r.damage_dealt for r in all_),
+                damage_taken=sum(r.damage_taken for r in all_),
+                switches_in=sum(r.switches_in for r in all_),
+            )
+            for (slot, species), all_ in together.items()
+        ]
+
+    # --- Helpers --------------------------------------------------------------------------------
+
+    def _playing(self, name: str) -> tuple[Season, int] | None:
+        """The current Season this Showdown name's Coach has a Pool in, and their Coach Slot."""
+        with self._engine.connect() as db:
+            held = db.execute(
+                select(slots.c.id, slots.c.league_id)
+                .join(coaches, coaches.c.id == slots.c.coach_id)
+                .where(coaches.c.showdown_userid == showdown_id(name))
+                .order_by(slots.c.id)
+            ).all()
+        for slot in held:
+            season = self._seasons.current_season(slot.league_id)
+            if season and any(s.slot_id == slot.id for p in season.pools for s in p.order):
+                return season, slot.id
+        return None
+
+    def _roster(self, season: Season, slot_id: int) -> CoachRoster | None:
+        """None until their Pool's Draft is over."""
+        pool = next((p for p in season.pools if slot_id in {s.slot_id for s in p.order}), None)
+        if pool is None or pool.draft_status != "done":
+            return None
+        room = self._seasons.room(pool.id)
+        assert room.draft is not None
+        now = {p.species_id for p in room.rosters[slot_id]}
+        drafted = {p.species_id for p in room.draft.rosters[slot_id]}
+        added = {t.trade.added for t in self._seasons.trades(season) if t.trade.slot_id == slot_id}
+        return CoachRoster(
+            now=frozenset(now),
+            ever=frozenset(now | drafted | added),
+            tera_captains=frozenset(room.tera_captains.get(slot_id, ())),
+        )
+
+    def _listed(self, season: Season) -> frozenset[str]:
+        """What the Tier List has a line for, banned ones too."""
+        return frozenset(
+            e.species_id
+            for e in self._seasons.tier_list(season.id)
+            if e.points is not None or e.banned
+        )
+
+    def _linked_names(self, slot_ids: tuple[int, ...]) -> dict[int, str]:
+        with self._engine.connect() as db:
+            rows = db.execute(
+                select(slots.c.id, coaches.c.showdown_userid)
+                .join(coaches, coaches.c.id == slots.c.coach_id)
+                .where(slots.c.id.in_(slot_ids))
+                .where(coaches.c.showdown_userid.is_not(None))
+            )
+            return {r.id: r.showdown_userid for r in rows}
+
+    def _base(self, name: str, side: Side, placed: dict[tuple[Side, str], str]) -> str:
+        """Where a Set's Pokémon ended up among the ones in the log, which can call it by the
+        forme it took in battle."""
+        if (side, name) in placed:
+            return placed[side, name]
+        numbers = self._format.dex_number
+        number = numbers.get(species_key(name))
+        return next(
+            (
+                id_
+                for (s, shown), id_ in placed.items()
+                if s == side
+                and (
+                    (number is not None and numbers.get(id_) == number)
+                    or shown.startswith(f"{name}-")
+                    or name.startswith(f"{shown}-")
+                )
+            ),
+            species_key(name),
+        )
+
+    @staticmethod
+    def _hold(db: Connection, match_id: int, *, replace: bool = False) -> None:
+        """Take the Match until this transaction ends, if it still needs a result."""
+        free = update(matches).where(matches.c.id == match_id)
+        if not replace:
+            free = free.where(matches.c.result.is_(None))
+        if db.execute(free.values(week_id=matches.c.week_id)).rowcount != 1:
+            raise _decided()
+
+    def _save(
+        self,
+        db: Connection,
+        season: Season,
+        match_id: int,
+        slot_of: Mapping[Side, int],
+        parsed: ParsedBattle,
+        species: Mapping[tuple[Side, str], str],
+        sets: Mapping[tuple[Side, str], dict[str, Any]],
+        logs: SavedLogs,
+        **about: Any,
+    ) -> int:
+        assert parsed.winner is not None  # `_read` refuses a tie
+        # Whatever decided it before no longer does. It's kept, but belongs to no Match.
+        db.execute(update(battles).where(battles.c.match_id == match_id).values(match_id=None))
+        key = db.execute(
+            insert(battles).values(
+                league_id=season.league_id,
+                match_id=match_id,
+                p1_slot_id=slot_of["p1"],
+                p2_slot_id=slot_of["p2"],
+                **about,
+            )
+        ).inserted_primary_key
+        assert key is not None
+        battle_id = int(key[0])
+        db.execute(
+            insert(battle_stats),
+            [
+                {
+                    "battle_id": battle_id,
+                    "side": p.side,
+                    "species_id": species[p.side, p.species],
+                    "kos": p.kos,
+                    "indirect_kos": p.indirect_kos,
+                    "fainted": p.fainted,
+                    "damage_dealt": p.damage_dealt,
+                    "damage_taken": p.damage_taken,
+                    "switches_in": p.switches_in,
+                    "revealed": p.revealed,
+                    "set": sets.get((p.side, species[p.side, p.species])),
+                }
+                for p in parsed.pokemon
+            ],
+        )
+        db.execute(
+            insert(battle_logs).values(
+                battle_id=battle_id,
+                spectator_view=pack(logs.spectator_view),
+                full_log=pack(logs.full_log),
+                input_log=pack(logs.input_log),
+            )
+        )
+        db.execute(
+            update(matches)
+            .where(matches.c.id == match_id)
+            .values(
+                result="battle",
+                winner_slot_id=slot_of[parsed.winner],
+                margin=parsed.margin,
+                decided_at=self._now(),
+            )
+        )
+        return battle_id
+
+
+def _read(log: str) -> ParsedBattle:
+    try:
+        parsed = read_battle(log)
+    except ValueError:
+        raise BattleError("not-a-battle", "That isn't a finished 1v1 battle.") from None
+    if parsed.winner is None:
+        raise BattleError("no-winner", "Nobody won that battle, so it can't decide a match.")
+    return parsed
+
+
+def _delete(db: Connection, battle_id: int) -> None:
+    for table in (battle_logs, battle_stats):
+        db.execute(table.delete().where(table.c.battle_id == battle_id))
+    db.execute(battles.delete().where(battles.c.id == battle_id))
+
+
+def _decided() -> BattleError:
+    return BattleError("already-decided", "That match already has a result.")

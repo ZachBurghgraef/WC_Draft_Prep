@@ -1,5 +1,6 @@
 import sys
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 
 from access_fixtures import League, make_league
+from match_fixtures import add_match, link_names
 from room_fixtures import Room, waiting_room
 
 
@@ -39,3 +41,12 @@ def waiting(league: League) -> Room:
 def room(waiting: Room) -> Room:
     assert waiting.admin("start") == "ok"
     return waiting
+
+
+@pytest.fixture
+def playing(room: Room) -> Room:
+    """The Draft is over, both Coaches linked a Showdown name, and week 1 has their Match."""
+    room.finish()
+    link_names(room.league)
+    add_match(room, 1, starts=date(2027, 1, 4))
+    return room

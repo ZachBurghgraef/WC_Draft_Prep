@@ -5,12 +5,14 @@ import { listDraftableSpecies } from "@/lib/dex";
 import { getFormat } from "@/lib/format";
 import { draftedTeams, teamsSoFar, type Team } from "./teams";
 import type {
+  BattleStats,
   Board,
   DraftMon,
   DraftRoom,
   DraftStatus,
   PoolStandings,
   Season,
+  SeasonPokemon,
   TierEntry,
   Trades,
   Week,
@@ -74,6 +76,25 @@ export async function seasonSchedule(
     if (error instanceof ApiError && error.status === 501) return { weeks: [], standings: [] };
     throw error;
   }
+}
+
+/** What each Pokémon has done for each Coach so far, in no order. */
+export async function seasonPokemon(season: Season): Promise<SeasonPokemon[]> {
+  try {
+    return await api<SeasonPokemon[]>(`/seasons/${season.id}/pokemon-stats`, {
+      token: await sessionToken(),
+    });
+  } catch (error) {
+    // The site can be deployed before the server has these.
+    if (error instanceof ApiError && error.status === 501) return [];
+    throw error;
+  }
+}
+
+export async function battleStats(leagueId: number, battleId: number): Promise<BattleStats> {
+  return api<BattleStats>(`/leagues/${leagueId}/battles/${battleId}/stats`, {
+    token: await sessionToken(),
+  });
 }
 
 /** Every Pokémon in the Season's format with its picture, types and Point Value, sorted by name. */

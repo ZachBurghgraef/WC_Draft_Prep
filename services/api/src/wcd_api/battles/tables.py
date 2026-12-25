@@ -1,12 +1,22 @@
 """Battle tables. A change here needs a migration too (`docs/migrations.md`).
 
-The logs themselves aren't here: they live behind `BattleLogs` (`logs.py`), so the database and its
-backups stay small. Rows point at Coach Slots, never at a Showdown username (ADR 0013, ADR 0015).
+Rows point at Coach Slots, never at a Showdown username (ADR 0013, ADR 0015). The logs are here too,
+compressed, so the database's backups cover them (ADR 0014): a Season of them is a few megabytes.
 """
 
 from __future__ import annotations
 
-from sqlalchemy import JSON, Boolean, Column, ForeignKey, Integer, String, Table, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Column,
+    ForeignKey,
+    Integer,
+    LargeBinary,
+    String,
+    Table,
+    UniqueConstraint,
+)
 
 from wcd_api.db import UtcDateTime, metadata
 
@@ -15,9 +25,9 @@ battles = Table(
     metadata,
     Column("id", Integer, primary_key=True),
     Column("league_id", ForeignKey("league.id"), nullable=False),
-    Column("match_id", ForeignKey("match.id")),  # none for an imported replay
+    Column("match_id", ForeignKey("match.id")),  # none once an Admin undid its result
     Column("source", String(16), nullable=False),  # "battle-server" | "showdown-replay"
-    Column("source_id", String(100), nullable=False),  # the room or replay id
+    Column("source_id", String(100), nullable=False),  # the room and when it began, or the replay
     Column("format_id", String(64), nullable=False),
     Column("p1_slot_id", ForeignKey("coach_slot.id")),
     Column("p2_slot_id", ForeignKey("coach_slot.id")),
@@ -40,4 +50,16 @@ battle_stats = Table(
     Column("damage_taken", Integer, nullable=False),
     Column("switches_in", Integer, nullable=False),
     Column("revealed", JSON, nullable=False),  # move, item, ability or Tera type -> turn
+    # The exact Set it brought. None for a replay, which only shows what was revealed.
+    Column("set", JSON(none_as_null=True)),
+)
+
+# What the Battle said, line by line, packed by `logs.pack`. No Showdown names or chat.
+battle_logs = Table(
+    "battle_log",
+    metadata,
+    Column("battle_id", ForeignKey("battle.id"), primary_key=True),
+    Column("spectator_view", LargeBinary, nullable=False),
+    Column("full_log", LargeBinary),  # none for a replay, like the input log
+    Column("input_log", LargeBinary),  # the seed, the Teams and every choice: enough to replay it
 )

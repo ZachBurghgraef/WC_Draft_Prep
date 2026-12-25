@@ -1,56 +1,128 @@
-"""HTTP routes for Battles: the Battle Server's reports (M3), replays and stats (M6). Skeleton:
-every one answers 501. The Live Calc and Win Bar have none: the browser works them out.
+"""HTTP routes for Battles: the Battle Server's checks and reports (M3), replays and stats (M6).
+The Live Calc and Win Bar have none: the browser works them out.
 
 The Battle Server, with its key:
-- `GET  /battle-server/roster/{name}`   the Roster its Team check allows, by Showdown username
-- `POST /battle-server/battles`         a finished Battle: its logs and result
+- `POST /battle-server/team-check`      may this Coach bring this Team, and who on it may Tera
+- `GET  /battle-server/match`           the Match these two names are about to play
+- `POST /battle-server/battles`         a finished Battle: it decides their Match
 
 Any Coach in the League:
-- `GET  /leagues/{id}/battles`                  live ones first, then replays
-- `POST /leagues/{id}/battles/import`           a replay from main Showdown
-- `GET  /leagues/{id}/battles/{battle}`         the Spectator View; the Full Log once it's over
-- `GET  /leagues/{id}/battles/{battle}/stats`   per Pokémon, once it's over
-- `GET  /seasons/{id}/pokemon-stats`            Season totals, unranked: what an MVP race will use
+- `GET  /leagues/{id}/battles/{battle}/stats`   what each Pokémon did, with its Set
+- `GET  /seasons/{id}/pokemon-stats`            Season totals, unranked
+- `GET  /leagues/{id}/battles`, `GET /leagues/{id}/battles/{battle}`   replays (501 so far)
+
+The two Coaches in a Match, or an Admin:
+- `POST /seasons/{id}/matches/{match}/replay`   a replay from main Showdown decides the Match
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime
-from typing import Literal
+from functools import lru_cache
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends
-from pydantic import AwareDatetime, BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from wcd_api.access.routes import require_battle_server
+from wcd_api.access.routes import get_engine, require_battle_server
+from wcd_api.battles.replays import ReplayError, ReplaySite
+from wcd_api.battles.rosters import TeamMember
+from wcd_api.battles.store import BattleError, BattleStore, Report
 from wcd_api.membership import InLeague, InSeason
 from wcd_api.not_built import NotBuiltYet
+from wcd_api.season.format import shipped_format
+from wcd_api.season.routes import get_seasons
 
 router = APIRouter()
 
 LONGEST_LOG = 5_000_000
 
 
-class BattleRoster(BaseModel):
-    season_id: int
-    format_id: str
-    species_ids: list[str]  # after Free Agent Trades
-    tera_captains: list[str]
-    battle_bans: list[str]
+@lru_cache(maxsize=1)
+def get_battles() -> BattleStore:
+    return BattleStore(get_engine(), get_seasons(), shipped_format())
+
+
+@lru_cache(maxsize=1)
+def get_replay_site() -> ReplaySite:
+    return ReplaySite()
+
+
+Battles = Annotated[BattleStore, Depends(get_battles)]
+Replays = Annotated[ReplaySite, Depends(get_replay_site)]
+
+
+@contextmanager
+def refusing() -> Iterator[None]:
+    """Turn a refused step into an answer the site or the Battle Server can show."""
+    try:
+        yield
+    except (BattleError, ReplayError) as err:
+        status = 404 if err.code.startswith("unknown-") else 409
+        if err.code == "showdown-unavailable":
+            status = 502
+        raise HTTPException(status, {"code": err.code, "message": str(err)}) from None
+
+
+Name = Annotated[str, Field(max_length=64)]
+
+
+class Member(BaseModel):
+    species: Name
+    ability: Name = ""
+    item: Name = ""
+    moves: list[Name] = Field(default=[], max_length=24)
+
+
+class PokemonSet(Member):
+    """A Set, as the simulator had it."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    nature: Name = ""
+    evs: dict[str, int] = {}
+    ivs: dict[str, int] = {}
+    level: int = 100
+    tera_type: Name | None = None  # only a Tera Captain has one
+
+
+class TeamCheckBody(BaseModel):
+    name: str = Field(max_length=18)  # a Showdown username
+    team: list[Member] = Field(max_length=24)
+
+
+class TeamCheckOut(BaseModel):
+    problems: list[str]  # none: the Team may play
+    may_tera: list[int]  # places in the Team, from 0
+
+
+class NextMatch(BaseModel):
+    match_id: int
+    week_number: int
+
+
+class Teams(BaseModel):
+    p1: list[PokemonSet] = Field(max_length=24)
+    p2: list[PokemonSet] = Field(max_length=24)
 
 
 class BattleReport(BaseModel):
-    room_id: str = Field(min_length=1, max_length=100)
+    room_id: str = Field(min_length=1, max_length=60)
     format_id: str = Field(max_length=64)
     p1: str = Field(max_length=18)  # Showdown usernames, matched to Coach Slots and not kept
     p2: str = Field(max_length=18)
-    winner: Literal["p1", "p2"]  # the format has no ties
-    p1_left: int = Field(ge=0, le=6)
-    p2_left: int = Field(ge=0, le=6)
+    teams: Teams
     started_at: AwareDatetime
     ended_at: AwareDatetime
     spectator_view: str = Field(max_length=LONGEST_LOG)
     full_log: str = Field(max_length=LONGEST_LOG)
     input_log: str = Field(max_length=LONGEST_LOG)
+
+
+class BattleSaved(BaseModel):
+    battle_id: int
 
 
 class BattleSummary(BaseModel):
@@ -69,9 +141,32 @@ class BattleOut(BattleSummary):
     am_playing: bool  # the site hides the Live Calc and Win Bar while this Battle is live
 
 
-class ReplayImport(BaseModel):
+class ReplayBody(BaseModel):
     # An id, not a link, so nobody can make the server fetch some other address.
     replay_id: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)+$", max_length=100)
+
+
+class BattlePokemon(BaseModel):
+    slot_id: int | None
+    species_id: str
+    kos: int
+    indirect_kos: int  # poison, hazards and so on; not in `kos`
+    fainted: bool
+    damage_dealt: int  # % of max HP
+    damage_taken: int
+    switches_in: int
+    revealed: dict[str, int]  # "move: Knock Off" -> the turn it was first shown
+    set: PokemonSet | None  # none for a replay
+
+
+class BattleStats(BaseModel):
+    id: int
+    match_id: int | None
+    p1_slot_id: int | None
+    p2_slot_id: int | None
+    played_at: datetime
+    replay_id: str | None  # on the main Showdown site
+    pokemon: list[BattlePokemon]
 
 
 class PokemonStatsOut(BaseModel):
@@ -86,26 +181,56 @@ class PokemonStatsOut(BaseModel):
     switches_in: int
 
 
-@router.get("/battle-server/roster/{name}", dependencies=[Depends(require_battle_server)])
-def battle_roster(name: str) -> BattleRoster:
-    raise NotBuiltYet("Roster checks", "M3")
+@router.post("/battle-server/team-check", dependencies=[Depends(require_battle_server)])
+def check_team(body: TeamCheckBody, store: Battles) -> TeamCheckOut:
+    team = [TeamMember(**p.model_dump()) for p in body.team]
+    return TeamCheckOut.model_validate(store.check_team(body.name, team), from_attributes=True)
+
+
+@router.get("/battle-server/match", dependencies=[Depends(require_battle_server)])
+def next_match(p1: str, p2: str, store: Battles) -> NextMatch:
+    with refusing():
+        return NextMatch.model_validate(
+            store.find_match({"p1": p1, "p2": p2}), from_attributes=True
+        )
 
 
 @router.post(
     "/battle-server/battles", status_code=201, dependencies=[Depends(require_battle_server)]
 )
-def report_battle(body: BattleReport) -> BattleSummary:
-    raise NotBuiltYet("Battle recording", "M3")
+def report_battle(body: BattleReport, store: Battles) -> BattleSaved:
+    """Refused with "not-a-match" if these two have no Match left to play: nothing is saved."""
+    teams: dict[Any, list[dict[str, Any]]] = body.teams.model_dump()
+    report = Report(
+        names={"p1": body.p1, "p2": body.p2},
+        teams=teams,
+        **body.model_dump(exclude={"p1", "p2", "teams"}),
+    )
+    with refusing():
+        return BattleSaved(battle_id=store.record(report))
+
+
+@router.post("/seasons/{season_id}/matches/{match_id}/replay", status_code=201)
+def attach_replay(
+    season_id: int,
+    match_id: int,
+    body: ReplayBody,
+    member: InSeason,
+    store: Battles,
+    replays: Replays,
+) -> BattleSaved:
+    """The replay's result becomes the Match's. Only an Admin may replace a result."""
+    season, slot, admin = member.season, member.slot_id, member.is_admin
+    with refusing():
+        store.check_may_attach(season, match_id, slot, is_admin=admin)  # before asking Showdown
+        replay = replays.fetch(body.replay_id)
+        battle_id = store.attach_replay(season, match_id, slot, replay=replay, is_admin=admin)
+        return BattleSaved(battle_id=battle_id)
 
 
 @router.get("/leagues/{league_id}/battles")
 def list_battles(league_id: int, member: InLeague) -> list[BattleSummary]:
     raise NotBuiltYet("Replays", "M6")
-
-
-@router.post("/leagues/{league_id}/battles/import", status_code=201)
-def import_replay(league_id: int, body: ReplayImport, member: InLeague) -> BattleSummary:
-    raise NotBuiltYet("Replay import", "M6")
 
 
 @router.get("/leagues/{league_id}/battles/{battle_id}")
@@ -114,10 +239,26 @@ def battle(league_id: int, battle_id: int, member: InLeague) -> BattleOut:
 
 
 @router.get("/leagues/{league_id}/battles/{battle_id}/stats")
-def stats_for_battle(league_id: int, battle_id: int, member: InLeague) -> list[PokemonStatsOut]:
-    raise NotBuiltYet("Battle stats", "M6")
+def stats_for_battle(
+    league_id: int, battle_id: int, member: InLeague, store: Battles
+) -> BattleStats:
+    """Battles are only saved once they're over, so both Coaches' Sets are open to the League."""
+    with refusing():
+        b = store.battle(league_id, battle_id)
+    return BattleStats(
+        id=b.id,
+        match_id=b.match_id,
+        p1_slot_id=b.p1_slot_id,
+        p2_slot_id=b.p2_slot_id,
+        played_at=b.started_at,
+        replay_id=b.source_id if b.source == "showdown-replay" else None,
+        pokemon=[BattlePokemon.model_validate(p, from_attributes=True) for p in b.pokemon],
+    )
 
 
 @router.get("/seasons/{season_id}/pokemon-stats")
-def stats_for_season(season_id: int, member: InSeason) -> list[PokemonStatsOut]:
-    raise NotBuiltYet("Season stats", "M6")
+def stats_for_season(season_id: int, member: InSeason, store: Battles) -> list[PokemonStatsOut]:
+    return [
+        PokemonStatsOut.model_validate(t, from_attributes=True)
+        for t in store.season_totals(season_id)
+    ]

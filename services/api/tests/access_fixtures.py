@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import ClassVar
 
 from draft_fixtures import DEFAULT_TIER_LIST, DRAFT_DEX
 from fastapi.testclient import TestClient
@@ -15,6 +16,9 @@ from sqlalchemy import Engine, create_engine
 from wcd_api import main
 from wcd_api.access import routes
 from wcd_api.access.store import AccessError, AccessStore, DiscordIdentity
+from wcd_api.battles.replays import PublicReplay, ReplayError
+from wcd_api.battles.routes import get_battles, get_replay_site
+from wcd_api.battles.store import BattleStore
 from wcd_api.db import bring_up_to_date
 from wcd_api.dev.fake_discord import user_for
 from wcd_api.schedule.routes import get_schedules
@@ -33,6 +37,18 @@ class FakeDiscord:
             raise AccessError("discord-refused", "Discord didn't accept the sign-in.")
         u = user_for(code[3:])
         return DiscordIdentity(id=u.id, username=u.username, display_name=u.global_name)
+
+
+class FakeReplaySite:
+    """Replays by id. Tests put theirs in `replays`."""
+
+    replays: ClassVar[dict[str, str]] = {}
+
+    def fetch(self, replay_id: str) -> PublicReplay:
+        if replay_id not in self.replays:
+            raise ReplayError("unknown-replay", "Showdown doesn't have that replay.")
+        at = datetime(2027, 1, 3, tzinfo=UTC)
+        return PublicReplay(replay_id, "gen9draft", at, self.replays[replay_id])
 
 
 @dataclass
@@ -97,10 +113,14 @@ def make_league(tmp_path: Path) -> Iterator[League]:
     store = AccessStore(engine, id_key="test-id-key", clock=clock)
     league_id, admin_slot = store.create_league("WC Draft League")
     main.app.dependency_overrides[routes.get_store] = lambda: store
-    seasons = SeasonStore(engine, format_from_dex(DRAFT_DEX, DEFAULT_TIER_LIST), clock=clock)
+    format_ = format_from_dex(DRAFT_DEX, DEFAULT_TIER_LIST)
+    seasons = SeasonStore(engine, format_, clock=clock)
     main.app.dependency_overrides[get_seasons] = lambda: seasons
     schedules = ScheduleStore(engine, clock=clock)
     main.app.dependency_overrides[get_schedules] = lambda: schedules
+    battles = BattleStore(engine, seasons, format_, clock=clock)
+    main.app.dependency_overrides[get_battles] = lambda: battles
+    main.app.dependency_overrides[get_replay_site] = FakeReplaySite
     main.app.dependency_overrides[routes.get_discord] = FakeDiscord
     main.app.dependency_overrides[routes.battle_server_key] = lambda: BATTLE_SERVER_KEY
     try:
