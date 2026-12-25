@@ -3,9 +3,9 @@
     uv run python -m wcd_api.replays Run2344
     uv run python -m wcd_api.replays Run2344 --format gen9draft --since 2026-08-01
 
-Writes to `data/replays/<player>/`, which git ignores: the graphs, `summary.md`, and the replays
-themselves, so a second run downloads only new ones. Those files name real players, so they stay on
-your computer (ADR 0013).
+Writes the graphs and `summary.md` to `data/replays/<player>/`, and keeps the replays in the shared
+cache (`cache.py`), so a second run downloads only new ones. Git ignores both: they name real
+players (ADR 0013).
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ from pathlib import Path
 
 import httpx
 
+from wcd_api.replays.cache import CACHE, DATA, ReplayCache
 from wcd_api.replays.charts import draw_all
 from wcd_api.replays.history import (
     PlayedBattle,
@@ -27,10 +28,8 @@ from wcd_api.replays.history import (
     seen_by,
     team_letters,
 )
-from wcd_api.replays.showdown import Showdown, is_draft
+from wcd_api.replays.showdown import Showdown, best_rating, is_draft
 from wcd_api.replays.timeline import user_id
-
-DATA = Path(__file__).resolve().parents[3] / "data" / "replays"
 
 
 def main(argv: Sequence[str] | None = None, showdown: Showdown | None = None) -> int:
@@ -38,29 +37,33 @@ def main(argv: Sequence[str] | None = None, showdown: Showdown | None = None) ->
     showdown = showdown or Showdown()
     out: Path = args.out or DATA / user_id(args.player)
     formats: list[str] = args.format or []
-    try:
-        ids = showdown.find(
-            args.player,
-            (lambda f: f in formats) if formats else is_draft,
-            args.since,
-            args.until,
-        )
-        print(f"{len(ids)} public replays found for {args.player}.")
-        battles = []
-        for replay_id in ids:
-            replay = showdown.replay(replay_id, out / "replays")
-            try:
-                battles.append(seen_by(args.player, replay))
-            except ValueError as err:
-                print(f"Skipped {replay_id}: {err}.")
-        if not battles:
-            print("Nothing to draw.", file=sys.stderr)
+    with ReplayCache(args.cache) as cache:
+        try:
+            ids = showdown.find(
+                args.player,
+                (lambda f: f in formats) if formats else is_draft,
+                args.since,
+                args.until,
+            )
+            print(f"{len(ids)} public replays found for {args.player}.")
+            battles = []
+            for replay_id in ids:
+                replay = cache.replay(replay_id, showdown)
+                if replay is None:
+                    print(f"Skipped {replay_id}: no longer on Showdown.")
+                    continue
+                try:
+                    battles.append(seen_by(args.player, replay))
+                except ValueError as err:
+                    print(f"Skipped {replay_id}: {err}.")
+            if not battles:
+                print("Nothing to draw.", file=sys.stderr)
+                return 1
+            opponents = sorted({b.opponent for b in battles})
+            ratings = {name: best_rating(cache.ladders(name, showdown)) for name in opponents}
+        except httpx.HTTPError as err:
+            print(f"Couldn't reach Showdown: {err}", file=sys.stderr)
             return 1
-        opponents = {b.opponent for b in battles}
-        ratings = {name: showdown.best_rating(name) for name in sorted(opponents)}
-    except httpx.HTTPError as err:
-        print(f"Couldn't reach Showdown: {err}", file=sys.stderr)
-        return 1
 
     battles.sort(key=lambda b: b.played)  # stable, so a day's battles stay in upload order
     player = battles[-1].timeline.players[battles[-1].side]  # as they write it themselves
@@ -87,6 +90,7 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("--since", type=date.fromisoformat, default=date.min, help="YYYY-MM-DD")
     parser.add_argument("--until", type=date.fromisoformat, default=date.max, help="YYYY-MM-DD")
     parser.add_argument("--out", type=Path, help="folder to write to")
+    parser.add_argument("--cache", type=Path, default=CACHE, help="replay cache file")
     return parser.parse_args(argv)
 
 

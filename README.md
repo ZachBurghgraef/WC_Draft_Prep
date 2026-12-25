@@ -82,4 +82,26 @@ overview, every match turn by turn, their biggest comeback, longest match and cl
 the lead moves by turn. Everything goes to `services/api/data/replays/<username>/`, which git ignores.
 Pick formats with `--format gen9draft` and dates with `--since` and `--until`.
 
+### Many players at once
+
+```sh
+cd services/api && uv run python -m wcd_api.replays.collect
+```
+
+Picks 40 semi-regular Gen 9 Draft players at random and saves all their public draft replays, plus
+the ladder ratings of everyone they played, in `services/api/data/replays/cache.sqlite3`. Semi-regular
+means 10 to 30 games in the last 150 days, in at least 8 different weeks and against at least 5
+people. Run it again to add only new replays, or with `--players 60` to add more players. The graphs
+above use the same file.
+
+An analysis then reads the file and never needs Showdown:
+
+```python
+from wcd_api.replays.cache import ReplayCache
+
+with ReplayCache() as cache:
+    for player in cache.players():
+        battles = cache.battles(player)  # from that player's side, oldest first
+```
+
 Testing and linting for every package: [`docs/testing.md`](docs/testing.md).

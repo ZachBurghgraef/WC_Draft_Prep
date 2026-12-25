@@ -319,6 +319,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   - [x] Command-line tool that graphs any player's public draft replays (`wcd_api.replays`, see the
     README). Its timeline reader (`replays/timeline.py`) is separate from the graphs, for the replay
     viewer, battle stats and win bar to build on.
+  - [x] Replay cache of 40 semi-regular draft players, for analyses to read again and again without
+    downloading (`replays/cache.py`, filled by `wcd_api.replays.collect`).
   - [x] Per-Pokémon stats (KOs, indirect KOs, faints, damage, switches, what was revealed) from our own
     **Battles** and from replays: a page for each **Match** with both **Teams**, and the MVP race and **Coach** stats
     on Results.
