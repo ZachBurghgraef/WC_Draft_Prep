@@ -282,7 +282,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   - [x] Main view: base Speed list, type gaps, support moves.
   - [x] Matchup facts tab: speed chart, full type charts, base stats.
   - [x] Pins and STAB coverage on the facts tab. Clicking a move adds it to the week's set, saved in the browser.
-    Menus above them Terastallize a Pokémon on each team.
+    Menus above them Terastallize a Pokémon on each team, and one in Pins boosts first by +1 or +2.
   - [ ] Save the week's sets in the database once seasons are there, and offer only Tera Captains in
     the Tera menus.
   - [ ] Team builder, damage calc, notes.
