@@ -34,6 +34,12 @@ export type StabCoverage = {
   others: OtherMove[];
 };
 
+/**
+ * Abilities that don't count here. Tera Shell only works from full health, and counting it would
+ * make Terapagos resist every STAB type.
+ */
+const IGNORED_ABILITIES = ["Tera Shell"];
+
 /** How well a Pokémon's STAB types cover a team, and the moves that fill the gaps. */
 export function stabCoverage(
   format: GameFormat,
@@ -53,7 +59,8 @@ export function stabCoverage(
   const taken = (types: readonly string[], target: FormatSpecies) => {
     const best = (change: (type: string, multiplier: number) => number) =>
       Math.max(...types.map((t) => change(t, damageMultiplier(chart, t, defending(target)))));
-    return formOf(target).abilities.reduce<{ multiplier: number; ability: string | null }>(
+    const abilities = formOf(target).abilities.filter((a) => !IGNORED_ABILITIES.includes(a));
+    return abilities.reduce<{ multiplier: number; ability: string | null }>(
       (least, ability) => {
         const multiplier = best((type, m) => format.withAbility(ability, type, m));
         return multiplier < least.multiplier ? { multiplier, ability } : least;
