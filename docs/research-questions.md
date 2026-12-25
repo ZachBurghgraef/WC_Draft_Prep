@@ -146,15 +146,10 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** back end skeleton, `services/api/src/wcd_api/home.py` (2026-12-24)
 - **Status:** open (settle before History is built)
 
-### Where the game state is calculated
-
-- **Question:** The game state behind the **Win Bar** needs `@smogon/calc`, which is JavaScript, but its planned tests are in Python. Write it once in TypeScript and have Python call it (proposed), or keep it in the browser only? The skeleton has only the shape of the input, in Python.
-- **Source:** `.scratch/player-skill/spec.md`, `services/api/src/wcd_api/battles/win_bar.py` (2026-12-24)
-- **Status:** open (settle before M9)
-
 ### Where Battle logs are kept
 
-- **Question:** Files on the server or object storage? `docs/PLAN.md` says object storage, but none is set up, and log files on the server aren't in the backups (ADR 0014).
+- **Question:** Files on the server, or Oracle's file storage?
+- **Going with, unless Zach says otherwise (2026-12-25):** files on the server, beside the database. Today's backups only cover the database (ADR 0014), so the logs have to be added to them before the first **Battle** is saved. Three logs a **Battle** should stay under about 20 MB a **Season** (a guess from six public draft replays of 9 to 25 KB).
 - **Relates to:** "How long to keep saved Battles".
 - **Source:** back end skeleton, `services/api/src/wcd_api/battles/logs.py` (2026-12-24)
 - **Status:** open (settle before M3 saves its first **Battle**)
@@ -274,4 +269,10 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** The prep sheet no longer shows likely **Sets**. What should its damage calcs and threat list assume about an opponent's Pokémon?
 - **Answer (Zach, 2026-12-22 and 2026-12-23):** The calc shows damage against maximum bulk and no bulk, and the **Coach** can edit any **Set**. There is no threat list, because **Pins** and STAB coverage do its job. See `.scratch/matchup-prep/spec.md`.
+- **Status:** closed
+
+### Where the game state is calculated
+
+- **Question:** The game state behind the **Win Bar** needs `@smogon/calc`, which is JavaScript. Calculate it in TypeScript or Python?
+- **Answer (Zach, 2026-12-25):** Once, in TypeScript. Live, it runs in the browser; after the **Match**, the server runs the same code. See `apps/web/src/lib/win-bar/`.
 - **Status:** closed

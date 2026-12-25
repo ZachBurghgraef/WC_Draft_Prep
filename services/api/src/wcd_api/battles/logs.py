@@ -18,7 +18,8 @@ class SavedLogs:
 
 
 class BattleLogs(Protocol):
-    """Files on the server or object storage; not chosen yet."""
+    """Files on the server, beside the database. They have to be added to the backups (ADR 0014),
+    which only cover the database so far, before the first Battle is saved."""
 
     def save(self, battle_id: int, logs: SavedLogs) -> None: ...
 

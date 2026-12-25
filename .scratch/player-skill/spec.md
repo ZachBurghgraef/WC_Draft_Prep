@@ -316,7 +316,7 @@ The fixes marked **decided** are already made in those specs. The others are **p
 | "What the **Coach** could see" is defined as the **Spectator View** plus usage stats. That leaves out the **Coach's** own **Sets**, which they know. | `../battle-analytics/spec.md` | Add the **Coach's** own real **Sets** to that definition |
 | **Sets** are hidden only until that **Match** ends. Numbers based on real **Sets** could show later opponents what a **Coach** runs. | `../league-platform-v1/spec.md` | **Decided:** no limit. Exact stats and the **Full Log** are open to everyone once the **Match** ends |
 | Per-Pokémon stats come in M6 and the **Win Bar** in M9, but the game state both would need is listed under "Later". | `docs/PLAN.md` | Ship simple stats in M6, build the game state with the **Win Bar** in M9, then add the numbers that need 1v1s, then the skill score |
-| `@smogon/calc` is JavaScript, but the **Win Bar** tests and replay parsing are planned in Python. | `docs/testing.md`, ADR 0002 | Write the game state once in TypeScript, and have the Python jobs call it |
+| `@smogon/calc` is JavaScript, but the **Win Bar** tests and replay parsing are planned in Python. | `docs/testing.md`, ADR 0002 | **Decided (Zach, 2026-12-25):** write the game state once in TypeScript, and have the Python jobs call it |
 
 One smaller effect: revealing a **Set** can move the live score with no change in health, because the
 guess was wrong. The **Win Bar's** planned test, that losing HP or a Pokémon never raises a side's

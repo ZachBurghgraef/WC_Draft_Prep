@@ -18,8 +18,9 @@ from access_fixtures import BATTLE_SERVER_KEY, League
 from fastapi.routing import APIRoute
 from sqlalchemy import insert, select
 
+import wcd_api.battles.tables  # noqa: F401 - declares its tables, which nothing else uses yet
 from wcd_api import home
-from wcd_api.battles import parse, win_bar
+from wcd_api.battles import parse
 from wcd_api.battles.routes import router as battles_router
 from wcd_api.db import metadata
 from wcd_api.not_built import NotBuiltYet
@@ -86,7 +87,6 @@ PLANNED = [
     Planned("POST", L + "/battles/import", "M6", {"replay_id": "gen9draft-1234567"}),
     Planned("GET", L + "/battles/{battle_id}", "M6"),
     Planned("GET", L + "/battles/{battle_id}/stats", "M6"),
-    Planned("GET", L + "/battles/{battle_id}/win-bar", "M9"),
     Planned("GET", S + "/pokemon-stats", "M6"),
     Planned("GET", PREP, "M5"),
     Planned("PUT", PREP + "/sets/{species_id}", "M5", {"moves": ["Knock Off"]}),
@@ -199,7 +199,6 @@ STATE = score.DraftState(roster=(), roster_size=8, points_left=90, available={"s
         lambda: rules.standings([1, 2], [rules.MatchResult(PAIR, "battle", 1, 3)]),
         lambda: parse.parse_log("|win|p1"),
         lambda: parse.pokemon_stats(parse.ParsedBattle((), 0, None)),
-        lambda: win_bar.p1_win_chance(win_bar.GameState(1, (), ())),
         lambda: sparring.sparring_species({"star": 19}),
         lambda: sparring.choose_move([sparring.MoveOption("tackle", 10)]),
         lambda: score.recommend([], STATE, []),

@@ -66,7 +66,7 @@ and the site makes that advantage easy to use. One website runs the league end t
             └──────────────┬───────────────┘                        │ SockJS
                            │                         players on the official
                    Postgres (league data) ·          Showdown client
-                   object storage (battle logs)
+                   log files on the VM (battles)
 ```
 
 - **TypeScript front end** for everything interactive. Light computations (type coverage,
@@ -161,7 +161,7 @@ metrics come from the gap between them:
 | **Full Log** | Everything: full sets (moves, items, EVs, Tera type), exact HP, every choice each player made, and the RNG seed (Showdown's *input log*). | Our server's recording plugin writes the full log and input log when a battle ends. |
 | **Spectator View** | What an opponent or spectator could see at each turn: revealed moves, HP %, items only once revealed. | Showdown already splits each battle message into private and public lines; the plugin keeps the public stream alongside. |
 
-Both are stored per battle (raw logs in object storage, parsed turns in Postgres) and parsed by
+Both are stored per battle (raw logs as files on the server, included in its backups, parsed turns in Postgres) and parsed by
 the Python service. The full log opens to the whole league once the match ends.
 
 **What this enables**
@@ -234,8 +234,8 @@ these by IRI when a feature needs both (e.g. "teams in this season weak to Groun
 
 ### The back end skeleton
 
-Everything below has its tables, routes and rule functions in `services/api/src/wcd_api/`, but no
-behaviour. A route already checks who is asking, then answers 501 `not-built-yet` with its milestone.
+Everything below has its tables, routes and rule functions, but no behaviour. Paths are under
+`services/api/src/wcd_api/` unless they start with `apps/`. A route already checks who is asking, then answers 501 `not-built-yet` with its milestone.
 
 | Area | Where | Milestone |
 | --- | --- | --- |
@@ -245,7 +245,7 @@ behaviour. A route already checks who is asking, then answers 501 `not-built-yet
 | Saved **Sets** and notes | `prep/` | M5 |
 | Recommender and its back-test | `recommender/` | M7 |
 | **CPU Sparring** | `prep/sparring.py` | M8 |
-| **Win Bar** | `battles/win_bar.py` | M9 |
+| **Win Bar** | `apps/web/src/lib/win-bar/` | M9 |
 | **Events** and History | `home.py` | none yet |
 
 To build one, follow `not_built.py`. Not in the skeleton, because they aren't designed: playoffs, the MVP

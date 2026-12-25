@@ -63,7 +63,7 @@ finds everything for a milestone.
 | M6 Spectating and replays | `apps/web/src/lib/live-calc/`, `e2e/milestones.spec.ts`, `services/api/tests/replays/` |
 | M7 Recommender | `services/api/tests/recommender/` |
 | M8 CPU sparring | `services/api/tests/sparring/` |
-| M9 Win bar | `services/api/tests/win_bar/` |
+| M9 Win bar | `apps/web/src/lib/win-bar/` |
 | M10 Graph explorer | `services/api/tests/kg/test_explorer_queries.py` |
 
 Saved prep is planned in `services/api/tests/prep/`, and **Events** and History in `services/api/tests/home/`.

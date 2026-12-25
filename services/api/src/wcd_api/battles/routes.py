@@ -1,5 +1,5 @@
-"""HTTP routes for Battles: the Battle Server's reports (M3), replays and stats (M6), the Win Bar
-(M9). Skeleton: every one answers 501.
+"""HTTP routes for Battles: the Battle Server's reports (M3), replays and stats (M6). Skeleton:
+every one answers 501. The Live Calc and Win Bar have none: the browser works them out.
 
 The Battle Server, with its key:
 - `GET  /battle-server/roster/{name}`   the Roster its Team check allows, by Showdown username
@@ -10,7 +10,6 @@ Any Coach in the League:
 - `POST /leagues/{id}/battles/import`           a replay from main Showdown
 - `GET  /leagues/{id}/battles/{battle}`         the Spectator View; the Full Log once it's over
 - `GET  /leagues/{id}/battles/{battle}/stats`   per Pokémon, once it's over
-- `GET  /leagues/{id}/battles/{battle}/win-bar` refused to its two players while it's live
 - `GET  /seasons/{id}/pokemon-stats`            Season totals, unranked: what an MVP race will use
 """
 
@@ -87,11 +86,6 @@ class PokemonStatsOut(BaseModel):
     switches_in: int
 
 
-class WinBarOut(BaseModel):
-    turn: int
-    p1_win_chance: float
-
-
 @router.get("/battle-server/roster/{name}", dependencies=[Depends(require_battle_server)])
 def battle_roster(name: str) -> BattleRoster:
     raise NotBuiltYet("Roster checks", "M3")
@@ -122,11 +116,6 @@ def battle(league_id: int, battle_id: int, member: InLeague) -> BattleOut:
 @router.get("/leagues/{league_id}/battles/{battle_id}/stats")
 def stats_for_battle(league_id: int, battle_id: int, member: InLeague) -> list[PokemonStatsOut]:
     raise NotBuiltYet("Battle stats", "M6")
-
-
-@router.get("/leagues/{league_id}/battles/{battle_id}/win-bar")
-def win_bar(league_id: int, battle_id: int, member: InLeague) -> list[WinBarOut]:
-    raise NotBuiltYet("The win bar", "M9")
 
 
 @router.get("/seasons/{season_id}/pokemon-stats")
