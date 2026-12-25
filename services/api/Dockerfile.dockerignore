@@ -1,0 +1,11 @@
+# Build context is the repo root; send only what services/api/Dockerfile copies.
+*
+!apps/web/
+!services/api/pyproject.toml
+!services/api/uv.lock
+!services/api/src/
+apps/web/node_modules
+apps/web/.next
+apps/web/test-results
+apps/web/playwright-report
+**/__pycache__

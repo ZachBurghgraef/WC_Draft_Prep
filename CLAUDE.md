@@ -1,6 +1,7 @@
 # Notes for Claude Code sessions
 
 - Read `docs/PLAN.md` first. Work milestone by milestone and keep the plan's checklist current.
+- Branch from `dev` and open pull requests against `dev`, not `main`. See `docs/branches.md`.
 - Before you finish, run `scripts/verify.sh` (the same checks CI runs; `scripts/verify.sh web|api|showdown` for one part).
 - Front end: `apps/web` (Next.js 16, App Router, Tailwind 4). Read `apps/web/AGENTS.md`;
   this Next.js version differs from older docs, so check `node_modules/next/dist/docs/`.
@@ -12,12 +13,17 @@
   `docs/testing.md`. Never hard-code a generation; take a `GameFormat`.
 - Pokémon data comes from Showdown via `@pkmn/dex` / `@pkmn/data`. Don't hand-copy data
   into the repo; export it (`npm run export-dex`) and build from that.
+- Changing a database table needs a migration, because the server holds real accounts: `docs/migrations.md`.
 - Knowledge graph terms: reuse `https://pokemonkg.org/ontology#` (prefix `poke:`) where it has
   a term, and add new ones under the `wcd:` namespace in `services/api/src/wcd_api/kg/namespaces.py`.
 - Use the vocabulary in `GLOSSARY.md` and respect the decisions in `docs/adr/`.
+- Standing league rule from Zach: once a **Match** ends, both players' full **Sets** are common
+  knowledge to the whole **League**, revealed or not. Don't ask again or design around hiding them.
 - Keep `docs/research-questions.md` current: add any experiment or research question a spec
   leaves open, and close entries with their answer when settled. Raise its standing questions
   (such as player skill in the recommender) whenever that area is revisited.
+- Reviewing or walking through a PR with Zach, or writing a PR's Evidence section: follow
+  `docs/pr-review.md`.
 
 ## Agent skills
 

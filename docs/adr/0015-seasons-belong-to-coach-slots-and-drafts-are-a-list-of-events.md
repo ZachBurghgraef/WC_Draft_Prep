@@ -1,0 +1,17 @@
+# Seasons belong to Coach Slots, and a Draft is a list of what happened
+
+Everything a **Season** stores about its **Coaches** (**Pool**, draft order, **Picks**, **Tera Captains**) points at the **Coach Slot**, never at the Coach. A Coach who leaves or deletes their account (ADR 0013) takes nothing out of the Season: the slot keeps its **Roster**, and whoever claims it next carries on. So none of it needs to be covered by `AccessStore._forget`. Planner boards are the exception. They're private plans, so opening a slot deletes them.
+
+A **Draft** is stored as its rules plus a list of **Picks** and **Skipped Picks**. Whose turn it is, who owes **Catch-up Picks**, every Roster and every budget are worked out from that list each time (`services/api/src/wcd_api/season/draft.py`), so they can't disagree, and undo is dropping the last entry. A Draft is at most a few hundred entries, so working it out again is instant.
+
+The clock runs on the server. The API checks timers every second, and again before every pick, so a browser's clock can't matter. If a timer ran out more than a minute ago, the API itself was down, and the Coach gets a fresh timer instead of a Skipped Pick.
+
+The draft room's page keeps one request open that the API answers as soon as anything changes, or after 25 seconds, and then asks again. Browsers still never talk to the API directly.
+
+The **Tier List** and rules are copied into each Season, so changing them for a new Season leaves old ones as they were. They're fixed once any Pool has started drafting, because a new price could make a finished Pick illegal.
+
+## Considered Options
+
+- WebSockets for the draft room. Vercel's free plan can't hold them, and going straight to the API would mean giving browsers the session token that ADR 0007 keeps in a cookie they can't read.
+- Asking for the room every second or two. Simpler still, but it's slower to show a Pick and makes far more requests over a two-hour Draft.
+- Storing each Roster, budget and turn as columns and updating them. Undo would have to reverse every one of them correctly.

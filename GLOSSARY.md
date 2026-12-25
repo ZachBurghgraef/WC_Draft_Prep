@@ -10,8 +10,12 @@ An invite-only group of **Coaches** who play **Seasons** together under one set 
 _Avoid_: Group, server, community
 
 **Season**:
-One run of a **League**: a **Draft**, then a **Schedule** of **Matches**, then standings.
+One run of a **League**: each **Pool** has a **Draft**, then a **Schedule** of **Matches**, then standings.
 _Avoid_: Split, split season
+
+**Pool**:
+A group of **Coaches** within a **Season** who draft together on one board; the same Pokémon can be drafted once in each **Pool**. A **Coach** is in one **Pool** per **Season**, and all **Pools** share the **Tier List** and rules. **Coaches** from different **Pools** can still meet in a **Match** if the **Schedule** says so.
+_Avoid_: Division, conference, bracket
 
 **Coach**:
 A person in a **League** who drafts a **Roster** and plays its **Matches**.
@@ -21,9 +25,17 @@ _Avoid_: Player (reserve for the two sides of a single **Battle**), user, manage
 A **Coach** who can change **League** settings, the **Tier List**, the **Schedule** and invites.
 _Avoid_: Commissioner, mod, host
 
+**Coach Slot**:
+A place for one **Coach** in a **League**, created by an **Admin**. Claimed by whoever signs in with Discord through its **Invite Link**; an Admin slot makes its holder an **Admin**.
+_Avoid_: Seat, roster slot (a **Roster** holds Pokémon, not people), spot
+
 **Invite Link**:
-A link from an **Admin** that is the only way to create an account and join a **League**.
+A one-time link from an **Admin**, tied to one **Coach Slot**, that is the only way to create an account and join a **League**. Expires after 7 days.
 _Avoid_: Referral, signup code
+
+**Battle Pass**:
+Permission for the network a **Coach** is on to reach the **Battle Server** for 12 hours, given when they open it from the site.
+_Avoid_: Allowlist entry, IP ban/unban
 
 **Format**:
 The battle ruleset a **Season** is played in; the default is Gen 9 6v6 singles.
@@ -52,11 +64,11 @@ A **Pick** a **Coach** didn't make before their **Pick Timer** ran out; the **Dr
 _Avoid_: Missed turn, timeout, auto-pick
 
 **Catch-up Pick**:
-A **Skipped Pick** made later, on the **Coach's** next turn alongside their current **Pick**.
+A **Skipped Pick** made later, on the **Coach's** next turn alongside their current **Pick**, never sooner. Several can be owed at once; after the last round, **Coaches** who still owe some keep getting turns.
 _Avoid_: Make-up pick, deferred pick
 
 **Tier List**:
-The per-**League** list giving every draftable Pokémon its **Point Value**; starts from Smogon's official tiers and **Admins** can edit it.
+The list giving every draftable Pokémon its **Point Value** and its price as a **Tera Captain**, shared by all of a **Season's** **Pools**; starts from Smogon's Gen 9 draft values or the last **Season's** list, and **Admins** can edit it until a **Draft** starts.
 _Avoid_: Point list, price list
 
 **Point Value**:
@@ -72,11 +84,11 @@ All the Pokémon a **Coach** drafted for a **Season**, typically 8 or 9.
 _Avoid_: Team (a **Team** is the 6 brought to one **Battle**), draft board, box
 
 **Tera Captain**:
-One of the two **Roster** Pokémon a **Coach** names after the **Draft** as the only ones allowed to Terastallize.
+One of the two **Roster** Pokémon a **Coach** names after the **Draft** as the only ones allowed to Terastallize. Each costs its captain price, from the **Tier List**, instead of its **Point Value**; a Pokémon without one can't be a Tera Captain.
 _Avoid_: Tera user, captain
 
 **Free Agent**:
-A draftable Pokémon on no **Roster** in the current **Season**.
+A draftable Pokémon on no **Roster** in the **Coach's** **Pool** in the current **Season**.
 _Avoid_: Undrafted, waiver
 
 **Free Agent Trade**:
@@ -98,8 +110,16 @@ _Avoid_: Suggestion, auto-pick
 ## Playing
 
 **Schedule**:
-Which **Coaches** play each other in which week of a **Season**; round robin unless an **Admin** enters one.
-_Avoid_: Fixtures, calendar
+Which **Coaches** play each other in which week of a **Season**; entered by an **Admin**, who can start from a round robin.
+_Avoid_: Fixtures, calendar (the calendar on Home shows **Events**)
+
+**Rivalry Week**:
+A week whose matchups stay hidden from **Coaches** until that week begins.
+_Avoid_: Mystery week, secret week
+
+**Event**:
+Something with a date on the Home calendar: a post by an **Admin**, a **Draft**, a deadline or an agreed **Match** time.
+_Avoid_: Announcement, reminder
 
 **Catch-up Week**:
 One extra week after the last scheduled week of a **Season** for finishing postponed **Matches**.
@@ -153,8 +173,12 @@ _Avoid_: Roster, lineup, squad
 One Pokémon's moves, item, ability, EVs, nature and Tera type.
 _Avoid_: Build, spread (a spread is only the EVs)
 
+**Pin**:
+An offensive matchup outcome, such as a guaranteed knockout, that one Pokémon's **Set** forces and the other can't get around; borrowed from chess.
+_Avoid_: Trap (trapping stops a switch), hard counter, wall (a **Pin** is never defensive)
+
 **Closed Team Sheet**:
-The rule that a **Coach** sees an opponent's **Roster** before a **Match** but not their **Sets**; the default for 6v6 singles.
+The rule that a **Coach** sees an opponent's **Roster** before a **Match** but not their **Sets**; the default for 6v6 singles. Once the **Match** ends, both **Coaches'** full **Sets** are open to the whole **League**.
 _Avoid_: Hidden team, closed sheets (as a verb phrase)
 
 **Battle Server**:

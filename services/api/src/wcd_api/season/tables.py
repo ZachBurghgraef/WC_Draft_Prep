@@ -1,0 +1,117 @@
+"""Season and Draft tables. A change here needs a migration too (`docs/migrations.md`).
+
+Nothing here points at a Coach, only at their Coach Slot, so a Coach who leaves takes nothing out of
+the Season: the slot keeps its Roster and whoever claims it next carries on (ADR 0015). Planner
+boards are the exception: they're private, so they go when the slot is opened.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Column,
+    ForeignKey,
+    Integer,
+    String,
+    Table,
+    UniqueConstraint,
+)
+
+from wcd_api.db import UtcDateTime, metadata
+
+seasons = Table(
+    "season",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("league_id", ForeignKey("league.id"), nullable=False),
+    Column("name", String(100), nullable=False),
+    Column("created_at", UtcDateTime, nullable=False),
+    Column("format_id", String(64), nullable=False),
+    Column("roster_size", Integer, nullable=False),
+    Column("point_budget", Integer, nullable=False),
+    Column("pick_timer_seconds", Integer, nullable=False),
+    Column("tera_captains", Integer, nullable=False),
+    Column("tera_budget", Integer, nullable=False),
+    Column("battle_bans", JSON, nullable=False),  # moves, abilities and items, by name
+    Column("deadline_day", Integer, nullable=False),  # 0 is Monday
+    Column("deadline_time", String(5), nullable=False),  # "23:59"
+    Column("deadline_zone", String(64), nullable=False),
+    Column("tier_list_source", String(200), nullable=False),
+)
+
+# The Tier List. A Pokémon with no row, or no points, can't be drafted. One with no `tera_points`
+# can't be a Tera Captain.
+tier_entries = Table(
+    "tier_entry",
+    metadata,
+    Column("season_id", ForeignKey("season.id"), primary_key=True),
+    Column("species_id", String(64), primary_key=True),
+    Column("points", Integer),
+    Column("tera_points", Integer),
+    Column("banned", Boolean, nullable=False),
+)
+
+pools = Table(
+    "pool",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("season_id", ForeignKey("season.id"), nullable=False),
+    Column("name", String(64), nullable=False),
+    Column("draft_at", UtcDateTime),
+)
+
+pool_slots = Table(
+    "pool_slot",
+    metadata,
+    # One Pool per Coach Slot per Season.
+    Column("season_id", ForeignKey("season.id"), primary_key=True),
+    Column("slot_id", ForeignKey("coach_slot.id"), primary_key=True),
+    Column("pool_id", ForeignKey("pool.id"), nullable=False),
+    Column("position", Integer, nullable=False),  # draft order, from 0
+)
+
+# A Pool's Draft, from the moment it starts. What happened in it is `draft_event`.
+drafts = Table(
+    "draft",
+    metadata,
+    Column("pool_id", ForeignKey("pool.id"), primary_key=True),
+    Column("status", String(16), nullable=False),  # "live" | "paused" | "done"
+    Column("version", Integer, nullable=False),  # goes up with every change
+    Column("turn_ends_at", UtcDateTime),  # while live
+    Column("seconds_left", Integer),  # while paused
+    Column("pause_reason", String(32)),  # "admin" | "nobody-picking"
+)
+
+draft_events = Table(
+    "draft_event",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("pool_id", ForeignKey("pool.id"), nullable=False),
+    Column("seq", Integer, nullable=False),
+    Column("slot_id", ForeignKey("coach_slot.id"), nullable=False),
+    Column("species_id", String(64)),  # none for a Skipped Pick
+    Column("points", Integer),
+    Column("at", UtcDateTime, nullable=False),
+    UniqueConstraint("pool_id", "seq", name="one_event_at_a_time"),
+    UniqueConstraint("pool_id", "species_id", name="drafted_once_per_pool"),
+)
+
+tera_captains = Table(
+    "tera_captain",
+    metadata,
+    Column("pool_id", ForeignKey("pool.id"), primary_key=True),
+    Column("slot_id", ForeignKey("coach_slot.id"), primary_key=True),
+    Column("species_id", String(64), primary_key=True),
+)
+
+planner_boards = Table(
+    "planner_board",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("season_id", ForeignKey("season.id"), nullable=False),
+    Column("slot_id", ForeignKey("coach_slot.id"), nullable=False),
+    Column("name", String(64), nullable=False),
+    Column("species", JSON, nullable=False),
+    Column("updated_at", UtcDateTime, nullable=False),
+)

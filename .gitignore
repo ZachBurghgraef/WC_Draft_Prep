@@ -23,3 +23,6 @@ next-env.d.ts
 
 # Generated data (rebuild with `npm run export-dex` then `uv run python -m wcd_api.kg.build`)
 services/api/data/
+
+# Local league data (SQLite)
+*.sqlite3

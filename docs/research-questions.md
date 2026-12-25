@@ -58,16 +58,81 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/battle-analytics/spec.md` (Zach, 2026-12-20). Per-**Coach** metrics are the focus; league-wide is low priority.
 - **Status:** open
 
+### Game-state score: total health and 1v1s won
+
+- **Question:** How should a **Battle's** state be scored from each side's total health and the 1v1s its remaining Pokémon win? Open: how 1v1s handle priority, items, recovery and toss-ups (rules are proposed), status and stalemates (no rule yet), whether crits are ignored, how soft checks feed into the scores, how the two scores combine and become the **Win Bar's** chance to win, and which likely **Set** to assume live.
+- **Settled so far:** one calculation is used twice. Live, it uses revealed information plus likely **Sets** and drives the **Win Bar**. After the **Match**, it uses real **Sets**, but judges each decision on what the **Coach** could have known. Total health, not Pokémon left, is the general benchmark. A Pokémon wins a 1v1 if it knocks the other out first, using current health, speed and each side's strongest move. Damage rolls are worst case, not average, so a knockout counts only if it is guaranteed. Every move is assumed to hit until there is a stochastic version. A healthy Pokémon with a setup move is also checked as if it had clicked that move once; healthy means it survives one hit from the Pokémon it faces in that 1v1. Status moves other than sleep get the same one-click check, and every matchup keeps two separate results: with no free turn (both sides just attack), and with a free turn (after taking a hit and using one setup or status move). No free turn is used for status flips, forced switches, trapping and 1v1s lost. A free turn is used for unchecked threats and how valuable a Pokémon still is. The **Win Bar** weighs both equally, so a matchup won only with a free turn is half a win until the move lands. Live, a status or setup move counts only if it has been revealed or is part of the likely **Set**. Scores are recalculated every turn from current health. Soft checks have two proxies: switch-ins remaining (current health divided by damage taken switching in), and how often the 1v1 is still won at a few health levels or against a boosted threat.
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
+- **Status:** open
+
+### Stochastic 1v1s
+
+- **Question:** Does scoring 1v1s with real odds (hit chance, crits and damage rolls as probabilities) describe a **Battle's** state better than the worst-case rule, enough to be worth the extra computing?
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). A later experiment; the first version uses worst-case rolls and assumes every move hits.
+- **Status:** open (planned for after the first version)
+
+### What each Pokémon contributes to a Match
+
+- **Question:** Which contributions beyond KOs and damage should be tracked for each Pokémon, and how? Open: what else belongs in the list, whether to show how much pressure came from speed or priority (proposed), whether healing includes teammates and passive recovery, whether turning a loss into a toss-up is a flip, how to show hazard damage that sets up another Pokémon's KO, when a switch counts as forced, whether moves that trap and deal damage count as traps, and what counts as stalling out a move's PP. PP isn't in the battle log, so it comes from replaying the input log, or is estimated from moves used in public replays.
+- **Settled so far:** no value score. Show each contribution as its own number: 1v1s flipped by paralysis, burn or poison (including Toxic), turns lost to full paralysis, turns skipped to sleep or freeze (no flips, because they flip everything; a Pokémon's own Rest is logged separately), hazard damage credited to whoever set the hazards, damage burns and poison deal over time, damage a burn cuts, damage saved by good switches (credited to the Pokémon that came in), damage absorbed on switching in, forced switches as one number (times it pressured the opponent into switching out or sacking a Pokémon that is losing the 1v1, to show speed control), trapping (turns, whether the target was losing its 1v1, and the payoff, with abilities apart from moves), setup moves used while the opponent used Protect, and those used while the opponent switched (two separate numbers for now), moves stalled out of PP (credit split by how much of the PP each Pokémon used up), healing done and knockouts. Each **Match** also gets a Tera summary, as numbers only with no written interpretation: turn used, 1v1s flipped right away, 1v1s and knockouts enabled later, damage saved, and turns until it paid off.
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
+- **Status:** open
+
+### Player skill from battle decisions
+
+- **Question:** Can a **Coach's** skill be scored from how they play? Open: how to weight bad switch-ins by matchups (a formula is proposed), which other habits count and how much, how to size the credit for hazard removal, how big the parts of the Tera score are, how to value the turn a survival Tera buys, how many **Battles** are needed (see the filter question below), how to separate skill from **Roster** strength, luck and the opponent's choices, and who sees the score.
+- **Settled so far:** all signals are combined, and bad habits reduce the score significantly, starting with the first **Battle** they appear in. A Kalman filter carries the score across **Battles**: it gets harder to move after a few, but never impossible. Each decision is judged by whether it improved the game state, not by how the **Battle** ended. Kills, deaths and 1v1s lost are logged per **Coach** but don't count toward the score, because of luck. Attacking into an obvious immunity or resist is a bad habit, unless that Pokémon switched in that same turn. Early Tera and staying in on a lost matchup are not bad habits in themselves. A sack can still lower the score on the turn it happens, with no special treatment, because a game-winning one keeps earning points on the turns after. Bad switch-ins are the first signal: damage taken on switching in, compared with what the rest of the **Team** would have taken, and weighted by the Pokémon's good matchups. Wasted status moves, ignoring hazards and misjudged speed are set aside. Credit for keeping a sweeper healthy is rejected, because which Pokémon is the sweeper is subjective and the definition becomes circular as its checks drop. Scouting isn't scored either, because it can tell **Sets** apart but can also give the opponent a free turn to boost: what each **Coach** revealed is only logged. Stats based on real **Sets** and the **Full Log** are open to everyone in the **League** once a **Match** ends. Removing hazards with Defog or Rapid Spin raises the score. Tera has one score: the immediate effect of the type change (weighing both 1v1 metrics equally, so a flip in only one earns half credit) plus every later difference, good or bad, including holes it opens for a setup sweeper. It has no fixed cost. The only extra penalty is for a survival Tera that wastes its turn; one with a high-value turn helps heavily.
+- **Relates to:** "Player skill in the recommender" above. This is a possible skill measure for our own **League**; whether the recommender uses it is still open.
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22)
+- **Status:** open
+
+### How to tune the skill score's filter
+
+- **Question:** A Kalman filter carries each **Coach's** skill score across **Battles**. How should its noise (how much one **Battle's** score varies by chance) and drift (how much skill can change between **Battles**) be set with so few **Matches** in a **Season**? Also open: how uncertain a new **Coach** starts, and whether the score carries over between **Seasons**. Proposed: start at the **League** average with high uncertainty, and add a little uncertainty back between **Battles**.
+- **Possible experiment:** on recorded **Battles**, try several settings and see which best predicts each **Coach's** next **Battle** score.
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-23). Decide before the skill score is built.
+- **Status:** open
+
 ### Neon or Postgres on the VM
 
 - **Question:** Keep Postgres on Neon's free plan, or run it in the same Docker Compose file on the Oracle VM? Neon sleeps after 5 idle minutes, so the first request after a quiet spell waits for it to wake; Postgres on the VM avoids that and the network hop, but backups become ours to run.
+- **Privacy (2026-12-23):** on Neon, one more company would hold player data (ADR 0013). A point for keeping it on the VM.
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
-- **Status:** open (Neon is the default for now)
+- **Status:** open (not needed for the first deploy: no code uses Postgres yet, 2026-12-22)
 
 ### Reliability of Oracle's free Arm VM
 
 - **Question:** Does the Always Free Arm VM stay up without being reclaimed or limited, even on Pay As You Go? Note how long it runs without trouble before the first **Season**.
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
+- **Status:** open
+
+### MVP race formula for Pokémon
+
+- **Question:** How should the season MVP race rank Pokémon? KOs minus faints is the placeholder, but it favours attackers over walls and support. Should indirect KOs credit the Pokémon that caused them, and does a second race (damage taken, healing) cover support? How did the league's old Excel sheets rank it, and which past stats can be imported?
+- **Source:** `.scratch/site-structure/spec.md` (Zach, 2026-12-23). Zach will share the sheets in a later session.
+- **Status:** open
+
+### Forcing progress against a team
+
+- **Question:** How do you force progress against a team, meaning every answer the opponent has costs them something? Can our knowledge graph experiments find the combinations that do it?
+- **Zach's example:** Galarian Slowking uses Future Sight, then Hoopa-Unbound comes in and can click almost any move, because whatever switches in has to take the attack and Future Sight together. This isn't the same as breaking a defensive core.
+- **Possible experiment (proposed):** use the graph to find pairs where one Pokémon's delayed or lasting pressure (Future Sight, hazards, status, trapping) hits what normally checks its partner. Then see in replays whether **Teams** with those pairs gain ground more often, allowing for player skill.
+- **Relates to:** "Player skill in the recommender", "Loop scoring" and "Game-state score" (a way to measure ground gained).
+- **Source:** Learn section planning, `.scratch/learn/battle-strategy.md` (Zach, 2026-12-23). Come back to it when we run the knowledge graph experiments. Zach put the Learn lesson on hold until then.
+- **Status:** open
+
+### Do the Learn lessons work?
+
+- **Question:** Do **Coaches** make fewer of the mistakes a lesson covers after playing it? Possible signals: whether their first pick after the rewind is the better play, and how often the same mistake shows up in their **Battles** before and after. Nothing is recorded today.
+- **Relates to:** "Player skill from battle decisions", since a **Coach** who improves for other reasons looks the same.
+- **Source:** playable Learn lessons, `apps/web/src/lib/learn/` (2026-12-23)
+- **Status:** open
+
+### Playoffs
+
+- **Question:** How do playoffs work, and do they bring **Pools** together? Not designed yet.
+- **Settled so far:** **Pools** can play each other during the regular **Season**, depending on the **Season** and its **Schedule** (Zach, 2026-12-24).
+- **Source:** `.scratch/site-structure/spec.md` (2026-12-23)
 - **Status:** open
 
 ### Login inside the embedded Showdown client
@@ -76,10 +141,131 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
 - **Status:** open
 
+### How long to keep saved Battles
+
+- **Question:** When M3 starts saving each **Battle**'s **Full Log**, how long are they kept, and what happens to a **Coach**'s name in them once the Coach has left (ADR 0013)?
+- **Source:** privacy check (2026-12-23)
+- **Status:** open
+
+### How often a battle pass gets in a Coach's way
+
+- **Question:** A pass covers one network for 12 hours (ADR 0011). How often do **Coaches** lose access because their address changes (phones, VPNs, iCloud Private Relay), and is 12 hours right? If it's a nuisance, hosting our own client would let a cookie replace it.
+- **Source:** ADR 0011 (2026-12-23)
+- **Status:** open
+
+### Arm image size and build time on the VM
+
+- **Question:** How long does `docker compose up --build` take on the 2-core Arm VM, and is the disk enough? The API image's first stage installs the whole web app to run `export-dex`. If builds are slow, build the images in GitHub Actions (free Arm runners) and pull them from GHCR instead of building on the VM.
+- **Source:** Docker and Caddy setup (2026-12-21)
+- **Status:** open
+
+### SQLite or Postgres for league data
+
+- **Question:** League access data (slots, invites, sessions) runs on SQLite through SQLAlchemy on the API's volume. Keep it there for 12 to 30 users (backups are one file), or move it to Postgres with the job queue? This feeds the "Neon or Postgres on the VM" question above. Switching is a `WCD_DATABASE_URL` change plus a driver. Schema migrations are in place (`docs/migrations.md`, 2026-12-24).
+- **Source:** `services/api/src/wcd_api/access/` (2026-12-21)
+- **Status:** open
+
+### Which league rules live in the battle server's format file, and which are looked up live
+
+- **Question:** A custom format (for example `[Gen 9] WC Draft`) is a file in the `services/showdown` overlay, committed to git and copied into the image at build time (ADR 0003). Changing it means a rebuild and restart, which ends **Battles** in progress, or Showdown's `/hotpatch formats` on the running server (but a hotpatched file that isn't also committed is lost at the next rebuild). Which rules belong in that file (clauses, mechanics, standing bans), and which should the battle server read live from league settings so an **Admin** can change them with no deploy (**Rosters**, point values, per-league bans, a second format)? How does it read them: polling the API, or the site pushing changes?
+- **Source:** Zach, review of PR 11 (2026-12-21). Decide before M3's format and roster-only team validation.
+- **Status:** open
+
+### Where the live view's likely Sets come from
+
+- **Question:** The live view uses likely **Sets** from OU. Do **Sets** built from OU usage stats hold together, given that the stats count moves, items and spreads separately, and how many OU games are enough to trust one? If they aren't good enough, ask Smogon for permission to use the **Sets** in its analyses, which are copyrighted. Proposed fallback for a Pokémon with no OU **Sets**: its own Smogon tier.
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). Decide before M9.
+- **Status:** open
+
+### What counts as a Pin, and how coverage moves are ranked
+
+- **Question:** The strong **Sets** tab finds **Pins**: outcomes one Pokémon's **Set** forces on another. They are offensive only, so walls don't count. Do they go beyond guaranteed one-hit knockouts, and how easily broken can one be before it is left off? Zach's example, Choice Band Hoopa-Unbound's Knock Off on Galarian Slowking, always knocks out a maximum-bulk Slowking holding an ordinary item (128 to 151%), but usually not one with no item (86 to 102%). The tab also shows how well each Pokémon's STAB types cover the other team. After STAB it lists the highest-damaging move of each other type, one per type. Is power times the attacking stat used, leaving out moves that cost a turn, the right way to pick it?
+- **Source:** `.scratch/player-skill/spec.md` (Zach, 2026-12-22). Decide before M5.
+- **Status:** open. A first version is built with the proposed rules (2026-12-24): one-hit knockouts only, every breaker listed, coverage moves ranked by power times stat. Zach asked to see every move that is a **Pin**, for one chosen Pokémon at a time, with a more accurate move beside any that can miss (2026-12-24). Speed isn't counted. A menu shows the **Pins** after a +1 or +2 boost from a move the Pokémon can learn (Zach, 2026-12-24). Zach to say whether a **Pin** should need to move first, and whether boosts from abilities such as Moxie or Contrary should count.
+
+### Limits on slow graph queries and repeated requests
+
+- **Question:** Any signed-in **Coach** can send a graph query that runs for as long as it likes (one over a 1,000-fact test graph was still going after 15 seconds), and the API has no request limits. What time limit fits real queries, and does the API need request limits for a league of 12 to 30 people?
+- **Source:** security check against common flaws in AI-written sites (2026-12-24)
+- **Status:** open
+
+### Follow Smogon's newer Gen 9 draft rules?
+
+- **Question:** Smogon's 2026 draft tours allow 2 or 3 **Tera Captains** worth 28 points together, where we allow 2 worth 25 (ADR 0008). Captain prices now count toward that limit, so 25 is tighter than it was: should it go up to 28, and is a third captain allowed? They also ban sleep moves other than Yawn, Shadow Tag, Quick Claw, King's Rock and Razor Claw. Which of these does the **League** want? All of them are settings already. The **League's** own spreadsheet also prices some Pokémon differently from Smogon's (Kingambit is 10, or 14 as a captain, not 9 or 13): which list does the first **Season** use?
+- **Settled so far:** a **Tera Captain** costs its captain price instead of its **Point Value**, out of the same 90 points (Zach, 2026-12-24). The **Tier List** holds both, and a Pokémon without a captain price can't be one.
+- **Source:** sign-up post and point sheet for Smogon's Autumn Seasonal 2026 (2026-12-24)
+- **Status:** open
+
+### When Tera Captains lock
+
+- **Question:** **Coaches** name their **Tera Captains** after the **Draft**. Until when may they change them: the first **Match**, a deadline, or never once saved? For now they can change them at any time.
+- **Source:** building the live draft (2026-12-24). Decide before M3 checks **Teams** on the **Battle Server**.
+- **Status:** open
+
+### Who notices when backups stop
+
+- **Question:** The backup service marks itself unhealthy when a copy fails, but only someone looking at the server sees it. The upload address also expires on a date Zach picks. Should the Admin page show when the last copy was made, or should something message Zach?
+- **Source:** ADR 0014 (2026-12-24)
+- **Status:** open
+
+### A copy outside the Oracle account
+
+- **Question:** The server and its backups share one Oracle account, so losing the account loses both. Is that worth a second place for copies, given that another company, or Zach's own computer, would then hold (locked) player data?
+- **Source:** ADR 0014 (2026-12-24)
+- **Status:** open
+
+### Coaches in more than one League
+
+- **Question:** The Leagues page can list several **Leagues**, but the planner, draft room and prep sheet use only the first. Will anyone be in two, so that each page has to know which **League** it is for?
+- **Source:** `.scratch/site-structure/spec.md`, question 4 (2026-12-24)
+- **Status:** open
+
 ## Closed
+
+### Does cancelling Discord's token make it ask for permission every time
+
+- **Question:** The API cancels Discord's access token right after sign-in (ADR 0013). Does Discord then show its permission page at every sign-in, and is that worth it?
+- **Answer (Zach, 2026-12-24):** Yes, and it's worth it: keep cancelling. After signing out of the live site, Zach was asked for permission again although the site sends `prompt=none`, which skips the page for someone who has already agreed. Cancelling the token is the likely cause; signing in without cancelling wasn't tried. It costs a **Coach** one click per sign-in, about every 30 days.
+- **Status:** closed
+
+### Does Caddy see real visitor addresses on the VM
+
+- **Question:** "Open the battle server" lets in the network Caddy says the **Coach** came from (ADR 0011), which had only been checked with local containers. Does Docker hide real addresses on the VM?
+- **Answer (2026-12-24, on the VM):** No, it sees them. Zach opened the **Battle Server** from a computer and linked a Showdown name there, while a phone, asked to be on mobile data, got no reply. Not yet tried with two **Coaches** on different networks.
+- **Status:** closed
+
+### Guests on the Battle Server
+
+- **Question:** Guests could still open the server and see the lobby's user list. Is that enough for ADR 0007, or should the server drop any connection that doesn't log in?
+- **Answer (Zach, 2026-12-23):** No guests: someone is logged in as a **Coach** or not on the server. Until they log in they see nothing, and they're disconnected after 2 minutes. See ADR 0012.
+- **Status:** closed
+
+### Real player IPs behind Caddy
+
+- **Question:** Does Showdown see each player's real IP behind Caddy, which its bans and rate limits would need?
+- **Answer (2026-12-23):** It no longer should. Showdown is kept from seeing addresses, and each connection gets a made-up one, so nothing by address can hit everyone. See ADR 0013.
+- **Status:** closed
+
+### Proving a Coach owns the Showdown name they link
+
+- **Question:** Should the site prove a **Coach** owns the Showdown username they link, so nobody can claim another Coach's name and lock them out?
+- **Answer (Zach, 2026-12-21):** Yes, with a quick check at linking rather than Admin approval: a one-time code from `/account`, typed as `/leaguelink CODE` on the Battle Server while logged in as that name. See ADR 0010.
+- **Status:** closed
 
 ### Recommender graph storage
 
 - **Question:** Store the recommender's edges in Postgres or a graph database?
 - **Answer (Zach, 2026-12-20):** Postgres tables, loaded into NetworkX in the Python API for loop and path computation. See `docs/adr/0009-recommender-edges-in-postgres-with-networkx.md`.
+- **Status:** closed
+
+### Matchup prep: what goes on the facts tab
+
+- **Question:** What else goes on the matchup facts tab?
+- **Answer (Zach, 2026-12-23):** Nothing more. It holds the full type charts, base stats, the speed chart, and **Pins** and STAB coverage. See `.scratch/matchup-prep/spec.md`.
+- **Status:** closed
+
+### What the prep sheet's calcs assume without likely Sets
+
+- **Question:** The prep sheet no longer shows likely **Sets**. What should its damage calcs and threat list assume about an opponent's Pokémon?
+- **Answer (Zach, 2026-12-22 and 2026-12-23):** The calc shows damage against maximum bulk and no bulk, and the **Coach** can edit any **Set**. There is no threat list, because **Pins** and STAB coverage do its job. See `.scratch/matchup-prep/spec.md`.
 - **Status:** closed

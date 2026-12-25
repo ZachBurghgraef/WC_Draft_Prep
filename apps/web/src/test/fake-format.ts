@@ -15,10 +15,12 @@ export function fakeSpecies(overrides: Partial<FormatSpecies> & { name: string }
   return {
     id: overrides.name.toLowerCase().replace(/[^a-z0-9]/g, ""),
     num: 0,
+    sprite: overrides.name.toLowerCase(),
     types: ["Normal"],
     baseStats: stats(50),
     abilities: [],
     evos: [],
+    requiredItem: null,
     prevo: null,
     tier: "OU",
     isNonstandard: null,
@@ -47,6 +49,26 @@ export function fakeFormat(overrides: Partial<GameFormat> = {}): GameFormat {
     teamSize: 6,
     species: () => FAKE_SPECIES,
     types: () => FAKE_TYPES,
+    moves: () => [],
+    move: (name) => ({
+      name,
+      type: "Normal",
+      description: `Uses ${name}.`,
+      traits: [],
+      attack: null,
+    }),
+    learns: () => Promise.resolve(false),
+    teraTypes: () => [],
+    typesWithTera: ({ types }) => ({ stab: types, defending: types }),
+    battleForm: (species) => species,
+    attackOf: ({ attack }) => attack,
+    selfBoosts: () => ({}),
+    resistBerry: () => undefined,
+    damage: () => ({ low: 0, high: 0 }),
+    withAbility: (_ability, _type, multiplier) => multiplier,
+    // Easy to work out by hand: EVs add up to 63, and any nature adds 10%.
+    calcStat: (_stat, base, evs, nature) =>
+      Math.floor((base * 2 + Math.floor(evs / 4)) * (nature ? 1.1 : 1)),
     ...overrides,
   };
 }

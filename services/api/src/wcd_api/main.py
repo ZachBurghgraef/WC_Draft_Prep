@@ -1,26 +1,101 @@
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import logging
+import os
+from collections.abc import AsyncIterator
 from functools import lru_cache
 from typing import Any
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from rdflib import Graph
 from rdflib.query import ResultRow
+from sqlalchemy.exc import SQLAlchemyError
 
+from wcd_api.access.routes import current_coach, get_store
+from wcd_api.access.routes import router as access_router
 from wcd_api.jobs import JobRegistry
 from wcd_api.kg import build_graph, load_dex
+from wcd_api.kg.query import query_local
+from wcd_api.season.routes import get_seasons
+from wcd_api.season.routes import router as season_router
 
-app = FastAPI(title="WC Draft League API")
+DEFAULT_CORS_ORIGINS = "http://localhost:3000"
+PURGE_SECONDS = 10 * 60
+PICK_TIMER_CHECK_SECONDS = 1
+
+logger = logging.getLogger(__name__)
+
+
+def cors_origins(env: str | None = None) -> list[str]:
+    """Origins allowed to call the API from a browser: `WCD_CORS_ORIGINS`, comma-separated.
+
+    Defaults to the local Next.js dev server. In production it's the site's URL on Vercel.
+    """
+    raw = os.environ.get("WCD_CORS_ORIGINS", DEFAULT_CORS_ORIGINS) if env is None else env
+    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+
+
+async def purge_forever() -> None:
+    while True:
+        await asyncio.sleep(PURGE_SECONDS)
+        try:
+            await asyncio.to_thread(get_store().purge_expired)
+        except SQLAlchemyError:
+            logger.exception("Couldn't clear out expired records; trying again next time.")
+
+
+async def run_pick_timers() -> None:
+    """Skips Coaches whose Pick Timer ran out, whether or not anyone has the draft room open."""
+    while True:
+        await asyncio.sleep(PICK_TIMER_CHECK_SECONDS)
+        try:
+            await asyncio.to_thread(get_seasons().expire_turns)
+        except FileNotFoundError as err:
+            logger.warning("Seasons and drafts are off: %s", err)
+            return
+        except Exception:  # one bad draft mustn't stop every other draft's timer
+            logger.exception("Couldn't check the pick timers; trying again in a second.")
+
+
+@contextlib.asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Clears out expired sessions, battle passes and the like at startup, then every few minutes
+    (ADR 0011, ADR 0013). Keeps the Pick Timers of live Drafts too."""
+    await asyncio.to_thread(get_store().purge_expired)
+    timers = [asyncio.create_task(purge_forever()), asyncio.create_task(run_pick_timers())]
+    try:
+        yield
+    finally:
+        for timer in timers:
+            timer.cancel()
+
+
+# The interactive docs list every endpoint, so they're off unless asked for (local work).
+api_docs = bool(os.environ.get("WCD_API_DOCS"))
+app = FastAPI(
+    title="WC Draft League API",
+    lifespan=lifespan,
+    docs_url="/docs" if api_docs else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if api_docs else None,
+)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=cors_origins(),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 jobs = JobRegistry()
+
+# Everything except /health, sign-in and invite previews needs a Coach's session (ADR 0007).
+app.include_router(access_router)
+app.include_router(season_router)
+signed_in = APIRouter(dependencies=[Depends(current_coach)])
 
 
 @lru_cache(maxsize=1)
@@ -48,12 +123,12 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/jobs/kinds")
+@signed_in.get("/jobs/kinds")
 def job_kinds() -> list[str]:
     return jobs.kinds
 
 
-@app.post("/jobs", status_code=202)
+@signed_in.post("/jobs", status_code=202)
 def create_job(req: JobRequest, background: BackgroundTasks) -> dict[str, str]:
     try:
         job = jobs.create(req.kind, req.params)
@@ -63,7 +138,7 @@ def create_job(req: JobRequest, background: BackgroundTasks) -> dict[str, str]:
     return {"id": job.id, "status": job.status}
 
 
-@app.get("/jobs/{job_id}")
+@signed_in.get("/jobs/{job_id}")
 def get_job(job_id: str) -> dict[str, Any]:
     job = jobs.get(job_id)
     if job is None:
@@ -77,14 +152,17 @@ def get_job(job_id: str) -> dict[str, Any]:
     }
 
 
-@app.post("/kg/sparql")
+@signed_in.post("/kg/sparql")
 def sparql(req: SparqlRequest) -> list[dict[str, str]]:
     """Read-only SPARQL SELECT over the Pokémon graph."""
     try:
-        result = graph().query(req.query)
+        result = query_local(graph(), req.query)
     except Exception as exc:  # noqa: BLE001 - surface parse errors to the caller
         raise HTTPException(400, str(exc)) from None
     if result.type != "SELECT":
         raise HTTPException(400, "Only SELECT queries are supported")
     rows = [row for row in result if isinstance(row, ResultRow)]
     return [{str(k): str(v) for k, v in row.asdict().items()} for row in rows]
+
+
+app.include_router(signed_in)
