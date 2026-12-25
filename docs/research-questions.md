@@ -140,12 +140,6 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** privacy check (2026-12-23)
 - **Status:** open
 
-### History when a Coach Slot changes hands
-
-- **Question:** The History section shows how players did across **Seasons**, but **Seasons** belong to **Coach Slots** (ADR 0015). If someone new claims a slot, its old **Seasons** would look like theirs. Should a **Season** remember who held each slot, and what should it show once that **Coach** has deleted their account (ADR 0013)?
-- **Source:** back end skeleton, `services/api/src/wcd_api/home.py` (2026-12-24)
-- **Status:** open (settle before History is built)
-
 ### Where Battle logs are kept
 
 - **Question:** Files on the server, or Oracle's file storage?
@@ -275,4 +269,10 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** The game state behind the **Win Bar** needs `@smogon/calc`, which is JavaScript. Calculate it in TypeScript or Python?
 - **Answer (Zach, 2026-12-25):** Once, in TypeScript. Live, it runs in the browser; after the **Match**, the server runs the same code. See `apps/web/src/lib/win-bar/`.
+- **Status:** closed
+
+### History when a Coach Slot changes hands
+
+- **Question:** **Seasons** belong to **Coach Slots** (ADR 0015), so if someone new claims a slot, would its old **Seasons** look like theirs?
+- **Answer (Zach, 2026-12-25):** No. Each **Season** remembers who held each slot. If that **Coach** deletes their account, History shows "former coach" instead of a name (ADR 0013).
 - **Status:** closed
