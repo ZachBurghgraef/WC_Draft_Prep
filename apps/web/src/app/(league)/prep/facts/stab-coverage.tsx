@@ -16,9 +16,9 @@ export function StabCoverageTables(threats: Record<Side, readonly ShownThreat[]>
     <section>
       <SectionHeading eyebrow="General threats" title="STAB coverage">
         <p className="max-w-xl text-right">
-          STAB is the bonus for moves of a Pokémon&apos;s own type. Yellow moves do at least normal
-          damage to something that resists its STAB types. Hover to see what, or click to add the
-          move to your set
+          STAB is the bonus for moves of a Pokémon&apos;s own type. Yellow moves are super effective
+          against something that resists its STAB types. Hover to see what, or click to add the move
+          to your set
         </p>
       </SectionHeading>
       <div className="space-y-4">

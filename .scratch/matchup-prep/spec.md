@@ -302,7 +302,8 @@ checked, belong to `../player-skill/spec.md` and are not repeated here.
 - The **Coach** picks one Pokémon from either team, and the other team is stacked below it. Each row lists every attack
   that is a **Pin** there. The picked Pokémon's attacks that aren't a **Pin** on anyone are listed last.
 - An attack that can miss comes with the next more accurate one of its type, here and in STAB coverage.
-- Coverage moves that answer something resisting the STAB types stay yellow. Hovering over one shows pictures of what it
+- Coverage moves that are super effective against something resisting the STAB types are yellow; normal damage isn't
+  enough (Zach, 2026-12-25). Hovering over one shows pictures of what it
   answers; the pictures aren't on the move itself.
 - Clicking a move opens a pop-up that adds it to that Pokémon's **Set** for the week.
 
