@@ -41,6 +41,8 @@ class DraftRules:
     roster_size: int
     point_budget: int
     pool: Mapping[str, Draftable]  # by species id
+    tera_captains: int  # how many each Coach may have
+    tera_budget: int  # the most those may cost together
 
     @cached_property
     def captain_prices(self) -> dict[str, int]:
@@ -52,7 +54,8 @@ class DraftRules:
 class Pick:
     slot_id: int
     species_id: str
-    points: int
+    points: int  # its Point Value; a Tera Captain costs its captain price instead
+    captain: bool = False
 
 
 @dataclass(frozen=True)
@@ -186,7 +189,9 @@ class Draft:
         return frozenset(p.species_id for roster in self.rosters.values() for p in roster)
 
     def points_left(self, slot_id: int) -> int:
-        return self.rules.point_budget - sum(p.points for p in self.rosters[slot_id])
+        roster = self.rosters[slot_id]
+        captains = [p.species_id for p in roster if p.captain]
+        return self.rules.point_budget - points_spent(roster, captains, self.rules.captain_prices)
 
     def most_for_next_pick(self, slot_id: int) -> int:
         """The most this Coach can spend now and still fill their Roster from what's left."""
@@ -198,7 +203,8 @@ class Draft:
 
     # --- Steps ---------------------------------------------------------------------------------
 
-    def pick(self, slot_id: int, species_id: str) -> Draft:
+    def pick(self, slot_id: int, species_id: str, *, captain: bool = False) -> Draft:
+        """Draft a Pokémon, as one of the Coach's Tera Captains if `captain`."""
         turn = self.turn
         if turn is None:
             raise DraftError("draft-over", "This draft is finished.")
@@ -213,18 +219,32 @@ class Draft:
         mine = {d.species for d in held if d}
         if entry.species in mine:
             raise DraftError("same-species", "You already have another forme of that Pokémon.")
-        if entry.points > self.points_left(slot_id):
+        cost = entry.tera_points if captain else entry.points
+        if cost is None:
+            raise DraftError("cannot-be-captain", "That Pokémon can't be a Tera Captain.")
+        if cost > self.points_left(slot_id):
             raise DraftError(
                 "over-budget",
-                f"That costs {entry.points} points and you have {self.points_left(slot_id)} left.",
+                f"That costs {cost} points and you have {self.points_left(slot_id)} left.",
             )
         most = self.most_for_next_pick(slot_id)
-        if entry.points > most:
+        if cost > most:
             raise DraftError(
                 "cannot-fill-roster",
                 f"You can spend at most {most} on this pick, or you couldn't fill your roster.",
             )
-        return Draft(self.rules, (*self.events, Pick(slot_id, species_id, entry.points)))
+        pick = Pick(slot_id, species_id, entry.points, captain)
+        if captain:
+            roster = [*self.rosters[slot_id], pick]
+            check_tera_captains(
+                roster,
+                [p.species_id for p in roster if p.captain],
+                self.rules.captain_prices,
+                most=self.rules.tera_captains,
+                tera_budget=self.rules.tera_budget,
+                point_budget=self.rules.point_budget,
+            )
+        return Draft(self.rules, (*self.events, pick))
 
     def skip(self) -> Draft:
         """The Pick Timer ran out: whatever wasn't picked this turn is owed."""

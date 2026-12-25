@@ -30,7 +30,7 @@ def rules(
         "rotomwash": Draftable(8, "rotom", 8),
         "rotomheat": Draftable(7, "rotom", None),
     }
-    return DraftRules(order, size, budget, pool)
+    return DraftRules(order, size, budget, pool, tera_captains=2, tera_budget=25)
 
 
 def pick_any(draft: Draft) -> Draft:
@@ -43,9 +43,9 @@ def on_the_clock(draft: Draft) -> int | None:
     return draft.turn.slot_id if draft.turn else None
 
 
-def refusal(draft: Draft, slot: int, species: str) -> str:
+def refusal(draft: Draft, slot: int, species: str, *, captain: bool = False) -> str:
     with pytest.raises(DraftError) as err:
-        draft.pick(slot, species)
+        draft.pick(slot, species, captain=captain)
     return err.value.code
 
 
@@ -208,3 +208,24 @@ def test_a_tera_captain_costs_its_captain_price_instead_of_its_points() -> None:
     assert captains("star", point_budget=36) == "ok"
     assert captains("star", point_budget=35) == "roster-over-budget"
     assert captains("star", "mid", point_budget=33) == "ok"  # one dearer, one cheaper
+
+
+def test_a_pick_can_be_made_a_tera_captain_at_its_captain_price() -> None:
+    draft = Draft(rules(order=(A,))).pick(A, "star", captain=True)
+    assert (draft.points_left(A), draft.most_for_next_pick(A)) == (68, 67)  # 90, less 22
+    assert draft.pick(A, "mon1").points_left(A) == 67
+    assert draft.undo().points_left(A) == 90
+
+
+def test_a_tera_captain_pick_has_to_fit_every_limit() -> None:
+    alone = Draft(rules(order=(A,)))
+    assert refusal(alone, A, "rotomheat", captain=True) == "cannot-be-captain"
+    star = alone.pick(A, "star", captain=True)
+    assert refusal(star, A, "rotomwash", captain=True) == "captains-over-budget"  # 22 + 8
+    two = star.pick(A, "mon1", captain=True)
+    assert refusal(two, A, "mon2", captain=True) == "too-many-captains"
+    # Star is 19 points, so only its captain price is too much here.
+    tight = Draft(rules(order=(A,), budget=23))
+    assert refusal(tight, A, "star", captain=True) == "cannot-fill-roster"
+    assert tight.pick(A, "star").points_left(A) == 4
+    assert refusal(Draft(rules(order=(A,), budget=21)), A, "star", captain=True) == "over-budget"

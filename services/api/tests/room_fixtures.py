@@ -28,10 +28,12 @@ class Room:
         body: dict[str, Any] = r.json()
         return body
 
-    def pick(self, headers: dict[str, str], species: str) -> str:
+    def pick(self, headers: dict[str, str], species: str, *, captain: bool = False) -> str:
         """ "ok" or the refusal's code."""
         r = self.league.client.post(
-            f"/pools/{self.pool}/draft/picks", json={"species_id": species}, headers=headers
+            f"/pools/{self.pool}/draft/picks",
+            json={"species_id": species, "tera_captain": captain},
+            headers=headers,
         )
         return "ok" if r.status_code == 204 else str(r.json()["detail"]["code"])
 

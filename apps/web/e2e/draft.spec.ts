@@ -132,20 +132,31 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
     await new Promise((resolve) => setTimeout(resolve, 1000));
     await route.continue();
   });
-  await gary.getByRole("button", { name: "Draft Corviknight for 12" }).click();
-  await chosen(gary, "Toxapex", 9);
+  await expect(gary.getByRole("button", { name: "Draft Corviknight for 12" })).toBeVisible();
+  await gary.getByRole("checkbox", { name: "As a Tera Captain, for 15" }).check();
+  await gary.getByRole("button", { name: "Draft Corviknight for 15" }).click();
+  await chosen(gary, "Toxapex", 9); // at its normal price: the Tera choice doesn't carry over
   await expect(garyRosters.getByText("Corviknight")).toBeVisible();
   await gary.getByRole("button", { name: "Draft Toxapex for 9" }).click();
   await expect(page.getByRole("table", { name: "Rosters" }).getByText("Toxapex")).toBeVisible();
   await expect(garyRosters.getByText("(catch-up)")).toHaveCount(1);
+  // Everyone sees the captain and what's left of the points right away: 90, less 15 and 9.
+  await expect(page.getByRole("cell", { name: /Corviknight 15 .*Tera/ })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: /^Gary 66 points left/ })).toContainText(
+    "1 of 2 Tera Captains",
+  );
   await draft(page, "Pikachu", 2);
 
-  // The finished board stays, and each coach names their Tera Captains.
+  // The finished board stays, and coaches can still change their Tera Captains.
   await expect(gary.getByText("The Pool A draft is finished.")).toBeVisible();
-  await gary.getByRole("checkbox", { name: "Corviknight 12, or 15 as a captain" }).check();
+  const corviknight = gary.getByRole("checkbox", { name: "Corviknight 12, or 15 as a captain" });
+  await expect(corviknight).toBeChecked();
+  await corviknight.uncheck();
   await gary.getByRole("button", { name: "Save Tera Captains" }).click();
-  await expect(page.getByRole("cell", { name: /Corviknight 15 .*Tera/ })).toBeVisible();
-  await expect(gary.getByText("66 points left")).toBeVisible(); // 90, less 15 and 9
+  await expect(gary.getByRole("columnheader", { name: /^Gary .*69 points left/ })).toBeVisible();
+  await corviknight.check();
+  await gary.getByRole("button", { name: "Save Tera Captains" }).click();
+  await expect(gary.getByRole("columnheader", { name: /^Gary .*66 points left/ })).toBeVisible();
   await page.goto("/draft");
   await expect(page).toHaveURL(`${E2E.siteUrl}/draft/room`);
 

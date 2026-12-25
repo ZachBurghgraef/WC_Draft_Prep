@@ -220,6 +220,7 @@ class PoolOrder(BaseModel):
 
 class PickBody(BaseModel):
     species_id: str = Field(max_length=64)
+    tera_captain: bool = False
 
 
 class TradeBody(BaseModel):
@@ -411,7 +412,7 @@ async def draft_room(
 def make_pick(pool_id: int, body: PickBody, coach: CurrentCoach, store: Seasons) -> None:
     _, slot = _pool_for(coach, pool_id, store)
     with refusing():
-        store.pick(pool_id, slot, body.species_id)
+        store.pick(pool_id, slot, body.species_id, captain=body.tera_captain)
 
 
 @router.put("/pools/{pool_id}/tera-captains", status_code=204)
