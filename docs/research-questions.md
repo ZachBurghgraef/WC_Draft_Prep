@@ -21,6 +21,14 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
   - Where the Showdown draft teams and results come from, and whether enough replays carry ratings (overlaps with "Back-test method" below).
 - **Status:** open (approach proposed; sub-questions not settled). On 2026-12-25 Zach left the recommender unbuilt and this question open; the back-end skeleton answers "not built yet" for recommendations.
 
+### What a lead tells you, and when
+
+- **Question:** At which turn does being ahead start to predict the winner, does Pokémon left say more than total HP, and does that hold for players of different strength? The answer is a check on the **Win Bar**, which plans to use total health and 1v1s won.
+- **How to look:** `uv run python -m wcd_api.replays <player>` (in `services/api`) graphs any player's public draft replays and counts how often they won after each event. It covers one player at a time; pooling many players isn't built.
+- **First look (2026-12-25, two players, 55 games):** for one, HP at turn 10 said nothing (10 of 16 won when ahead, 13 of 19 when not) and Pokémon left at turn 20 said a lot (10 of 10 when ahead, 4 of 12 when behind). For the other, HP at turn 10 already mattered (6 of 9 against 4 of 11). Far too few games to settle it.
+- **Relates to:** "Game-state score" and "Player skill in the recommender": a strong player comes back more often, so a lead means less against them.
+- **Status:** open
+
 ### Loop scoring
 
 - **Question:** Do directed loops (offensive along `covers`, defensive along `resists`) predict **Roster** strength? How should loop length map to a score, and how do loops combine with pairwise metrics? Shorter loops score higher for now.
