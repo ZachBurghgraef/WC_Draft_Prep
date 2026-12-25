@@ -35,11 +35,6 @@ export interface Pool {
   order: PoolSlot[];
 }
 
-/** A Coach asking an Admin to let them into a Pool. */
-export interface JoinRequest extends PoolSlot {
-  pool_id: number;
-}
-
 export interface Season {
   id: number;
   league_id: number;
@@ -50,8 +45,8 @@ export interface Season {
   tier_list_source: string;
   drafting_started: boolean;
   pools: Pool[];
-  /** Everyone's for an Admin, otherwise only the Coach's own. Oldest first. */
-  join_requests: JoinRequest[];
+  /** Coaches waiting for a Pool: all of them for an Admin, otherwise only yourself. Oldest first. */
+  sign_ups: PoolSlot[];
   my_slot_id: number;
   my_pool_id: number | null;
 }

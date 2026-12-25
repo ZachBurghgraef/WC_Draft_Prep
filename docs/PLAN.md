@@ -331,7 +331,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 - [ ] **Site layout** from Zach's sketch (`.scratch/site-structure/spec.md`): a main page with the Event Board, Leagues,
   Practice and Learn.
   - [x] Every page has its place, and "Try it out" takes the prep sheet's matchup to Practice.
-  - [x] Signing up for a **Draft**: a **Coach** asks for a **Pool** and an **Admin** approves.
+  - [x] Signing up: a **Coach** signs up for the **Season** and an **Admin** puts them in a **Pool**.
   - [ ] Fill in the parts marked "to come" as their milestones land.
 - [ ] **Later:** a defined synergy metric (design in `.scratch/recommender/spec.md`) and glossary pass, several recommendation styles,
   team building from 8 or 9 picks, a model-driven battler, a trained win model, a player skill score

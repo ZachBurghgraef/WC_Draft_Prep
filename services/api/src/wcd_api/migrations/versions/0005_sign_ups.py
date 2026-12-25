@@ -1,4 +1,4 @@
-"""Join Requests: Coaches asking to be let into a Pool."""
+"""Sign-ups: Coaches asking to play in a Season."""
 
 import sqlalchemy as sa
 from alembic import op
@@ -9,15 +9,10 @@ down_revision = "0004"
 
 def upgrade() -> None:
     op.create_table(
-        "join_request",
+        "sign_up",
         sa.Column("season_id", sa.Integer(), nullable=False),
         sa.Column("slot_id", sa.Integer(), nullable=False),
-        sa.Column("pool_id", sa.Integer(), nullable=False),
         sa.Column("at", sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(
-            ["pool_id"],
-            ["pool.id"],
-        ),
         sa.ForeignKeyConstraint(
             ["season_id"],
             ["season.id"],

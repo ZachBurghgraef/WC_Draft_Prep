@@ -215,7 +215,7 @@ def test_the_functions_behind_them_say_so_too(call: Callable[[], object]) -> Non
 # Every table that points at a Coach Slot, and what happens to its rows when the Coach leaves.
 GO_WITH_THE_COACH = {
     "planner_board",
-    "join_request",
+    "sign_up",
     "prep_set",
     "prep_note",
     "availability",

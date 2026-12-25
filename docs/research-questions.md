@@ -238,10 +238,10 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ## Closed
 
-### Signing up for a Draft
+### Signing up for the League
 
 - **Question:** When a **Coach** signs up for a **Draft** on the site, do they join a **Pool** straight away, or does an **Admin** approve it?
-- **Answer (Zach, 2026-12-25):** An **Admin** approves it.
+- **Answer (Zach, 2026-12-25):** Neither: they sign up for the league, and an **Admin** puts them in a **Pool**.
 - **Status:** closed
 
 ### Does cancelling Discord's token make it ask for permission every time

@@ -23,7 +23,7 @@ Main page
 │  └─ Drafting Time
 │     └─ Draft Board
 ├─ Leagues
-│  ├─ Sign up for a draft   → Drafting Time
+│  ├─ Sign up for the league → Drafting Time
 │  ├─ Draft planner
 │  ├─ Teams, schedule and standings
 │  ├─ Prep sheet            → Practice ("Try it out")
@@ -96,14 +96,14 @@ What still waits for its data, and says so on the page: **Schedule**, standings,
 - **Proposed:** a **Match** between **Pools** counts in each coach's own **Pool** standings. Both coaches can
   have the same Pokémon, since each **Pool** drafts separately.
 
-## Signing up for a Draft
+## Signing up for the League
 
-- **Decided (Zach, 2026-12-25):** an **Admin** approves who gets into a **Pool**.
-- **Proposed (built):** a **Coach** asks for one **Pool** at a time (a **Join Request**) and can take it back or change it until the
-  **Draft** starts. Approving puts them last in the draft order. A declined **Coach** can ask again.
-- **Proposed:** only **Admins** see who is asking. Home tells them when someone is.
-- A new **Season** still starts with everyone who has joined the **League** in Pool A, so sign-up is for those who join
-  later or whom an **Admin** takes out.
+- **Decided (Zach, 2026-12-25):** **Coaches** sign up to play in the league, and an **Admin** puts them in a **Pool**.
+  (First asked as "approve who gets into a **Pool**"; Zach changed it the same day so that **Coaches** don't choose one.)
+- **Proposed (built):** a **Sign-up** is for the current **Season**. A new **Season** starts with an empty Pool A. An **Admin** can
+  also add someone who hasn't signed up. A **Coach** can take a **Sign-up** back, and a declined **Coach** can sign up again.
+- **Proposed (built):** only **Admins** see who has signed up. Home tells them when someone is waiting.
+- **Proposed:** an account still needs an **Invite Link**. Signing up without one would open the site to strangers.
 
 ## Season setup and matchups
 

@@ -1,28 +1,20 @@
 "use client";
 
 import { useAct } from "@/lib/season/use-act";
-import { askToJoin, withdrawRequest } from "./actions";
+import { signUp, withdrawSignUp } from "./actions";
 
-/** Asks an Admin to let the Coach into a Pool, or takes that back. */
-export function JoinButton({
-  poolId,
-  poolName,
-  asked,
-}: {
-  poolId: number;
-  poolName: string;
-  asked: boolean;
-}) {
+/** Signs the Coach up for the Season, or takes that back. */
+export function SignUpButton({ seasonId, signedUp }: { seasonId: number; signedUp: boolean }) {
   const { run, pending, problem } = useAct();
   return (
     <div className="space-y-2 text-sm">
-      {asked ? (
+      {signedUp ? (
         <p className="flex flex-wrap items-center gap-3">
-          <span>You asked to join. An admin has to approve it.</span>
+          <span>You&apos;re signed up. An admin will put you in a pool.</span>
           <button
             type="button"
             disabled={pending}
-            onClick={() => run(() => withdrawRequest(poolId))}
+            onClick={() => run(() => withdrawSignUp(seasonId))}
             className="text-accent underline disabled:opacity-50"
           >
             Take it back
@@ -32,10 +24,10 @@ export function JoinButton({
         <button
           type="button"
           disabled={pending}
-          onClick={() => run(() => askToJoin(poolId))}
+          onClick={() => run(() => signUp(seasonId))}
           className="rounded bg-accent px-3 py-1.5 font-medium text-background disabled:opacity-50"
         >
-          Ask to join {poolName}
+          Sign up
         </button>
       )}
       {problem}

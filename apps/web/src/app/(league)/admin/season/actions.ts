@@ -73,8 +73,8 @@ export async function setOrder(poolId: number, slotIds: number[]) {
   return change("PUT", `/pools/${poolId}/order`, { slot_ids: slotIds });
 }
 
-export async function answerRequest(poolId: number, slotId: number, answer: "approve" | "decline") {
-  return change("POST", `/pools/${poolId}/join-requests/${slotId}/${answer}`);
+export async function declineSignUp(seasonId: number, slotId: number) {
+  return change("DELETE", `/seasons/${seasonId}/sign-ups/${slotId}`);
 }
 
 export async function shuffleOrder(poolId: number) {

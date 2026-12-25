@@ -26,7 +26,7 @@ async function Home() {
   }
   const next = nextStep(site.season);
   const isAdmin = site.coach.slots.some((s) => s.is_admin);
-  const asking = isAdmin ? (site.season?.join_requests.length ?? 0) : 0;
+  const signedUp = isAdmin ? (site.season?.sign_ups.length ?? 0) : 0;
   return (
     <div className="space-y-8">
       <header className="space-y-2">
@@ -44,11 +44,12 @@ async function Home() {
             </Link>
           </p>
         )}
-        {asking > 0 && (
+        {signedUp > 0 && (
           <p className="text-muted">
-            {asking === 1 ? "1 coach is" : `${asking} coaches are`} asking to join a draft.{" "}
+            {signedUp === 1 ? "1 coach has" : `${signedUp} coaches have`} signed up and need
+            {signedUp === 1 && "s"} a pool.{" "}
             <Link href="/admin/season" className="text-accent underline">
-              Approve or decline
+              Choose their pools
             </Link>
           </p>
         )}

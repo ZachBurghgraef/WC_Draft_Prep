@@ -75,14 +75,12 @@ pool_slots = Table(
     Column("position", Integer, nullable=False),  # draft order, from 0
 )
 
-# Coaches asking an Admin to let them into a Pool. Gone once answered, or once the Draft starts.
-join_requests = Table(
-    "join_request",
+# Coaches asking to play in a Season. Gone once an Admin puts them in a Pool or declines.
+sign_ups = Table(
+    "sign_up",
     metadata,
-    # One at a time per Coach Slot per Season.
     Column("season_id", ForeignKey("season.id"), primary_key=True),
     Column("slot_id", ForeignKey("coach_slot.id"), primary_key=True),
-    Column("pool_id", ForeignKey("pool.id"), nullable=False),
     Column("at", UtcDateTime, nullable=False),
 )
 

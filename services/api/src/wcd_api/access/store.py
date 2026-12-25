@@ -44,7 +44,7 @@ from sqlalchemy import (
 from wcd_api.db import UtcDateTime, metadata
 from wcd_api.prep.tables import prep_notes, prep_sets
 from wcd_api.schedule.tables import availabilities, late_notices
-from wcd_api.season.tables import join_requests, planner_boards
+from wcd_api.season.tables import planner_boards, sign_ups
 
 INVITE_LIFETIME = timedelta(days=7)
 DEAD_INVITE_KEPT = timedelta(days=30)  # so an old link can still say why it stopped working
@@ -637,7 +637,7 @@ class AccessStore:
         held = select(slots.c.id).where(which)
         for table in (
             planner_boards,
-            join_requests,
+            sign_ups,
             prep_sets,
             prep_notes,
             availabilities,

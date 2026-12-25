@@ -5,8 +5,8 @@ import { useState } from "react";
 import { ConfirmButton } from "@/components/confirm-button";
 import { LocalTime } from "@/components/local-time";
 import type { Slot } from "@/lib/access/api";
-import type { JoinRequest, Pool, Season } from "@/lib/season/types";
-import { addPool, answerRequest, removePool, savePool, setOrder, shuffleOrder } from "./actions";
+import type { Pool, Season } from "@/lib/season/types";
+import { addPool, declineSignUp, removePool, savePool, setOrder, shuffleOrder } from "./actions";
 import { useAct } from "@/lib/season/use-act";
 
 const input = "rounded border border-border bg-surface px-3 py-1.5";
@@ -21,7 +21,19 @@ const STATUS = {
 export function Pools({ season, slots }: { season: Season; slots: Slot[] }) {
   const { run, pending, problem } = useAct();
   const placed = new Set(season.pools.flatMap((p) => p.order.map((s) => s.slot_id)));
-  const out = slots.filter((s) => !placed.has(s.id));
+  const signedUp = season.sign_ups.map((s) => s.slot_id);
+  const out = slots
+    .filter((s) => !placed.has(s.id))
+    .map((s) => ({
+      id: s.id,
+      name: s.coach_name ?? `${s.label} (nobody yet)`,
+      signedUp: signedUp.includes(s.id),
+    }));
+  // Whoever signed up first is first; everyone else follows.
+  const order = [
+    ...signedUp.flatMap((id) => out.filter((s) => s.id === id)),
+    ...out.filter((s) => !s.signedUp),
+  ];
   const waiting = season.pools.filter((p) => p.draft_status === "waiting");
   return (
     <section className="space-y-4">
@@ -32,25 +44,25 @@ export function Pools({ season, slots }: { season: Season; slots: Slot[] }) {
       </p>
       <div className="grid gap-4 lg:grid-cols-2">
         {season.pools.map((pool) => (
-          <PoolCard
-            key={pool.id}
-            pool={pool}
-            requests={season.join_requests.filter((r) => r.pool_id === pool.id)}
-          />
+          <PoolCard key={pool.id} pool={pool} />
         ))}
       </div>
-      {out.length > 0 && (
+      {order.length > 0 && (
         <div className="space-y-2 text-sm">
           <h3 className="font-medium">Not in a pool</h3>
           <ul className="space-y-1">
-            {out.map((slot) => (
+            {order.map((slot) => (
               <li key={slot.id} className="flex flex-wrap items-center gap-3">
-                <span>{slot.coach_name ?? `${slot.label} (nobody yet)`}</span>
+                <span>
+                  {slot.name}
+                  {slot.signedUp && <span className="text-muted"> · signed up</span>}
+                </span>
                 {waiting.map((pool) => (
                   <button
                     key={pool.id}
                     type="button"
                     disabled={pending}
+                    aria-label={`Add ${slot.name} to ${pool.name}`}
                     onClick={() =>
                       run(() => setOrder(pool.id, [...pool.order.map((s) => s.slot_id), slot.id]))
                     }
@@ -59,6 +71,17 @@ export function Pools({ season, slots }: { season: Season; slots: Slot[] }) {
                     Add to {pool.name}
                   </button>
                 ))}
+                {slot.signedUp && (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    aria-label={`Decline ${slot.name}`}
+                    onClick={() => run(() => declineSignUp(season.id, slot.id))}
+                    className="text-muted underline disabled:opacity-50"
+                  >
+                    Decline
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -81,7 +104,7 @@ export function Pools({ season, slots }: { season: Season; slots: Slot[] }) {
   );
 }
 
-function PoolCard({ pool, requests }: { pool: Pool; requests: JoinRequest[] }) {
+function PoolCard({ pool }: { pool: Pool }) {
   const { run, pending, problem } = useAct();
   const waiting = pool.draft_status === "waiting";
   const ids = pool.order.map((s) => s.slot_id);
@@ -153,30 +176,6 @@ function PoolCard({ pool, requests }: { pool: Pool; requests: JoinRequest[] }) {
         ))}
         {pool.order.length === 0 && <li className="text-muted">No coaches yet.</li>}
       </ol>
-      {requests.length > 0 && (
-        <ul aria-label={`Asking to join ${pool.name}`} className="space-y-1">
-          {requests.map(({ slot_id, label, coach_name }) => {
-            const name = coach_name ?? label;
-            return (
-              <li key={slot_id} className="flex flex-wrap items-center gap-3">
-                <span className="grow">{name} is asking to join</span>
-                {(["approve", "decline"] as const).map((answer) => (
-                  <button
-                    key={answer}
-                    type="button"
-                    disabled={pending}
-                    aria-label={`${answer === "approve" ? "Approve" : "Decline"} ${name}`}
-                    onClick={() => run(() => answerRequest(pool.id, slot_id, answer))}
-                    className="text-accent underline disabled:opacity-50"
-                  >
-                    {answer === "approve" ? "Approve" : "Decline"}
-                  </button>
-                ))}
-              </li>
-            );
-          })}
-        </ul>
-      )}
       {waiting && (
         <div className="flex flex-wrap items-start gap-4">
           <button

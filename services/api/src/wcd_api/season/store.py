@@ -35,11 +35,11 @@ from wcd_api.season.tables import (
     draft_events,
     drafts,
     free_agent_trades,
-    join_requests,
     planner_boards,
     pool_slots,
     pools,
     seasons,
+    sign_ups,
     tera_captains,
     tier_entries,
 )
@@ -97,16 +97,6 @@ class Pool:
 
 
 @dataclass(frozen=True)
-class JoinRequest:
-    """A Coach asking an Admin to let them into a Pool."""
-
-    pool_id: int
-    slot_id: int
-    label: str
-    coach_name: str | None
-
-
-@dataclass(frozen=True)
 class Season:
     id: int
     league_id: int
@@ -116,7 +106,7 @@ class Season:
     settings: SeasonSettings
     tier_list_source: str
     pools: tuple[Pool, ...]
-    join_requests: tuple[JoinRequest, ...]  # oldest first; only Admins may see other Coaches'
+    sign_ups: tuple[PoolSlot, ...]  # oldest first; only Admins may see other Coaches'
 
     @property
     def drafting_started(self) -> bool:
@@ -180,8 +170,9 @@ class SeasonStore:
     # --- Seasons -------------------------------------------------------------------------------
 
     def create_season(self, league_id: int, name: str) -> Season:
-        """Start a Season with one Pool of every Coach in the League. It copies the settings and
-        Tier List of the League's last Season, or starts from the defaults."""
+        """Start a Season with one empty Pool: Coaches sign up and an Admin puts them in. It
+        copies the settings and Tier List of the League's last Season, or starts from the
+        defaults."""
         with self._engine.begin() as db:
             last = db.execute(
                 select(seasons)
@@ -213,18 +204,7 @@ class SeasonStore:
                     db.execute(insert(tier_entries), rows)
             else:
                 self._load_default_tier_list(db, season_id)
-            pool_id = _inserted(db, insert(pools).values(season_id=season_id, name="Pool A"))
-            members = (
-                db.execute(
-                    select(slots.c.id)
-                    .where(slots.c.league_id == league_id)
-                    .where(slots.c.coach_id.is_not(None))
-                    .order_by(slots.c.id)
-                )
-                .scalars()
-                .all()
-            )
-            self._set_order(db, season_id, pool_id, members)
+            db.execute(insert(pools).values(season_id=season_id, name="Pool A"))
         return self.season(season_id)
 
     def current_season(self, league_id: int) -> Season | None:
@@ -378,7 +358,6 @@ class SeasonStore:
         with self._engine.begin() as db:
             self._lock_waiting_pool(db, pool_id)
             db.execute(pool_slots.delete().where(pool_slots.c.pool_id == pool_id))
-            db.execute(join_requests.delete().where(join_requests.c.pool_id == pool_id))
             db.execute(pools.delete().where(pools.c.id == pool_id))
 
     def set_order(self, pool_id: int, slot_ids: Sequence[int]) -> Pool:
@@ -419,9 +398,9 @@ class SeasonStore:
         )
         # Whoever has a Pool isn't waiting for one any more.
         db.execute(
-            join_requests.delete()
-            .where(join_requests.c.season_id == season_id)
-            .where(join_requests.c.slot_id.in_(slot_ids))
+            sign_ups.delete()
+            .where(sign_ups.c.season_id == season_id)
+            .where(sign_ups.c.slot_id.in_(slot_ids))
         )
         if slot_ids:
             db.execute(
@@ -432,60 +411,30 @@ class SeasonStore:
                 ],
             )
 
-    # --- Join Requests ---------------------------------------------------------------------------
+    # --- Sign-ups --------------------------------------------------------------------------------
 
-    def ask_to_join(self, pool_id: int, slot_id: int) -> None:
-        """Ask to be let into a Pool. It replaces the Coach's request for any other Pool."""
+    def sign_up(self, season_id: int, slot_id: int) -> None:
+        """Ask to play in this Season. An Admin chooses the Pool."""
         with self._engine.begin() as db:
-            pool = self._lock_waiting_pool(db, pool_id)
-            placed = db.execute(
-                select(pools.c.name)
-                .join(pool_slots, pool_slots.c.pool_id == pools.c.id)
-                .where(pool_slots.c.season_id == pool.season_id)
-                .where(pool_slots.c.slot_id == slot_id)
-            ).scalar()
-            if placed is not None:
-                raise SeasonError("already-in-a-pool", f"You're already in {placed}.")
-            before = db.execute(
-                select(join_requests.c.pool_id)
-                .where(join_requests.c.season_id == pool.season_id)
-                .where(join_requests.c.slot_id == slot_id)
-            ).scalar()
-            if before == pool_id:
-                return  # keep its place in the queue
+            self._lock_season(db, season_id)
+            season = self._season(db, season_id)
+            for pool in season.pools:
+                if slot_id in {s.slot_id for s in pool.order}:
+                    raise SeasonError("already-in-a-pool", f"You're already in {pool.name}.")
+            if slot_id in {s.slot_id for s in season.sign_ups}:
+                return  # keep their place in the queue
             db.execute(
-                join_requests.delete()
-                .where(join_requests.c.season_id == pool.season_id)
-                .where(join_requests.c.slot_id == slot_id)
-            )
-            db.execute(
-                insert(join_requests).values(
-                    season_id=pool.season_id, slot_id=slot_id, pool_id=pool_id, at=self._now()
-                )
+                insert(sign_ups).values(season_id=season_id, slot_id=slot_id, at=self._now())
             )
 
-    def drop_request(self, pool_id: int, slot_id: int) -> None:
-        """The Coach takes a Join Request back, or an Admin declines it. They may ask again."""
+    def drop_sign_up(self, season_id: int, slot_id: int) -> None:
+        """The Coach takes it back, or an Admin declines it. They may sign up again."""
         with self._engine.begin() as db:
             db.execute(
-                join_requests.delete()
-                .where(join_requests.c.pool_id == pool_id)
-                .where(join_requests.c.slot_id == slot_id)
+                sign_ups.delete()
+                .where(sign_ups.c.season_id == season_id)
+                .where(sign_ups.c.slot_id == slot_id)
             )
-
-    def approve_request(self, pool_id: int, slot_id: int) -> None:
-        """Let a Coach who asked into the Pool, last in the draft order."""
-        with self._engine.begin() as db:
-            pool = self._lock_waiting_pool(db, pool_id)
-            asked = db.execute(
-                select(join_requests.c.slot_id)
-                .where(join_requests.c.pool_id == pool_id)
-                .where(join_requests.c.slot_id == slot_id)
-            ).first()
-            if asked is None:
-                raise SeasonError("unknown-request", "That coach isn't asking to join any more.")
-            order = [*(s.slot_id for s in pool.order), slot_id]
-            self._set_order(db, pool.season_id, pool_id, order)
 
     # --- The Draft: what an Admin does ------------------------------------------------------------
 
@@ -519,7 +468,6 @@ class SeasonStore:
                     turn_ends_at=self._now() + _timer(season),
                 )
             )
-            db.execute(join_requests.delete().where(join_requests.c.pool_id == pool_id))
 
     def pause_draft(self, pool_id: int) -> None:
         with self._engine.begin() as db:
@@ -962,19 +910,19 @@ class SeasonStore:
             settings=_settings(row),
             tier_list_source=row.tier_list_source,
             pools=tuple(self._pool(db, i) for i in ids.scalars().all()),
-            join_requests=self._join_requests(db, season_id),
+            sign_ups=self._sign_ups(db, season_id),
         )
 
     @staticmethod
-    def _join_requests(db: Connection, season_id: int) -> tuple[JoinRequest, ...]:
+    def _sign_ups(db: Connection, season_id: int) -> tuple[PoolSlot, ...]:
         rows = db.execute(
-            select(join_requests.c.pool_id, slots.c.id, slots.c.label, coaches.c.display_name)
-            .join(slots, slots.c.id == join_requests.c.slot_id)
+            select(slots.c.id, slots.c.label, coaches.c.display_name)
+            .join(sign_ups, slots.c.id == sign_ups.c.slot_id)
             .outerjoin(coaches, coaches.c.id == slots.c.coach_id)
-            .where(join_requests.c.season_id == season_id)
-            .order_by(join_requests.c.at, slots.c.id)
+            .where(sign_ups.c.season_id == season_id)
+            .order_by(sign_ups.c.at, slots.c.id)
         )
-        return tuple(JoinRequest(r.pool_id, r.id, r.label, r.display_name) for r in rows)
+        return tuple(PoolSlot(r.id, r.label, r.display_name) for r in rows)
 
     @staticmethod
     def _pool(db: Connection, pool_id: int) -> Pool:
