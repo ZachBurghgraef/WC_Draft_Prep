@@ -84,7 +84,7 @@ All the Pokémon a **Coach** drafted for a **Season**, typically 8 or 9.
 _Avoid_: Team (a **Team** is the 6 brought to one **Battle**), draft board, box
 
 **Tera Captain**:
-One of the two **Roster** Pokémon a **Coach** names after the **Draft** as the only ones allowed to Terastallize. Each costs its captain price, from the **Tier List**, instead of its **Point Value**; a Pokémon without one can't be a Tera Captain.
+One of the two **Roster** Pokémon a **Coach** chooses as the only ones allowed to Terastallize, when making the **Pick** or after the **Draft**. Each costs its captain price, from the **Tier List**, instead of its **Point Value**; a Pokémon without one can't be a Tera Captain.
 _Avoid_: Tera user, captain
 
 **Free Agent**:

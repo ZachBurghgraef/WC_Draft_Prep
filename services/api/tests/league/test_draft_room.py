@@ -152,6 +152,23 @@ def test_tera_captains_are_named_after_the_draft_by_their_own_coach(room: Room) 
     assert [c["tera_captains"] for c in room.see(room.misty)["coaches"]] == [["star"], []]
 
 
+def test_a_coach_can_choose_a_tera_captain_while_drafting(room: Room) -> None:
+    def zach() -> tuple[int, list[str]]:
+        coach = room.see(room.misty)["coaches"][0]  # everyone in the room sees it
+        return coach["points_left"], coach["tera_captains"]
+
+    assert room.pick(room.zach, "star", captain=True) == "ok"
+    assert zach() == (68, ["star"])  # Star is 19 points, or 22 as a captain
+    assert room.pick(room.misty, "mon5", captain=True) == "cannot-be-captain"
+    assert room.admin("undo") == "ok"
+    assert zach() == (90, [])
+    assert room.pick(room.zach, "star", captain=True) == "ok"
+    assert room.pick(room.misty, "mon1") == "ok"
+    assert room.pick(room.misty, "mon2", captain=True) == "ok"
+    assert room.admin("undo") == "ok"
+    assert zach() == (68, ["star"])  # undoing Misty's pick leaves Zach's captain
+
+
 def test_captain_prices_come_out_of_the_same_budget(room: Room) -> None:
     def name(headers: dict[str, str], *species: str) -> int:
         url = f"/pools/{room.pool}/tera-captains"

@@ -5,7 +5,7 @@ import { Sprite } from "@/components/sprite";
 import type { DraftCoach, DraftMon, SeasonSettings } from "@/lib/season/types";
 import { nameTeraCaptains } from "./actions";
 
-/** After the Draft, a Coach names the only Pokémon of theirs that may Terastallize. */
+/** Coaches choose Tera Captains as they draft. Afterwards they can still change them here. */
 export function TeraCaptains({
   poolId,
   me,
@@ -39,7 +39,8 @@ export function TeraCaptains({
       <p className="text-muted">
         Choose up to {settings.tera_captains}, worth at most {settings.tera_budget} points together.
         A captain costs its captain price instead of its normal one, out of your{" "}
-        {settings.point_budget} points. Only captains can Terastallize this season.
+        {settings.point_budget} points. Only captains can Terastallize this season. The ones you
+        chose while drafting are ticked.
       </p>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         {me.current.map((p) => (

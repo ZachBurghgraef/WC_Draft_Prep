@@ -214,7 +214,7 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ### When Tera Captains lock
 
-- **Question:** **Coaches** name their **Tera Captains** after the **Draft**. Until when may they change them: the first **Match**, a deadline, or never once saved? For now they can change them at any time.
+- **Question:** **Coaches** choose their **Tera Captains** while drafting (Zach, 2026-12-25) and can still change them afterwards. Until when may they: the first **Match**, a deadline, or never once saved? For now they can change them at any time.
 - **Source:** building the live draft (2026-12-24). Decide before M3 checks **Teams** on the **Battle Server**.
 - **Status:** open
 

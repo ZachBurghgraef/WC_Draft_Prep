@@ -277,7 +277,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     **Tier List**. `wcd_api.dev.smogon_tier_list` makes a new snapshot from a newer sheet.
 - [x] **M2 Draft planner and live draft.** Planner with point budget, type coverage and saved
   boards. Live snake draft room with the pick timer, skipped and catch-up picks, admin pause and
-  undo, Tera Captains after the draft (ADR 0015). Both show the Tier List as a draft board, one
+  undo, Tera Captains chosen with the pick or after the draft (ADR 0015). Both show the Tier List as a draft board, one
   column per Point Value with Tera Captain prices.
 - [ ] **M3 Battle server.** `services/showdown` overlay on the pinned `pokemon-showdown`
   package (confirmed to work on 0.11.11): `[Gen 9] WC Draft` format, roster-only team validation,

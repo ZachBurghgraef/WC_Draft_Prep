@@ -471,13 +471,14 @@ class SeasonStore:
                 raise DraftError(
                     "trades-made", "Coaches have made free agent trades, so the draft stands."
                 )
-            draft = draft.undo()
+            undone, draft = draft.events[-1:], draft.undo()
             db.execute(
                 draft_events.delete()
                 .where(draft_events.c.pool_id == pool_id)
                 .where(draft_events.c.seq == len(draft.events))
             )
-            db.execute(tera_captains.delete().where(tera_captains.c.pool_id == pool_id))
+            if undone and isinstance(undone[0], Pick):
+                self._drop_captain(db, pool_id, undone[0].slot_id, undone[0].species_id)
             if row.status == "live":
                 self._save(db, pool_id, status="live", turn_ends_at=self._now() + _timer(season))
             else:
@@ -495,7 +496,7 @@ class SeasonStore:
 
     # --- The Draft: what a Coach does -------------------------------------------------------------
 
-    def pick(self, pool_id: int, slot_id: int, species_id: str) -> None:
+    def pick(self, pool_id: int, slot_id: int, species_id: str, *, captain: bool = False) -> None:
         self.expire_turns(pool_id)  # on its own, so a Skipped Pick is kept if the pick is refused
         with self._engine.begin() as db:
             row, season, draft = self._open_draft(db, pool_id)
@@ -505,7 +506,7 @@ class SeasonStore:
                 raise DraftError("draft-over", "This draft is finished.")
             if row.turn_ends_at <= self._now():
                 raise DraftError("too-late", "Your time ran out.")
-            before, draft = draft.turn, draft.pick(slot_id, species_id)
+            before, draft = draft.turn, draft.pick(slot_id, species_id, captain=captain)
             self._append(db, pool_id, draft)
             after = draft.turn
             if after is None:
@@ -520,10 +521,11 @@ class SeasonStore:
             self._save(db, pool_id, status="live", turn_ends_at=ends)
 
     def name_tera_captains(self, pool_id: int, slot_id: int, species: Sequence[str]) -> None:
+        """Change who they are after the Draft, where Coaches first choose them."""
         with self._engine.begin() as db:
             row, season, draft = self._open_draft(db, pool_id)
             if row.status != "done":
-                raise DraftError("draft-running", "Tera Captains are named after the draft.")
+                raise DraftError("draft-running", "Tera Captains can be changed after the draft.")
             if slot_id not in draft.rosters:
                 raise DraftError("other-pool", "You aren't in this pool.")
             check_tera_captains(
@@ -585,13 +587,17 @@ class SeasonStore:
                     at=self._now(),
                 )
             )
-            db.execute(
-                tera_captains.delete()
-                .where(tera_captains.c.pool_id == pool_id)
-                .where(tera_captains.c.slot_id == slot_id)
-                .where(tera_captains.c.species_id == drop)
-            )
+            self._drop_captain(db, pool_id, slot_id, drop)
             self._save(db, pool_id, status="done")
+
+    @staticmethod
+    def _drop_captain(db: Connection, pool_id: int, slot_id: int, species_id: str) -> None:
+        db.execute(
+            tera_captains.delete()
+            .where(tera_captains.c.pool_id == pool_id)
+            .where(tera_captains.c.slot_id == slot_id)
+            .where(tera_captains.c.species_id == species_id)
+        )
 
     def trading_open(self, season: Season) -> bool:
         last = season.settings.last_trade_day
@@ -702,14 +708,22 @@ class SeasonStore:
             roster_size=season.settings.roster_size,
             point_budget=season.settings.point_budget,
             pool=self._draftable(db, season.id),
+            tera_captains=season.settings.tera_captains,
+            tera_budget=season.settings.tera_budget,
         )
+        captains = {
+            (r.slot_id, r.species_id)
+            for r in db.execute(select(tera_captains).where(tera_captains.c.pool_id == pool.id))
+        }
         rows = db.execute(
             select(draft_events)
             .where(draft_events.c.pool_id == pool.id)
             .order_by(draft_events.c.seq)
         )
         events: list[Event] = [
-            Pick(r.slot_id, r.species_id, r.points) if r.species_id else Skip(r.slot_id)
+            Pick(r.slot_id, r.species_id, r.points, (r.slot_id, r.species_id) in captains)
+            if r.species_id
+            else Skip(r.slot_id)
             for r in rows
         ]
         return Draft(rules, events)
@@ -740,6 +754,12 @@ class SeasonStore:
                 at=self._now(),
             )
         )
+        if isinstance(event, Pick) and event.captain:
+            db.execute(
+                insert(tera_captains).values(
+                    pool_id=pool_id, slot_id=event.slot_id, species_id=event.species_id
+                )
+            )
 
     def _pause(self, db: Connection, pool_id: int, season: Season, reason: str) -> None:
         self._save(

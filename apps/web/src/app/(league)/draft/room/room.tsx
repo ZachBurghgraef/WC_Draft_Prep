@@ -60,7 +60,9 @@ export function Room({
           myTurn={myTurn}
           mons={mons}
           boards={boards}
-          pick={(id) => makePick(room.pool_id, id)}
+          byId={byId}
+          settings={settings}
+          pick={(id, captain) => makePick(room.pool_id, id, captain)}
         />
       )}
     </div>
@@ -245,6 +247,11 @@ function Rosters({
                     {c.points_left} points left
                     {c.owed > 0 && room.status !== "done" && ` · owes ${c.owed}`}
                   </span>
+                  {settings.tera_captains > 0 && (
+                    <span className="block font-normal text-muted tabular-nums">
+                      {c.tera_captains.length} of {settings.tera_captains} Tera Captains
+                    </span>
+                  )}
                 </th>
               ))}
             </tr>
