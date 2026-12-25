@@ -58,7 +58,7 @@ finds everything for a milestone.
 | M1 Access and setup | Built: `apps/web/src/lib/access/`, `e2e/access.spec.ts`, `services/api/tests/auth/`, `tests/battles/test_login_admission.py`, `tests/league/test_league_setup.py` |
 | M2 Planner and live draft | Built: `apps/web/src/lib/planner/`, `e2e/draft.spec.ts`, `services/api/tests/league/test_draft_engine.py` (the rules), `test_draft_room.py` (the clock and the API) |
 | M3 Battle server | `services/showdown/tests/`, `e2e/milestones.spec.ts` (iframe), `services/api/tests/battles/`, `tests/jobs/` |
-| M4 Scheduling and results | `services/api/tests/league/` (schedule, match scheduler, standings), `e2e/milestones.spec.ts`. Built: free agency (`test_free_agency.py`, `apps/web/src/lib/season/trades.test.ts`, the end of `e2e/draft.spec.ts`) |
+| M4 Scheduling and results | `services/api/tests/league/` (schedule, match scheduler, standings), `e2e/milestones.spec.ts`. Built: free agency (`test_free_agency.py`, `apps/web/src/lib/season/trades.test.ts`, the end of `e2e/draft.spec.ts`), reading the **Schedule** and standings (`test_schedule_pages.py`, `test_standings.py`, `apps/web/src/lib/season/schedule.test.ts`) |
 | M5 Prep sheet | `apps/web/src/lib/prep/` |
 | M6 Spectating and replays | `apps/web/src/lib/live-calc/`, `e2e/milestones.spec.ts`, `services/api/tests/replays/` |
 | M7 Recommender | `services/api/tests/recommender/` |

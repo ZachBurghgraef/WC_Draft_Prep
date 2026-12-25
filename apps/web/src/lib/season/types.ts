@@ -133,3 +133,51 @@ export interface DraftMon {
   teraPoints: number | null;
   banned: boolean;
 }
+
+// The Schedule and standings (services/api/src/wcd_api/schedule/routes.py).
+
+export interface MatchResult {
+  result: "battle" | "forfeit" | "double-forfeit" | "admin";
+  /** null after a Double Forfeit. */
+  winner_slot_id: number | null;
+  margin: number;
+}
+
+export interface ScheduledMatch {
+  id: number;
+  slot_a_id: number;
+  slot_b_id: number;
+  /** null until the Coaches agree a time. */
+  plays_at: string | null;
+  postponements: number;
+  result: MatchResult | null;
+  battle_id: number | null;
+}
+
+export interface Week {
+  number: number;
+  kind: "regular" | "rivalry" | "catch-up";
+  /** "2027-01-04", in the deadline's time zone. */
+  starts_on: string;
+  /** The Weekly Deadline for Availability. */
+  deadline: string;
+  /** The week we're in. Before the Season begins, none is. */
+  current: boolean;
+  /** A Rivalry Week that hasn't begun. `matches` is empty then, except for Admins. */
+  hidden: boolean;
+  matches: ScheduledMatch[];
+}
+
+export interface PoolStandings {
+  pool_id: number;
+  pool_name: string;
+  /** In order. Coaches who are level on everything share a rank. */
+  rows: {
+    slot_id: number;
+    name: string;
+    rank: number;
+    wins: number;
+    losses: number;
+    differential: number;
+  }[];
+}

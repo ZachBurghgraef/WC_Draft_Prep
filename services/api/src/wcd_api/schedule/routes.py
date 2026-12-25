@@ -1,4 +1,5 @@
-"""HTTP routes for the Schedule, Matches and standings (M4). Skeleton: every one answers 501.
+"""HTTP routes for the Schedule, Matches and standings (M4). Reading the Schedule and standings
+works; everything else still answers 501.
 
 Any Coach in the League:
 - `GET  /seasons/{id}/schedule`       weeks and Matches, with agreed times
@@ -19,16 +20,29 @@ Admins only:
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import date, datetime
+from functools import lru_cache
 from typing import Annotated, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
+from wcd_api.access.routes import get_engine
 from wcd_api.membership import InSeason, SeasonAdmin
 from wcd_api.not_built import NotBuiltYet
+from wcd_api.schedule.rules import standings
+from wcd_api.schedule.store import ScheduleStore
 
 router = APIRouter()
+
+
+@lru_cache(maxsize=1)
+def get_schedules() -> ScheduleStore:
+    return ScheduleStore(get_engine())
+
+
+Schedules = Annotated[ScheduleStore, Depends(get_schedules)]
 
 WeekKind = Literal["regular", "rivalry", "catch-up"]
 ResultKind = Literal["battle", "forfeit", "double-forfeit", "admin"]
@@ -55,6 +69,7 @@ class WeekOut(BaseModel):
     kind: WeekKind
     starts_on: date
     deadline: datetime
+    current: bool  # the week we're in; before the Season, none is
     hidden: bool  # a Rivalry Week that hasn't begun: `matches` is empty, except for Admins
     matches: list[MatchOut]
 
@@ -62,6 +77,7 @@ class WeekOut(BaseModel):
 class StandingOut(BaseModel):
     slot_id: int
     name: str
+    rank: int  # Coaches who are level on everything share one
     wins: int
     losses: int
     differential: int
@@ -120,13 +136,26 @@ class MatchAlert(BaseModel):
 
 
 @router.get("/seasons/{season_id}/schedule")
-def schedule(season_id: int, member: InSeason) -> list[WeekOut]:
-    raise NotBuiltYet("The schedule", "M4")
+def schedule(season_id: int, member: InSeason, store: Schedules) -> list[WeekOut]:
+    weeks = store.weeks(member.season, see_hidden=member.is_admin)
+    return [WeekOut.model_validate(w, from_attributes=True) for w in weeks]
 
 
 @router.get("/seasons/{season_id}/standings")
-def season_standings(season_id: int, member: InSeason) -> list[PoolStandings]:
-    raise NotBuiltYet("Standings", "M4")
+def season_standings(season_id: int, member: InSeason, store: Schedules) -> list[PoolStandings]:
+    results = store.results(season_id)
+    return [
+        PoolStandings(
+            pool_id=pool.id,
+            pool_name=pool.name,
+            rows=[
+                StandingOut(name=names[s.slot_id], **asdict(s))
+                for s in standings([c.slot_id for c in pool.order], results)
+            ],
+        )
+        for pool in member.season.pools
+        for names in [{c.slot_id: c.coach_name or c.label for c in pool.order}]
+    ]
 
 
 @router.get("/seasons/{season_id}/weeks/{number}/availability")

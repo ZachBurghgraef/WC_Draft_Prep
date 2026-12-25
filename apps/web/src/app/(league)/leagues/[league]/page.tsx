@@ -5,11 +5,18 @@ import { LocalTime } from "@/components/local-time";
 import { NotYet } from "@/components/not-yet";
 import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
-import { leagueSeason, seasonMons, seasonTeams, seasonTrades } from "@/lib/season/load";
+import {
+  leagueSeason,
+  seasonMons,
+  seasonSchedule,
+  seasonTeams,
+  seasonTrades,
+} from "@/lib/season/load";
 import { opponentsOf, type Team } from "@/lib/season/teams";
 import { dayText, tradesLeft } from "@/lib/season/trades";
 import type { DraftMon, Pool, Season, Trades } from "@/lib/season/types";
 import { MonFace, TILE_GRID } from "../../draft/mon-tile";
+import { SeasonSoFar } from "./season-so-far";
 
 export const metadata: Metadata = { title: "League" };
 
@@ -57,16 +64,18 @@ export default async function LeaguePage({ params }: PageProps<"/leagues/[league
 }
 
 async function Rosters({ season, pool }: { season: Season; pool?: Pool }) {
-  const [teams, mons, trades] = await Promise.all([
+  const [teams, mons, trades, { weeks, standings }] = await Promise.all([
     seasonTeams(season),
     seasonMons(season),
     seasonTrades(season),
+    seasonSchedule(season),
   ]);
   const byId = new Map(mons.map((mon) => [mon.id, mon]));
   const mine = teams.find((team) => team.slotId === season.my_slot_id);
   const others = mine ? opponentsOf(teams, mine) : teams;
   return (
     <>
+      {weeks.length > 0 && <SeasonSoFar season={season} weeks={weeks} standings={standings} />}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-medium">Your roster</h2>
@@ -98,12 +107,12 @@ async function Rosters({ season, pool }: { season: Season; pool?: Pool }) {
           </ul>
         </section>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <NotYet title="Schedule">
-          Who plays whom each week, with this week&apos;s matches first.
+      {weeks.length === 0 && (
+        <NotYet title="Schedule and standings">
+          This week&apos;s matches and every coach&apos;s record go here once the season has a
+          schedule.
         </NotYet>
-        <NotYet title="Standings">Every coach&apos;s record, worked out from the results.</NotYet>
-      </div>
+      )}
       {trades.trades.length > 0 && <TradeLog trades={trades} byId={byId} />}
     </>
   );
