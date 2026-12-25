@@ -3,6 +3,7 @@ import { Dex, toID } from "@pkmn/dex";
 import { Generations, type Move, type Specie } from "@pkmn/data";
 import { calculate, Move as CalcMove, Pokemon, type State } from "@smogon/calc";
 import type {
+  Boosts,
   Fighter,
   FormatAttack,
   FormatMove,
@@ -10,6 +11,7 @@ import type {
   FormatType,
   GameFormat,
   MoveTrait,
+  StatId,
 } from "./types";
 
 /**
@@ -56,6 +58,20 @@ function moveTraits(move: Move): MoveTrait[] {
   };
   return (Object.keys(traits) as MoveTrait[]).filter((trait) => traits[trait]);
 }
+
+/** Moves that raise their user's stats through code, which Showdown's data doesn't show. */
+const CODED_BOOSTS: Readonly<Record<string, Boosts | undefined>> = {
+  "Belly Drum": { atk: 6 },
+  Curse: { atk: 1, def: 1 },
+  "Electro Shot": { spa: 1 },
+  "Meteor Beam": { spa: 1 },
+  Stockpile: { def: 1, spd: 1 },
+  "Take Heart": { spa: 1, spd: 1 },
+  "Tidy Up": { atk: 1, spe: 1 },
+};
+
+/** Who a status move raises the stats of, if that includes its user. */
+const TARGETS_USER = ["self", "allies"];
 
 /** Moves that only work in some situations. Showdown keeps the conditions as code, not data. */
 const SITUATIONAL_MOVES = [
@@ -145,6 +161,7 @@ function toCalc({ species, tera, ...set }: Fighter) {
 function toFormatMove(move: Move): FormatMove {
   return {
     name: move.name,
+    type: move.type,
     description: move.shortDesc || move.desc,
     traits: moveTraits(move),
     attack: toAttack(move),
@@ -230,6 +247,30 @@ export function createGen9Singles(): GameFormat {
         attackStat: physical ? "atk" : "spa",
         defenseStat: physical ? "def" : "spd",
       };
+    },
+    selfBoosts({ name }, user, tera) {
+      // A Ghost type's Curse hurts the target instead.
+      const types = tera && tera !== "Stellar" ? [tera] : user.types;
+      if (name === "Curse" && types.includes("Ghost")) return {};
+      const coded = CODED_BOOSTS[name];
+      const move = gen.moves.get(name);
+      if (coded || !move) return coded ?? {};
+      const always = ((move as Partial<Move>).secondaries ?? []).filter(
+        (effect) => (effect.chance ?? 100) === 100,
+      );
+      const boosts: Boosts = {};
+      for (const own of [
+        move.self?.boosts,
+        move.selfBoost?.boosts,
+        ...always.map((effect) => effect.self?.boosts),
+        move.category === "Status" && TARGETS_USER.includes(move.target) ? move.boosts : undefined,
+      ]) {
+        for (const [stat, stages] of Object.entries(own ?? {})) {
+          // Accuracy and evasion aren't stats the site shows.
+          if (stages > 0 && stat in user.baseStats) boosts[stat as StatId] = stages;
+        }
+      }
+      return boosts;
     },
     resistBerry(type) {
       berries ??= new Map(

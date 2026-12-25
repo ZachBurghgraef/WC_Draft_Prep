@@ -106,7 +106,8 @@ export function PickPanel({
               start(async () => {
                 const refused = await pick(chosen.id);
                 setError(refused);
-                if (!refused) setChosenId(null);
+                // They may have chosen their next one while this was on its way.
+                if (!refused) setChosenId((now) => (now === chosen.id ? null : now));
               });
             }}
             className="rounded bg-accent px-4 py-1.5 font-medium text-background disabled:opacity-50"
