@@ -1,5 +1,5 @@
-"""HTTP routes for the Schedule, Matches and standings (M4). Reading the Schedule and standings
-works; everything else still answers 501.
+"""HTTP routes for the Schedule, Matches and standings (M4). Availability, match times,
+Postponements, late notices and match alerts still answer 501.
 
 Any Coach in the League:
 - `GET  /seasons/{id}/schedule`       weeks and Matches, with agreed times
@@ -15,24 +15,28 @@ Admins only:
 - `GET  /admin/seasons/{id}/round-robin`   a starting point to edit; saves nothing
 - `PUT  /admin/seasons/{id}/schedule`
 - `GET  /admin/seasons/{id}/match-alerts`  No-shows and Matches that need a decision
-- `PUT  /admin/seasons/{id}/matches/{match}/result`   enter, correct, or force a Forfeit
+- `PUT  /admin/seasons/{id}/matches/{match}/result`   a Forfeit, or a correction
+- `DELETE /admin/seasons/{id}/matches/{match}/result`   it's still to be played
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import date, datetime
 from functools import lru_cache
+from itertools import zip_longest
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from wcd_api.access.routes import get_engine
 from wcd_api.membership import InSeason, SeasonAdmin
 from wcd_api.not_built import NotBuiltYet
-from wcd_api.schedule.rules import standings
-from wcd_api.schedule.store import ScheduleStore
+from wcd_api.schedule.rules import Pairing, round_robin, standings
+from wcd_api.schedule.store import PlannedMatch, PlannedWeek, ScheduleError, ScheduleStore
 
 router = APIRouter()
 
@@ -43,6 +47,17 @@ def get_schedules() -> ScheduleStore:
 
 
 Schedules = Annotated[ScheduleStore, Depends(get_schedules)]
+
+
+@contextmanager
+def refusing() -> Iterator[None]:
+    """Turn a refused change into an answer the site can show."""
+    try:
+        yield
+    except ScheduleError as err:
+        status = 404 if err.code.startswith("unknown-") else 409
+        raise HTTPException(status, {"code": err.code, "message": str(err)}) from None
+
 
 WeekKind = Literal["regular", "rivalry", "catch-up"]
 ResultKind = Literal["battle", "forfeit", "double-forfeit", "admin"]
@@ -113,10 +128,14 @@ class PairingBody(BaseModel):
     slot_b_id: int
 
 
+class PlannedMatchBody(PairingBody):
+    match_id: int | None = None  # one on the Schedule already, to keep its time and result
+
+
 class WeekBody(BaseModel):
     kind: WeekKind = "regular"
     starts_on: date
-    matches: list[PairingBody] = Field(max_length=100)
+    matches: list[PlannedMatchBody] = Field(max_length=100)
 
 
 class ScheduleBody(BaseModel):
@@ -125,7 +144,7 @@ class ScheduleBody(BaseModel):
 
 class ResultBody(BaseModel):
     result: Literal["forfeit", "double-forfeit", "admin"]
-    winner_slot_id: int | None
+    winner_slot_id: int | None = None  # none in a Double Forfeit
     margin: Annotated[int, Field(ge=0, le=6)] | None = None  # Forfeits always count as 3
 
 
@@ -187,12 +206,26 @@ def running_late(season_id: int, match_id: int, member: InSeason) -> None:
 
 @router.get("/admin/seasons/{season_id}/round-robin")
 def suggest_round_robin(season_id: int, admin: SeasonAdmin) -> list[list[PairingBody]]:
-    raise NotBuiltYet("Round robin", "M4")
+    """One for each Pool, played side by side."""
+    pools = [round_robin([s.slot_id for s in pool.order]) for pool in admin.season.pools]
+    return [
+        [PairingBody(**asdict(p)) for pairings in week for p in pairings]
+        for week in zip_longest(*pools, fillvalue=())
+    ]
 
 
 @router.put("/admin/seasons/{season_id}/schedule", status_code=204)
-def save_schedule(season_id: int, body: ScheduleBody, admin: SeasonAdmin) -> None:
-    raise NotBuiltYet("The schedule", "M4")
+def save_schedule(season_id: int, body: ScheduleBody, admin: SeasonAdmin, store: Schedules) -> None:
+    planned = [
+        PlannedWeek(
+            w.kind,
+            w.starts_on,
+            tuple(PlannedMatch(Pairing(m.slot_a_id, m.slot_b_id), m.match_id) for m in w.matches),
+        )
+        for w in body.weeks
+    ]
+    with refusing():
+        store.save(admin.season, planned)
 
 
 @router.get("/admin/seasons/{season_id}/match-alerts")
@@ -201,5 +234,14 @@ def match_alerts(season_id: int, admin: SeasonAdmin) -> list[MatchAlert]:
 
 
 @router.put("/admin/seasons/{season_id}/matches/{match_id}/result", status_code=204)
-def set_result(season_id: int, match_id: int, body: ResultBody, admin: SeasonAdmin) -> None:
-    raise NotBuiltYet("Match results", "M4")
+def set_result(
+    season_id: int, match_id: int, body: ResultBody, admin: SeasonAdmin, store: Schedules
+) -> None:
+    with refusing():
+        store.set_result(admin.season, match_id, body.result, body.winner_slot_id, body.margin)
+
+
+@router.delete("/admin/seasons/{season_id}/matches/{match_id}/result", status_code=204)
+def clear_result(season_id: int, match_id: int, admin: SeasonAdmin, store: Schedules) -> None:
+    with refusing():
+        store.clear_result(admin.season, match_id)

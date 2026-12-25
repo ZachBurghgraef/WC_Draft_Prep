@@ -122,13 +122,6 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/site-structure/spec.md` (Zach, 2026-12-23).
 - **Status:** open
 
-### How much is a Match won by when someone gives up?
-
-- **Question:** a **Coach** gives up with Pokémon still standing. Is the **Differential** the winner's Pokémon left, or the winner's minus the loser's?
-- **Going with, unless Zach says otherwise (2026-12-25):** the winner's Pokémon left, the same as if it had been played out. The other way, giving up early would lose by less.
-- **Source:** reading results from **Battles**, `services/api/src/wcd_api/battles/parse.py`
-- **Status:** open
-
 ### Forcing progress against a team
 
 - **Question:** How do you force progress against a team, meaning every answer the opponent has costs them something? Can our knowledge graph experiments find the combinations that do it?
@@ -245,6 +238,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Status:** open
 
 ## Closed
+
+### How much is a Match won by when someone gives up?
+
+- **Question:** a **Coach** gives up with Pokémon still standing. Is the **Differential** the winner's Pokémon left, or the winner's minus the loser's?
+- **Answer (Zach, 2026-12-25):** the winner's Pokémon left. A **Forfeit** before the **Match** is different: it's always 3.
+- **Where:** `ParsedBattle.margin` in `services/api/src/wcd_api/battles/parse.py`; `FORFEIT_DIFFERENTIAL` in `schedule/rules.py`.
 
 ### Where Battle logs are kept
 

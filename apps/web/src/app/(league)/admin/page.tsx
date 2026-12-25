@@ -37,6 +37,12 @@ async function Leagues() {
           </Link>{" "}
           <span className="text-sm text-muted">rules, pools, draft order and point values</span>
         </p>
+        <p>
+          <Link href="/admin/schedule" className="text-accent underline">
+            Schedule
+          </Link>{" "}
+          <span className="text-sm text-muted">who plays whom each week</span>
+        </p>
         <h2 className="text-lg font-medium">{adminSlot.league_name}: coach slots</h2>
         <p className="text-sm text-muted">
           Each slot is a place for one coach. Create an invite link for an empty slot and send it to
