@@ -117,7 +117,8 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 ### MVP race formula for Pokémon
 
 - **Question:** How should the season MVP race rank Pokémon? KOs minus faints is the placeholder, but it favours attackers over walls and support. Should indirect KOs credit the Pokémon that caused them, and does a second race (damage taken, healing) cover support? How did the league's old Excel sheets rank it, and which past stats can be imported?
-- **Source:** `.scratch/site-structure/spec.md` (Zach, 2026-12-23). Zach will share the sheets in a later session.
+- **First look at a past Season's sheets (2026-12-25):** they rank by KOs minus faints, so our placeholder matches them. The KO entries are typed by hand and some don't add up (swapped columns, missing faints), and no replay links are kept, so imported stats need checking first.
+- **Source:** `.scratch/site-structure/spec.md` (Zach, 2026-12-23).
 - **Status:** open
 
 ### Forcing progress against a team
@@ -210,6 +211,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Question:** Smogon's 2026 draft tours allow 2 or 3 **Tera Captains** worth 28 points together, where we allow 2 worth 25 (ADR 0008). Captain prices now count toward that limit, so 25 is tighter than it was: should it go up to 28, and is a third captain allowed? They also ban sleep moves other than Yawn, Shadow Tag, Quick Claw, King's Rock and Razor Claw. Which of these does the **League** want? All of them are settings already. The **League's** own spreadsheet also prices some Pokémon differently from Smogon's (Kingambit is 10, or 14 as a captain, not 9 or 13): which list does the first **Season** use?
 - **Settled so far:** a **Tera Captain** costs its captain price instead of its **Point Value**, out of the same 90 points (Zach, 2026-12-24). The **Tier List** holds both, and a Pokémon without a captain price can't be one.
 - **Source:** sign-up post and point sheet for Smogon's Autumn Seasonal 2026 (2026-12-24)
+- **Status:** open
+
+### Rules a past Season used that the site can't express
+
+- **Question:** the last **Season's** sheets allow **Rosters** of 8 to 10 Pokémon, but the site has one fixed size: should it take a range, and how does the **Snake Draft** end when **Coaches** stop at different sizes? Five of its twelve **Coaches** had a third **Tera Captain** though its written rules say two: which is right? One week looks like it was played between **Pools**: do those **Matches** count in each **Pool's** standings, as they did there?
+- **Source:** loading a past **Season's** **Draft** into the site as a test (2026-12-25). Settle the last part before standings are built (M4).
 - **Status:** open
 
 ### When Tera Captains lock
