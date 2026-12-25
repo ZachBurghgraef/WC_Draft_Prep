@@ -1,4 +1,4 @@
-import type { Fighter, FormatSpecies, GameFormat, StatId } from "@/lib/format";
+import type { Boosts, Fighter, FormatSpecies, GameFormat, StatId } from "@/lib/format";
 import { saferAttack, type AttackMove } from "./attacks";
 
 /**
@@ -14,6 +14,8 @@ export type Pin = {
   evs: string;
   item: string | null;
   ability: string | null;
+  /** The boost it needs first, if it was worked out with one. */
+  boost: { stat: StatId; stages: number } | null;
   /** Damage in percent of the target's health, rounded down. */
   low: number;
   high: number;
@@ -55,7 +57,34 @@ export function findPins(
 ): Pin[] {
   const from = format.battleForm(attacker, tera.attacker);
   const to = format.battleForm(target, tera.target);
-  const pins = attacks.flatMap((move) => pinWith(format, from, move, attacks, to, tera) ?? []);
+  return easiestFirst(
+    attacks.flatMap((move) => pinWith(format, from, move, attacks, to, tera) ?? []),
+  );
+}
+
+/**
+ * The Pins once the attacker has boosted. Attacks with a stat the boosts don't raise keep the Pins
+ * they had `unboosted`.
+ */
+export function boostedPins(
+  format: GameFormat,
+  attacker: FormatSpecies,
+  attacks: readonly AttackMove[],
+  target: FormatSpecies,
+  tera: HitTera,
+  boosts: Boosts,
+  unboosted: readonly Pin[],
+): Pin[] {
+  const from = format.battleForm(attacker, tera.attacker);
+  const to = format.battleForm(target, tera.target);
+  const raised = attacks.filter(({ attack }) => boosts[attack.attackStat]);
+  return easiestFirst([
+    ...unboosted.filter((pin) => !raised.some(({ name }) => name === pin.move)),
+    ...raised.flatMap((move) => pinWith(format, from, move, attacks, to, tera, boosts) ?? []),
+  ]);
+}
+
+function easiestFirst(pins: readonly Pin[]): Pin[] {
   const itemCost = (pin: Pin) =>
     pin.item?.startsWith("Choice ") ? 2 : pin.item === "Life Orb" ? 1 : 0;
   return pins.toSorted(
@@ -74,10 +103,12 @@ function pinWith(
   attacks: readonly AttackMove[],
   target: FormatSpecies,
   tera: HitTera,
+  boosts: Boosts = {},
 ): Pin | null {
   const { attackStat, defenseStat, type, accuracy } = move.attack;
   const build = buildFor(attackStat);
   if (!build) return null;
+  const stages = boosts[attackStat] ?? 0;
 
   const bulkiest = (changes?: Partial<Fighter>) =>
     bulkiestAgainst(defenseStat, target, { tera: tera.target, ...changes });
@@ -91,6 +122,7 @@ function pinWith(
     item: item ?? ORDINARY_ITEM,
     nature: build.nature,
     evs: { [attackStat]: 252 },
+    boosts: { [attackStat]: stages },
   });
   /** The attacker's abilities that work against at least one ability of the target. */
   const workingWith = (item: string | null) =>
@@ -99,7 +131,9 @@ function pinWith(
     );
 
   // From the easiest item to spare to the strongest. If the strongest fails, they all do.
-  const strongest = attacker.requiredItem ?? build.choice ?? "Life Orb";
+  // A Choice item would lock the attacker into the move it boosts with.
+  const choice = stages > 0 ? null : build.choice;
+  const strongest = attacker.requiredItem ?? choice ?? "Life Orb";
   const items = attacker.requiredItem ? [strongest] : new Set([null, "Life Orb", strongest]);
   if (workingWith(strongest).length === 0) return null;
   for (const item of items) {
@@ -138,9 +172,10 @@ function pinWith(
         species: attacker.name,
         tera: tera.attacker,
         ability,
-        item: (item === build.choice ? its.choice : item) ?? ORDINARY_ITEM,
+        item: (item && item === choice ? its.choice : item) ?? ORDINARY_ITEM,
         nature: its.nature,
         evs: { [stat]: 252 },
+        boosts: { [stat]: boosts[stat] ?? 0 },
       };
       return format.damage(
         same,
@@ -157,6 +192,7 @@ function pinWith(
       evs: build.evs,
       item,
       ability: working.length < attacker.abilities.length ? ability : null,
+      boost: stages > 0 ? { stat: attackStat, stages } : null,
       ...percent(format.damage(me, bulkiest({ ability: usual }), move.name)),
       brokenBy,
       safer: safer && {

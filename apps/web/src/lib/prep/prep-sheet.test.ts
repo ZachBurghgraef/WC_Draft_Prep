@@ -3,10 +3,11 @@ import { getFormat, type GameFormat } from "@/lib/format";
 import { fakeFormat, fakeSpecies } from "@/test/fake-format";
 import { dependableAttacks } from "./attacks";
 import { averageStats, sortByStat, statLevel } from "./base-stats";
+import { parseBoost, setups, type BoostStages } from "./boosts";
 import { matchupOf, SAMPLE_MATCHUP } from "./matchup";
 import { findPins, type HitTera } from "./pins";
 import { parseTeras } from "./tera";
-import { rosterThreats, teraEffect } from "./threats";
+import { boostThreats, rosterThreats, teraEffect } from "./threats";
 import { stabCoverage } from "./stab-coverage";
 import { HAZARDS, JOBS, REMOVAL, STATUS, supportRows, type Tool } from "./support-moves";
 import { defensiveChart, typeGaps } from "./type-gaps";
@@ -348,6 +349,119 @@ describe("Tera", () => {
     expect(parseTeras(format, roster, wrong)).toEqual([]);
     expect(parseTeras(format, roster, undefined)).toEqual([]);
     expect(parseTeras(format, roster, ["Weavile:Ice", "Weavile:Fire"])).toEqual([ice]);
+  });
+});
+
+describe("Pins after a boost", () => {
+  const boosted = async (
+    attacker: string,
+    target: string,
+    stages: BoostStages,
+    teras: { roster?: { pokemon: string; type: string }[] } = {},
+  ) => {
+    const format = getFormat();
+    const [from, to] = [[species(format, attacker)], [species(format, target)]];
+    const before = await rosterThreats(format, from, to, teras);
+    const [after] = await boostThreats(format, from, to, teras, stages, before);
+    return { before: before[0]!, after: after! };
+  };
+  const waysOf = async (name: string, tera?: string) => {
+    const format = getFormat();
+    const from = species(format, name);
+    const found = await setups(format, from, await dependableAttacks(format, from, tera), tera);
+    return Object.fromEntries(
+      found.map(({ stat, moves }) => [stat, moves.map((m) => [m.name, m.stages])]),
+    );
+  };
+
+  it("names the moves each Pokémon can boost with, and how far one use goes", async () => {
+    const garchomp = await waysOf("Garchomp");
+    expect(garchomp.atk).toContainEqual(["Swords Dance", 2]);
+    expect(garchomp.spa).toEqual([]);
+    expect((await waysOf("Dragonite")).atk).toContainEqual(["Dragon Dance", 1]);
+    // Only Body Press attacks with Defense.
+    expect((await waysOf("Corviknight")).def).toContainEqual(["Iron Defense", 2]);
+    expect(Object.keys(garchomp)).toEqual(["atk", "spa"]);
+  });
+
+  it("knows the boosts that Showdown keeps as code", () => {
+    const format = getFormat();
+    const boosts = (move: string, name: string, tera?: string) =>
+      format.selfBoosts(format.move(move)!, species(format, name), tera);
+    expect(boosts("Belly Drum", "Azumarill")).toEqual({ atk: 6 });
+    expect(boosts("Curse", "Tyranitar")).toEqual({ atk: 1, def: 1 });
+    expect(boosts("Curse", "Dragapult")).toEqual({});
+    expect(boosts("Curse", "Tyranitar", "Ghost")).toEqual({});
+    expect(boosts("Shell Smash", "Cloyster")).toEqual({ atk: 2, spa: 2, spe: 2 });
+    expect(boosts("Torch Song", "Skeledirge")).toEqual({ spa: 1 });
+    // Only sometimes, or on the target.
+    expect(boosts("Charge Beam", "Magnezone")).toEqual({});
+    expect(boosts("Swagger", "Tyranitar")).toEqual({});
+  });
+
+  it("adds Pins to a stat the Pokémon can raise, without a Choice item", async () => {
+    const { after } = await boosted("Garchomp", "Tyranitar", 2);
+    const quake = (threat: typeof after) =>
+      threat.targets[0]?.pins.find((p) => p.move === "Earthquake");
+    const others = after.targets[0]?.pins.filter((p) => p.boost) ?? [];
+    expect(quake(after)).toMatchObject({ boost: { stat: "atk", stages: 2 }, evs: "252 Atk" });
+    expect(quake(after)!.low).toBeGreaterThanOrEqual(100);
+    expect(others.filter((p) => p.item?.startsWith("Choice"))).toEqual([]);
+    expect(after.boost.gained["Tyranitar"]!.length).toBeGreaterThan(0);
+    const pinless = new Set(after.pinless.map((m) => m.name));
+    expect(after.boost.gained["Tyranitar"]!.filter((move) => pinless.has(move))).toEqual([]);
+  });
+
+  it("leaves attacks alone if nothing raises their stat", async () => {
+    const { before, after } = await boosted("Garchomp", "Slowking-Galar", 2);
+    const special = (threat: typeof before) =>
+      threat.targets[0]?.pins.filter((p) => p.evs === "252 SpA");
+    expect(special(after)).toEqual(special(before));
+    const none = await boosted("Rotom-Wash", "Garchomp", 1);
+    expect(none.after.boost.gained["Garchomp"]).toBeDefined();
+  });
+
+  it("never loses a Pin, and +2 has every Pin that +1 has", async () => {
+    const { format, you, opponent } = matchupOf(SAMPLE_MATCHUP);
+    const base = await rosterThreats(format, you.species, opponent.species);
+    const at = (stages: BoostStages) =>
+      boostThreats(format, you.species, opponent.species, {}, stages, base);
+    const all = (threats: typeof base) =>
+      threats.flatMap((t) =>
+        t.targets.flatMap((o) => o.pins.map((p) => [t.name, o.name, p.move].join())),
+      );
+    const [none, one, two] = [all(base), all(await at(1)), all(await at(2))];
+    expect(none.filter((pin) => !one.includes(pin))).toEqual([]);
+    expect(one.filter((pin) => !two.includes(pin))).toEqual([]);
+    expect(two.length).toBeGreaterThan(one.length);
+    expect(one.length).toBeGreaterThan(none.length);
+  });
+
+  it("says that Unaware gets around it", async () => {
+    const { after } = await boosted("Garchomp", "Clefable", 2);
+    const gained = after.targets[0]!.pins.filter((p) =>
+      after.boost.gained["Clefable"]!.includes(p.move),
+    );
+    expect(gained.length).toBeGreaterThan(0);
+    expect(gained.filter((p) => !p.brokenBy.includes("Unaware"))).toEqual([]);
+  });
+
+  it("works on top of Tera", async () => {
+    const teras = { roster: [{ pokemon: "Garchomp", type: "Fire" }] };
+    const { after } = await boosted("Garchomp", "Amoonguss", 2, teras);
+    const blast = after.targets[0]?.pins.find((p) => p.move === "Tera Blast");
+    expect(blast).toMatchObject({ type: "Fire", boost: { stat: "atk", stages: 2 } });
+  });
+
+  it("only reads +1 and +2 from the address", () => {
+    expect(["1", "2", "3", "", undefined, ["1", "2"]].map(parseBoost)).toEqual([
+      1,
+      2,
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 });
 
