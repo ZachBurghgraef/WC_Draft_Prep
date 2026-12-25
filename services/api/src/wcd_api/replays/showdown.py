@@ -1,4 +1,4 @@
-"""Downloads a player's public replays and ratings from the main Showdown site.
+"""Finds and downloads public replays and ratings from the main Showdown site.
 
 Its API is described in https://github.com/smogon/pokemon-showdown-client/blob/master/WEB-API.md.
 Only replays someone chose to upload are there.
@@ -6,12 +6,10 @@ Only replays someone chose to upload are there.
 
 from __future__ import annotations
 
-import json
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from pathlib import Path
 from typing import Any
 
 import httpx
@@ -30,6 +28,19 @@ class Replay:
     format: str  # as Showdown shows it, such as "[Gen 9] Draft"
     played: date
     log: str
+
+    @classmethod
+    def read(cls, raw: dict[str, Any]) -> Replay:
+        return cls(raw["id"], raw["format"], _day(raw["uploadtime"]), raw["log"])
+
+
+@dataclass(frozen=True)
+class Listed:
+    """A replay as a search shows it, before it's downloaded."""
+
+    id: str
+    played: date
+    players: tuple[str, ...]  # user ids
 
 
 def format_id(replay_id: str) -> str:
@@ -60,42 +71,53 @@ class Showdown:
         until: date = date.max,
     ) -> list[str]:
         """Ids of the player's public replays in the wanted formats, oldest first."""
-        ids: dict[str, None] = {}  # pages can overlap, so each id once, in order
-        search = {"user": user_id(player)}
+        found = self._search({"user": user_id(player)}, since, until)
+        ids = dict.fromkeys(r.id for r in found if wanted(format_id(r.id)))  # pages can overlap
+        return list(reversed(ids))
+
+    def played_in(self, format_id: str, since: date, until: date = date.max) -> list[Listed]:
+        """Everyone's public replays in one format, newest first."""
+        found = self._search({"format": format_id}, since, until)
+        return list({r.id: r for r in found}.values())
+
+    def _search(self, search: dict[str, str], since: date, until: date) -> Iterator[Listed]:
         while True:
-            found = self._get(f"{REPLAYS}/search.json", search)
-            for replay in found:
-                if wanted(format_id(replay["id"])) and since <= _day(replay["uploadtime"]) <= until:
-                    ids[replay["id"]] = None
-            if len(found) <= PAGE or _day(found[-1]["uploadtime"]) < since:
-                return list(reversed(ids))
-            search["before"] = str(found[-1]["uploadtime"])
+            page = self._get(f"{REPLAYS}/search.json", search)
+            for r in page:
+                if since <= _day(r["uploadtime"]) <= until:
+                    players = tuple(user_id(name) for name in r["players"])
+                    yield Listed(r["id"], _day(r["uploadtime"]), players)
+            if len(page) <= PAGE or _day(page[-1]["uploadtime"]) < since:
+                return
+            search = {**search, "before": str(page[-1]["uploadtime"])}
 
-    def replay(self, replay_id: str, saved_in: Path) -> Replay:
-        """Downloads it once: a replay never changes, so later runs read the saved file."""
-        file = saved_in / f"{replay_id}.json"
-        if file.exists():
-            found = json.loads(file.read_text(encoding="utf-8"))
-        else:
-            found = self._get(f"{REPLAYS}/{replay_id}.json")
-            saved_in.mkdir(parents=True, exist_ok=True)
-            file.write_text(json.dumps(found), encoding="utf-8")
-        return Replay(found["id"], found["format"], _day(found["uploadtime"]), found["log"])
+    def download(self, replay_id: str) -> dict[str, Any] | None:
+        """As Showdown sends it, or None if it has been taken down since the search."""
+        return self._get_if_there(f"{REPLAYS}/{replay_id}.json")
 
-    def best_rating(self, player: str) -> int | None:
-        """Their highest Elo today on any ladder they've played enough. Draft has no rating."""
+    def ladders(self, player: str) -> dict[str, Any]:
+        """Their record on each ladder today, by format id. Draft has no ladder rating."""
+        account = self._get_if_there(f"{USERS}/{user_id(player)}.json") or {}
+        ratings = account.get("ratings")
+        # An account with no ratings has an empty list here instead of an object.
+        return ratings if isinstance(ratings, dict) else {}
+
+    def _get_if_there(self, url: str) -> dict[str, Any] | None:
         try:
-            ratings = self._get(f"{USERS}/{user_id(player)}.json").get("ratings")
+            answer: dict[str, Any] = self._get(url)
         except httpx.HTTPStatusError as err:
             if err.response.status_code == 404:
                 return None
             raise
-        # An account with no ratings has an empty list here instead of an object.
-        ladders = ratings.values() if isinstance(ratings, dict) else []
-        return max(
-            (round(r["elo"]) for r in ladders if int(r["w"]) + int(r["l"]) >= FEWEST_GAMES),
-            default=None,
-        )
+        return answer
+
+
+def best_rating(ladders: dict[str, Any]) -> int | None:
+    """The highest Elo on any ladder they've played enough."""
+    return max(
+        (round(r["elo"]) for r in ladders.values() if int(r["w"]) + int(r["l"]) >= FEWEST_GAMES),
+        default=None,
+    )
 
 
 def _day(timestamp: int) -> date:

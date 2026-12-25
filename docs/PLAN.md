@@ -316,6 +316,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   - [x] Command-line tool that graphs any player's public draft replays (`wcd_api.replays`, see the
     README). Its timeline reader (`replays/timeline.py`) is separate from the graphs, for the replay
     viewer, battle stats and win bar to build on.
+  - [x] Replay cache of 40 semi-regular draft players, for analyses to read again and again without
+    downloading (`replays/cache.py`, filled by `wcd_api.replays.collect`).
 - [ ] **M7 Draft recommender v1.** One recommended pick per turn: top-point star first, then
   offensive synergy (placeholder score) unless a high-value Pokémon is still on the board, then
   low-point picks that fill weaknesses for picks 6 to 8.

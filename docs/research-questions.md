@@ -24,9 +24,17 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 ### What a lead tells you, and when
 
 - **Question:** At which turn does being ahead start to predict the winner, does Pokémon left say more than total HP, and does that hold for players of different strength? The answer is a check on the **Win Bar**, which plans to use total health and 1v1s won.
-- **How to look:** `uv run python -m wcd_api.replays <player>` (in `services/api`) graphs any player's public draft replays and counts how often they won after each event. It covers one player at a time; pooling many players isn't built.
+- **How to look:** `uv run python -m wcd_api.replays <player>` (in `services/api`) graphs any player's public draft replays and counts how often they won after each event. For many players, `wcd_api.replays.collect` saves their replays once, and `ReplayCache` reads them back (README).
 - **First look (2026-12-25, two players, 55 games):** for one, HP at turn 10 said nothing (10 of 16 won when ahead, 13 of 19 when not) and Pokémon left at turn 20 said a lot (10 of 10 when ahead, 4 of 12 when behind). For the other, HP at turn 10 already mattered (6 of 9 against 4 of 11). Far too few games to settle it.
+- **Second look (2026-12-25, 40 semi-regular players, 5,096 games):** a lead at turn 10 does matter: they won 65% when ahead on HP (1,411 of 2,166) and 33% when not (725 of 2,215). Pokémon left at turn 20 says more: 78% when ahead (919 of 1,179), 49% when level, 21% when behind (258 of 1,252). Gen 9 Draft alone (2,208 games) looks the same. Still open: comparing HP and Pokémon left at the same turn, and splitting players by strength with something other than these same games, such as ladder rating.
 - **Relates to:** "Game-state score" and "Player skill in the recommender": a strong player comes back more often, so a lead means less against them.
+- **Status:** open
+
+### Who the cached draft players stand for
+
+- **Question:** Findings from the replay cache come from 40 players picked at random among those with 10 to 30 public Gen 9 Draft games in 150 days, over at least 8 weeks. How far do they hold for our **Coaches**? The cache leaves out people who play once and stop (likely weaker players, as Zach pointed out on 2026-12-21) and every battle nobody uploaded. Are 40 players enough, or should some be picked by ladder rating so weak and strong are both well covered?
+- **Relates to:** "Player skill in the recommender". The cache also holds each player's and opponent's ladder ratings on the day they were saved, which is one way to allow for skill.
+- **Source:** `services/api/src/wcd_api/replays/collect.py` (2026-12-25)
 - **Status:** open
 
 ### Loop scoring

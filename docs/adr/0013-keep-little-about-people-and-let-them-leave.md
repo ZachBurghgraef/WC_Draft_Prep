@@ -13,7 +13,7 @@ Rules for later work:
 - Player data never goes through GitHub Actions: the repo is public, so its logs and artifacts are too.
 - Players stay out of the knowledge graph, which any Coach can query.
 - A new store of player data must be covered by `AccessStore._forget`, or say here why not.
-  - `wcd_api.replays`, run by hand on a developer's computer, saves public Showdown replays with their players' names in `services/api/data/`. Git ignores that folder, and the deployed API never writes there.
+  - `wcd_api.replays`, run by hand on a developer's computer, saves public Showdown replays and ladder ratings with their players' names in `services/api/data/`. Git ignores that folder, and the deployed API never writes there.
 
 ## Considered Options
 
