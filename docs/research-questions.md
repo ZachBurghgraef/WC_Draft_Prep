@@ -19,7 +19,7 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
   - Do results transfer? Showdown draft formats and point rules may differ from our **League**'s (ADR 0008), so check that a score that predicts Showdown results also predicts ours before trusting it.
   - How much of our own **League**'s results to hold out for that check, given how few **Matches** a **Season** has.
   - Where the Showdown draft teams and results come from, and whether enough replays carry ratings (overlaps with "Back-test method" below).
-- **Status:** open (approach proposed; sub-questions not settled)
+- **Status:** open (approach proposed; sub-questions not settled). On 2026-12-25 Zach left the recommender unbuilt and this question open; the back-end skeleton answers "not built yet" for recommendations.
 
 ### Loop scoring
 
