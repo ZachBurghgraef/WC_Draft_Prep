@@ -40,8 +40,7 @@ Main page
   `apps/web/src/lib/site-map/sections.ts`, as does the main page.
 - **Admin** stays a separate link that only **Admins** see, next to the account link.
 
-What still waits for its data, and says so on the page: signing up (an **Admin** adds **Coaches** to **Pools** for now),
-**Schedule**, standings, all of Results, posted **Events** and **Match** times, the calendar, and both practice opponents.
+What still waits for its data, and says so on the page: **Schedule**, standings, all of Results, posted **Events** and **Match** times, the calendar, and both practice opponents.
 
 ## Home
 
@@ -96,6 +95,15 @@ What still waits for its data, and says so on the page: signing up (an **Admin**
   **Schedule** the **Admin** enters.
 - **Proposed:** a **Match** between **Pools** counts in each coach's own **Pool** standings. Both coaches can
   have the same Pokémon, since each **Pool** drafts separately.
+
+## Signing up for a Draft
+
+- **Decided (Zach, 2026-12-25):** an **Admin** approves who gets into a **Pool**.
+- **Proposed (built):** a **Coach** asks for one **Pool** at a time (a **Join Request**) and can take it back or change it until the
+  **Draft** starts. Approving puts them last in the draft order. A declined **Coach** can ask again.
+- **Proposed:** only **Admins** see who is asking. Home tells them when someone is.
+- A new **Season** still starts with everyone who has joined the **League** in Pool A, so sign-up is for those who join
+  later or whom an **Admin** takes out.
 
 ## Season setup and matchups
 
@@ -170,5 +178,3 @@ What still waits for its data, and says so on the page: signing up (an **Admin**
    to everyone once the **Match** ends.
 4. Can a **Coach** be in more than one **League**? The Leagues page lists all of theirs, but the planner, draft
    room and prep sheet use only the first, because the core spec has one **League** per site.
-5. How should signing up for a **Draft** work: does a **Coach** join a **Pool** straight away, or does an **Admin** approve it?
-   The sketch's note beside it ("can") was unfinished.

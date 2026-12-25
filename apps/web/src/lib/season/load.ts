@@ -16,7 +16,12 @@ export async function currentSeason(): Promise<Season | null> {
 
 /** A League's current Season, or null before there is one. */
 export async function leagueSeason(leagueId: number): Promise<Season | null> {
-  return api<Season | null>(`/leagues/${leagueId}/season`, { token: await sessionToken() });
+  // The site can be deployed before the server has join_requests.
+  type Answer = Omit<Season, "join_requests"> & Partial<Season>;
+  const season = await api<Answer | null>(`/leagues/${leagueId}/season`, {
+    token: await sessionToken(),
+  });
+  return season && { ...season, join_requests: season.join_requests ?? [] };
 }
 
 /** Every finished Roster in the Season, from all of its Pools. */

@@ -5,9 +5,9 @@ import { useState } from "react";
 import { ConfirmButton } from "@/components/confirm-button";
 import { LocalTime } from "@/components/local-time";
 import type { Slot } from "@/lib/access/api";
-import type { Pool, Season } from "@/lib/season/types";
-import { addPool, removePool, savePool, setOrder, shuffleOrder } from "./actions";
-import { useAct } from "./use-act";
+import type { JoinRequest, Pool, Season } from "@/lib/season/types";
+import { addPool, answerRequest, removePool, savePool, setOrder, shuffleOrder } from "./actions";
+import { useAct } from "@/lib/season/use-act";
 
 const input = "rounded border border-border bg-surface px-3 py-1.5";
 const button = `${input} hover:bg-surface-2 disabled:opacity-50`;
@@ -32,7 +32,11 @@ export function Pools({ season, slots }: { season: Season; slots: Slot[] }) {
       </p>
       <div className="grid gap-4 lg:grid-cols-2">
         {season.pools.map((pool) => (
-          <PoolCard key={pool.id} pool={pool} />
+          <PoolCard
+            key={pool.id}
+            pool={pool}
+            requests={season.join_requests.filter((r) => r.pool_id === pool.id)}
+          />
         ))}
       </div>
       {out.length > 0 && (
@@ -77,7 +81,7 @@ export function Pools({ season, slots }: { season: Season; slots: Slot[] }) {
   );
 }
 
-function PoolCard({ pool }: { pool: Pool }) {
+function PoolCard({ pool, requests }: { pool: Pool; requests: JoinRequest[] }) {
   const { run, pending, problem } = useAct();
   const waiting = pool.draft_status === "waiting";
   const ids = pool.order.map((s) => s.slot_id);
@@ -149,6 +153,30 @@ function PoolCard({ pool }: { pool: Pool }) {
         ))}
         {pool.order.length === 0 && <li className="text-muted">No coaches yet.</li>}
       </ol>
+      {requests.length > 0 && (
+        <ul aria-label={`Asking to join ${pool.name}`} className="space-y-1">
+          {requests.map(({ slot_id, label, coach_name }) => {
+            const name = coach_name ?? label;
+            return (
+              <li key={slot_id} className="flex flex-wrap items-center gap-3">
+                <span className="grow">{name} is asking to join</span>
+                {(["approve", "decline"] as const).map((answer) => (
+                  <button
+                    key={answer}
+                    type="button"
+                    disabled={pending}
+                    aria-label={`${answer === "approve" ? "Approve" : "Decline"} ${name}`}
+                    onClick={() => run(() => answerRequest(pool.id, slot_id, answer))}
+                    className="text-accent underline disabled:opacity-50"
+                  >
+                    {answer === "approve" ? "Approve" : "Decline"}
+                  </button>
+                ))}
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {waiting && (
         <div className="flex flex-wrap items-start gap-4">
           <button

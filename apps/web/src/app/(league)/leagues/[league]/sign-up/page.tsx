@@ -4,6 +4,7 @@ import { DraftCard, DraftCardLink } from "@/components/draft-card";
 import { requireCoach } from "@/lib/access/session";
 import { leagueSeason } from "@/lib/season/load";
 import { poolsByTime } from "@/lib/season/pools";
+import { JoinButton } from "./join-button";
 
 export const metadata: Metadata = { title: "Sign up for a draft" };
 
@@ -23,7 +24,7 @@ export default async function SignUpPage({ params }: PageProps<"/leagues/[league
             ? "There's no season yet, so there's no draft to join."
             : mine
               ? `You're in ${mine.name} for ${season.name}.`
-              : "You aren't in a draft yet. You can't sign up here yet, so ask an admin to add you to a pool."}
+              : "Choose a pool to ask for a place in its draft. An admin approves who gets in."}
         </p>
       </header>
       {season && (
@@ -31,6 +32,15 @@ export default async function SignUpPage({ params }: PageProps<"/leagues/[league
           {poolsByTime(season).map((pool) => (
             <DraftCard key={pool.id} pool={pool} mine={pool === mine}>
               <DraftCardLink href="/draft">Drafting Time</DraftCardLink>
+              {!mine && pool.draft_status === "waiting" && (
+                <JoinButton
+                  poolId={pool.id}
+                  poolName={pool.name}
+                  asked={season.join_requests.some(
+                    (r) => r.slot_id === season.my_slot_id && r.pool_id === pool.id,
+                  )}
+                />
+              )}
             </DraftCard>
           ))}
         </ul>

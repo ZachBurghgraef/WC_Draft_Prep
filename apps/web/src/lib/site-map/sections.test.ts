@@ -5,9 +5,11 @@ import { nextStep, siteSections, whereIs } from "./sections";
 const season = (status: DraftStatus, mine: number | null = 1) =>
   ({
     league_id: 7,
+    my_slot_id: 3,
     my_pool_id: mine,
+    join_requests: [],
     pools: [{ id: 1, name: "Pool A", draft_at: "2027-01-02T00:00:00Z", draft_status: status }],
-  }) as Season;
+  }) as unknown as Season;
 
 describe("site layout", () => {
   const sections = siteSections({ leagueId: 7, inDraft: true });
@@ -55,6 +57,15 @@ describe("next step", () => {
     expect(nextStep(season("live"))?.href).toBe("/draft/room");
     expect(nextStep(season("paused"))?.href).toBe("/draft/room");
     expect(nextStep(season("done"))?.href).toBe("/prep");
+  });
+
+  it("says a coach's request is waiting, but not someone else's", () => {
+    const asked = (slot_id: number) => ({
+      ...season("waiting", null),
+      join_requests: [{ pool_id: 1, slot_id, label: "Slot", coach_name: "Misty" }],
+    });
+    expect(nextStep(asked(3))?.text).toMatch(/asked to join Pool A/);
+    expect(nextStep(asked(4))?.text).toMatch(/aren't in a draft yet/);
   });
 
   it("points a coach without a pool to the drafts, and says nothing before a season", () => {

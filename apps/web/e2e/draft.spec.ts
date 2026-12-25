@@ -257,6 +257,50 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await gary.context().close();
 });
 
+test("a coach asks to join a pool and an admin lets them in", async ({ page, browser }) => {
+  await page.goto(createLeague("Sign-up Test League"));
+  await signInWithDiscord(page, "Lorelei");
+  await page.goto("/admin/season");
+  await page.getByRole("button", { name: "Create season" }).click();
+  const pool = page.getByRole("group", { name: "Pool A" });
+  await expect(pool).toBeVisible();
+
+  // Bruno joins the league once the season is there, so he has no pool.
+  await page.goto("/admin");
+  await page.getByLabel("New slot name").fill("Late");
+  await page.getByRole("button", { name: "Add slot" }).click();
+  await page.getByRole("button", { name: "Create invite link for Late" }).click();
+  const link = await page.getByLabel("Invite link for Late", { exact: true }).inputValue();
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const bruno = await context.newPage();
+  await bruno.goto(link);
+  await signInWithDiscord(bruno, "Bruno");
+  const main = bruno.getByRole("main");
+  await expect(main.getByText("You aren't in a draft yet.")).toBeVisible();
+  await main.getByRole("listitem").getByRole("link", { name: "Sign up for a draft" }).click();
+  await bruno.getByRole("button", { name: "Ask to join Pool A" }).click();
+  await expect(bruno.getByText("You asked to join. An admin has to approve it.")).toBeVisible();
+
+  // Declined, he can ask again.
+  await page.goto("/");
+  await expect(page.getByText("1 coach is asking to join a draft.")).toBeVisible();
+  await page.getByRole("link", { name: "Approve or decline" }).click();
+  await page.getByRole("button", { name: "Decline Bruno" }).click();
+  await expect(pool.getByText("Bruno")).toHaveCount(0);
+  await bruno.reload();
+  await bruno.getByRole("button", { name: "Ask to join Pool A" }).click();
+  await expect(bruno.getByText("You asked to join. An admin has to approve it.")).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: "Approve Bruno" }).click();
+  await expect(pool.getByRole("listitem")).toContainText(["Lorelei", "Bruno"]);
+  await expect(pool.getByRole("button", { name: "Approve Bruno" })).toHaveCount(0);
+  await bruno.reload();
+  await expect(bruno.getByText(/You're in Pool A/)).toBeVisible();
+  await expect(bruno.getByRole("button", { name: /Ask to join/ })).toHaveCount(0);
+  await context.close();
+});
+
 test("a coach who drafts alone gets their own team on the prep sheet", async ({ page }) => {
   await page.goto(createLeague("Solo Test League"));
   await signInWithDiscord(page, "Red");

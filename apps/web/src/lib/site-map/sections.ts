@@ -90,11 +90,15 @@ export function nextStep(season: Season | null): NextStep | null {
   if (!season) return null;
   const pool = season.pools.find((p) => p.id === season.my_pool_id);
   if (!pool) {
+    const asked = season.join_requests.find((r) => r.slot_id === season.my_slot_id);
+    const wanted = season.pools.find((p) => p.id === asked?.pool_id);
     return {
-      text: "You aren't in a draft yet.",
+      text: wanted
+        ? `You asked to join ${wanted.name}. An admin has to approve it.`
+        : "You aren't in a draft yet.",
       at: null,
       href: `/leagues/${season.league_id}/sign-up`,
-      label: "See the drafts",
+      label: wanted ? "See your request" : "Sign up for a draft",
     };
   }
   const steps: Record<DraftStatus, NextStep> = {

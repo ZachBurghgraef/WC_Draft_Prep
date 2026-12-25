@@ -9,6 +9,7 @@ Any Coach in the League:
 - `PUT  /pools/{id}/tera-captains`     the signed-in Coach's own, after the Draft
 - `POST /pools/{id}/trades`           a Free Agent Trade, for the signed-in Coach
 - `GET  /seasons/{id}/trades`         everyone's, newest first
+- `PUT/DELETE /pools/{id}/join-request`  ask an Admin to be let into a Pool, or take it back
 - `GET/POST /seasons/{id}/boards`, `PUT/DELETE /seasons/{id}/boards/{board}`   private boards
 
 Admins only:
@@ -17,6 +18,7 @@ Admins only:
   `POST /admin/seasons/{id}/tier-list/reset`
 - `POST /admin/seasons/{id}/pools`, `PUT/DELETE /admin/pools/{id}`,
   `PUT /admin/pools/{id}/order`, `POST /admin/pools/{id}/shuffle`
+- `POST /admin/pools/{id}/join-requests/{slot}/{approve|decline}`
 - `POST /admin/pools/{id}/draft/{start|pause|resume|undo|finish}`
 """
 
@@ -148,6 +150,10 @@ class PoolOut(BaseModel):
         return cls.model_validate(p, from_attributes=True)
 
 
+class JoinRequestOut(PoolSlotOut):
+    pool_id: int
+
+
 class SeasonOut(BaseModel):
     id: int
     league_id: int
@@ -158,11 +164,13 @@ class SeasonOut(BaseModel):
     tier_list_source: str
     drafting_started: bool
     pools: list[PoolOut]
+    join_requests: list[JoinRequestOut]  # everyone's for an Admin, otherwise only your own
     my_slot_id: int
     my_pool_id: int | None
 
     @classmethod
-    def of(cls, s: Season, slot_id: int) -> SeasonOut:
+    def of(cls, s: Season, coach: Coach, slot_id: int) -> SeasonOut:
+        sees_all = coach.is_admin_of(s.league_id)
         mine = (p.id for p in s.pools if slot_id in {m.slot_id for m in p.order})
         return cls(
             id=s.id,
@@ -174,6 +182,11 @@ class SeasonOut(BaseModel):
             tier_list_source=s.tier_list_source,
             drafting_started=s.drafting_started,
             pools=[PoolOut.of(p) for p in s.pools],
+            join_requests=[
+                JoinRequestOut.model_validate(r, from_attributes=True)
+                for r in s.join_requests
+                if sees_all or r.slot_id == slot_id
+            ],
             my_slot_id=slot_id,
             my_pool_id=next(mine, None),
         )
@@ -377,7 +390,7 @@ def _spent(room: DraftRoom, slot_id: int) -> int:
 def current_season(league_id: int, coach: CurrentCoach, store: Seasons) -> SeasonOut | None:
     slot = _member(coach, league_id)
     season = store.current_season(league_id)
-    return SeasonOut.of(season, slot) if season else None
+    return SeasonOut.of(season, coach, slot) if season else None
 
 
 @router.get("/seasons/{season_id}/tier-list")
@@ -386,6 +399,19 @@ def tier_list(season_id: int, coach: CurrentCoach, store: Seasons) -> list[TierE
     return [
         TierEntryOut.model_validate(e, from_attributes=True) for e in store.tier_list(season_id)
     ]
+
+
+@router.put("/pools/{pool_id}/join-request", status_code=204)
+def ask_to_join(pool_id: int, coach: CurrentCoach, store: Seasons) -> None:
+    _, slot = _pool_for(coach, pool_id, store)
+    with refusing():
+        store.ask_to_join(pool_id, slot)
+
+
+@router.delete("/pools/{pool_id}/join-request", status_code=204)
+def withdraw_request(pool_id: int, coach: CurrentCoach, store: Seasons) -> None:
+    _, slot = _pool_for(coach, pool_id, store)
+    store.drop_request(pool_id, slot)
 
 
 # --- The draft room --------------------------------------------------------------------------
@@ -489,7 +515,8 @@ def create_season(
     league_id: int, body: NewSeason, coach: CurrentCoach, store: Seasons
 ) -> SeasonOut:
     require_admin(coach, league_id)
-    return SeasonOut.of(store.create_season(league_id, body.name), _member(coach, league_id))
+    slot = _member(coach, league_id)
+    return SeasonOut.of(store.create_season(league_id, body.name), coach, slot)
 
 
 @router.put("/admin/seasons/{season_id}", status_code=204)
@@ -549,6 +576,17 @@ def set_order(pool_id: AdminPool, body: PoolOrder, store: Seasons) -> PoolOut:
 def shuffle_order(pool_id: AdminPool, store: Seasons) -> PoolOut:
     with refusing():
         return PoolOut.of(store.shuffle_order(pool_id))
+
+
+@router.post("/admin/pools/{pool_id}/join-requests/{slot_id}/{answer}", status_code=204)
+def answer_request(
+    pool_id: AdminPool, slot_id: int, answer: Literal["approve", "decline"], store: Seasons
+) -> None:
+    with refusing():
+        if answer == "approve":
+            store.approve_request(pool_id, slot_id)
+        else:
+            store.drop_request(pool_id, slot_id)
 
 
 # --- Admin: running a Draft ------------------------------------------------------------------

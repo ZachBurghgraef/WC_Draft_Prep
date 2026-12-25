@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ConfirmButton } from "@/components/confirm-button";
-import { useAct } from "./use-act";
+import { useAct } from "@/lib/season/use-act";
 import { createSeason } from "./actions";
 
 export function NewSeason({
