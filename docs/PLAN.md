@@ -290,6 +290,10 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   times, catch-up week, automatic results from the battle server, standings, free-agent trades.
   - [x] **Free Agent Trades** from the league page, limited by the **Point Budget**, a number per
     **Coach** and a last day, both set at `/admin/season`. The whole **League** sees every trade.
+  - [x] Show the **Schedule** and standings on the league page: this week's **Matches** first, every
+    **Pool's** table beside them, and a **Rivalry Week** hidden until it begins.
+  - [ ] Let an **Admin** enter the **Schedule** (with a round robin to start from) and correct results.
+    Until then only a script can add **Matches**.
   - [ ] Work out the last day for trades (the first half of the weeks) from the **Schedule**.
 - [ ] **M5 Prep sheet.** Pick an opponent, see their roster, threats,
   speed comparison (no likely or earlier sets), calcs prefilled from both rosters via `@smogon/calc`,

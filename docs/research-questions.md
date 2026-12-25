@@ -215,8 +215,14 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ### Rules a past Season used that the site can't express
 
-- **Question:** the last **Season's** sheets allow **Rosters** of 8 to 10 Pokémon, but the site has one fixed size: should it take a range, and how does the **Snake Draft** end when **Coaches** stop at different sizes? Five of its twelve **Coaches** had a third **Tera Captain** though its written rules say two: which is right? One week looks like it was played between **Pools**: do those **Matches** count in each **Pool's** standings, as they did there?
-- **Source:** loading a past **Season's** **Draft** into the site as a test (2026-12-25). Settle the last part before standings are built (M4).
+- **Question:** the last **Season's** sheets allow **Rosters** of 8 to 10 Pokémon, but the site has one fixed size: should it take a range, and how does the **Snake Draft** end when **Coaches** stop at different sizes? Five of its twelve **Coaches** had a third **Tera Captain** though its written rules say two: which is right?
+- **Source:** loading a past **Season's** **Draft** into the site as a test (2026-12-25)
+- **Status:** open
+
+### Ties the standings can't break
+
+- **Question:** two **Coaches** can finish level on wins, **Differential** and head to head, for example because they never met. The site gives them the same place. Is there a further tiebreaker when a place decides who makes a playoff?
+- **Source:** a past **Season's** standings, where two **Coaches** finished level (2026-12-25)
 - **Status:** open
 
 ### When Tera Captains lock

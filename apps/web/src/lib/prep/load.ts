@@ -28,7 +28,7 @@ export type PrepMatchup = {
 
 /**
  * The matchup the prep sheet shows: the signed-in Coach's Roster against the opponent whose Coach
- * Slot is in the page's address. There is no Schedule yet, so without one it's the first opponent.
+ * Slot is in the page's address. Without one it's the first opponent, not yet this week's.
  * Picks count as soon as they are made, so the page fills up during the Draft.
  */
 export const loadMatchup = cache(async (vs?: string): Promise<PrepMatchup> => {

@@ -17,6 +17,8 @@ from wcd_api.access import routes
 from wcd_api.access.store import AccessError, AccessStore, DiscordIdentity
 from wcd_api.db import bring_up_to_date
 from wcd_api.dev.fake_discord import user_for
+from wcd_api.schedule.routes import get_schedules
+from wcd_api.schedule.store import ScheduleStore
 from wcd_api.season.format import format_from_dex
 from wcd_api.season.routes import get_seasons
 from wcd_api.season.store import SeasonStore
@@ -97,6 +99,8 @@ def make_league(tmp_path: Path) -> Iterator[League]:
     main.app.dependency_overrides[routes.get_store] = lambda: store
     seasons = SeasonStore(engine, format_from_dex(DRAFT_DEX, DEFAULT_TIER_LIST), clock=clock)
     main.app.dependency_overrides[get_seasons] = lambda: seasons
+    schedules = ScheduleStore(engine, clock=clock)
+    main.app.dependency_overrides[get_schedules] = lambda: schedules
     main.app.dependency_overrides[routes.get_discord] = FakeDiscord
     main.app.dependency_overrides[routes.battle_server_key] = lambda: BATTLE_SERVER_KEY
     try:

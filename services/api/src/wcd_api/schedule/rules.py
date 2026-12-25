@@ -5,8 +5,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
+from datetime import time as clock_time
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from wcd_api.not_built import NotBuiltYet
 
@@ -66,6 +68,7 @@ class MatchResult:
 @dataclass(frozen=True)
 class Standing:
     slot_id: int
+    rank: int
     wins: int
     losses: int
     differential: int
@@ -73,5 +76,43 @@ class Standing:
 
 def standings(slot_ids: Sequence[int], results: Sequence[MatchResult]) -> list[Standing]:
     """One Pool's table: by wins, then Differential, then head to head. `results` may include
-    Matches against another Pool, which count for the Coach who is in this one."""
-    raise NotBuiltYet("Standings", "M4")
+    Matches against another Pool, which count for the Coach who is in this one. Coaches who are
+    still level share a rank, in the order they came in."""
+    wins = dict.fromkeys(slot_ids, 0)
+    losses = dict.fromkeys(slot_ids, 0)
+    differential = dict.fromkeys(slot_ids, 0)
+    for r in results:
+        margin = r.margin if r.result in ("battle", "admin") else FORFEIT_DIFFERENTIAL
+        for slot in {r.pairing.slot_a_id, r.pairing.slot_b_id} & wins.keys():
+            won = slot == r.winner_slot_id
+            (wins if won else losses)[slot] += 1
+            differential[slot] += margin if won else -margin
+
+    def record(slot: int) -> tuple[int, int]:
+        return wins[slot], differential[slot]
+
+    def head_to_head(slot: int) -> int:
+        """Wins against the Coaches with the same record."""
+        level = {s for s in slot_ids if record(s) == record(slot)}
+        return sum(
+            r.winner_slot_id == slot and {r.pairing.slot_a_id, r.pairing.slot_b_id} <= level
+            for r in results
+        )
+
+    places = {slot: (*record(slot), head_to_head(slot)) for slot in slot_ids}
+    return [
+        Standing(
+            slot_id=slot,
+            rank=1 + sum(other > places[slot] for other in places.values()),
+            wins=wins[slot],
+            losses=losses[slot],
+            differential=differential[slot],
+        )
+        for slot in sorted(slot_ids, key=lambda s: places[s], reverse=True)
+    ]
+
+
+def deadline(starts_on: date, day: int, time: str, zone: str) -> datetime:
+    """A week's Weekly Deadline: the first `day` (0 is Monday) on or after the week starts."""
+    on = starts_on + timedelta(days=(day - starts_on.weekday()) % 7)
+    return datetime.combine(on, clock_time.fromisoformat(time), ZoneInfo(zone))

@@ -70,8 +70,6 @@ class Planned:
 S, L = "/seasons/{season_id}", "/leagues/{league_id}"
 MATCH, PREP = S + "/matches/{match_id}", S + "/prep/{opponent_slot_id}"
 PLANNED = [
-    Planned("GET", S + "/schedule", "M4"),
-    Planned("GET", S + "/standings", "M4"),
     Planned("GET", S + "/weeks/{number}/availability", "M4"),
     Planned("PUT", S + "/weeks/{number}/availability", "M4", {"times": []}),
     Planned("PUT", MATCH + "/time", "M4", {"plays_at": AT}),
@@ -196,7 +194,6 @@ STATE = score.DraftState(roster=(), roster_size=8, points_left=90, available={"s
     [
         lambda: rules.round_robin([1, 2]),
         lambda: rules.settle_time(PAIR, [], None),
-        lambda: rules.standings([1, 2], [rules.MatchResult(PAIR, "battle", 1, 3)]),
         lambda: parse.parse_log("|win|p1"),
         lambda: parse.pokemon_stats(parse.ParsedBattle((), 0, None)),
         lambda: sparring.sparring_species({"star": 19}),

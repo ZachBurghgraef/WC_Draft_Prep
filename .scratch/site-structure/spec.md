@@ -65,9 +65,11 @@ What still waits for its data, and says so on the page: **Schedule**, standings,
   have drafted, their **Roster** is already there, and the prep sheet uses it without any setup.
 - **Proposed (built 2026-12-24):** the league page shows the coach's **Roster** with its **Tera Captains**, then every
   other finished **Roster**, with a link to prepare for each. Before the **Draft** it says what comes next. The
-  weekly **Matches** and standings below go on this page once they exist.
+  weekly **Matches** and standings below come first once the **Season** has a **Schedule**.
 - **Decided:** opens on this week's **Matches**, with standings beside them. Shows the coach's own
   **Pool** by default.
+- **Proposed (built 2026-12-25):** the coach's own **Match** and **Pool** come first, and the other **Pools** follow on the same
+  page. The other weeks are a click away. **Coaches** level on wins, **Differential** and head to head share a place.
 - **Decided:** an MVP race tracks how each Pokémon does over the **Season**, as the league's old
   Excel sheets did.
 - **Proposed:** rank by KOs minus faints, ties to more KOs. Show coach, **Matches** played, KOs, faints
@@ -93,7 +95,7 @@ What still waits for its data, and says so on the page: **Schedule**, standings,
 
 - **Decided:** **Coaches** from different **Pools** can play each other. It depends on the **Season** and the
   **Schedule** the **Admin** enters.
-- **Proposed:** a **Match** between **Pools** counts in each coach's own **Pool** standings. Both coaches can
+- **Proposed (built 2026-12-25):** a **Match** between **Pools** counts in each coach's own **Pool** standings. Both coaches can
   have the same Pokémon, since each **Pool** drafts separately.
 
 ## Signing up for the League

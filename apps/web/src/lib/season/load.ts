@@ -1,10 +1,20 @@
 import "server-only";
-import { api } from "@/lib/access/api";
+import { api, ApiError } from "@/lib/access/api";
 import { requireCoach, sessionToken } from "@/lib/access/session";
 import { listDraftableSpecies } from "@/lib/dex";
 import { getFormat } from "@/lib/format";
 import { draftedTeams, teamsSoFar, type Team } from "./teams";
-import type { Board, DraftMon, DraftRoom, DraftStatus, Season, TierEntry, Trades } from "./types";
+import type {
+  Board,
+  DraftMon,
+  DraftRoom,
+  DraftStatus,
+  PoolStandings,
+  Season,
+  TierEntry,
+  Trades,
+  Week,
+} from "./types";
 
 /** The current Season of the signed-in Coach's League, or null before there is one. */
 export async function currentSeason(): Promise<Season | null> {
@@ -46,6 +56,24 @@ async function draftRooms(season: Season, statuses: readonly DraftStatus[]): Pro
 /** Every Free Agent Trade in the Season, and whether there can be more. */
 export async function seasonTrades(season: Season): Promise<Trades> {
   return api<Trades>(`/seasons/${season.id}/trades`, { token: await sessionToken() });
+}
+
+/** The Season's weeks with their Matches, and every Pool's standings. No weeks: none are entered. */
+export async function seasonSchedule(
+  season: Season,
+): Promise<{ weeks: Week[]; standings: PoolStandings[] }> {
+  const token = await sessionToken();
+  try {
+    const [weeks, standings] = await Promise.all([
+      api<Week[]>(`/seasons/${season.id}/schedule`, { token }),
+      api<PoolStandings[]>(`/seasons/${season.id}/standings`, { token }),
+    ]);
+    return { weeks, standings };
+  } catch (error) {
+    // The site can be deployed before the server has these.
+    if (error instanceof ApiError && error.status === 501) return { weeks: [], standings: [] };
+    throw error;
+  }
 }
 
 /** Every Pokémon in the Season's format with its picture, types and Point Value, sorted by name. */

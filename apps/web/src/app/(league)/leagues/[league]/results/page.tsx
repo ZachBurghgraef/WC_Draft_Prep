@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { NotYet } from "@/components/not-yet";
 import { requireCoach } from "@/lib/access/session";
@@ -15,8 +16,11 @@ export default async function ResultsPage({ params }: PageProps<"/leagues/[leagu
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold">Results</h1>
         <p className="text-sm text-muted">
-          {slot.league_name} has no results yet. The site can&apos;t record matches until the
-          schedule is built.
+          Scores and standings are on the{" "}
+          <Link href={`/leagues/${league}`} className="text-accent underline">
+            {slot.league_name} page
+          </Link>
+          . These come once the site can record battles.
         </p>
       </header>
       <div className="grid gap-4 sm:grid-cols-3">
