@@ -9,6 +9,7 @@ const team = (poolId: number, ...ids: string[]): Team => ({
   poolId,
   poolName: "",
   pointsLeft: 0,
+  drafting: false,
   picks: ids.map((speciesId) => ({ speciesId, points: 1 })),
   teraCaptains: [],
 });
