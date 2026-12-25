@@ -15,7 +15,11 @@ from alembic.migration import MigrationContext
 from sqlalchemy import Engine, create_engine, inspect, text
 
 import wcd_api.access.store
-import wcd_api.season.tables  # noqa: F401 - declares its tables
+import wcd_api.battles.tables
+import wcd_api.home
+import wcd_api.prep.tables
+import wcd_api.schedule.tables
+import wcd_api.season.tables  # noqa: F401 - these declare their tables
 from wcd_api.db import bring_up_to_date, metadata
 
 BEFORE_MIGRATIONS = Path(__file__).parent / "before_migrations.sql"

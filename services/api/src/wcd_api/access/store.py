@@ -42,6 +42,8 @@ from sqlalchemy import (
 )
 
 from wcd_api.db import UtcDateTime, metadata
+from wcd_api.prep.tables import prep_notes, prep_sets
+from wcd_api.schedule.tables import availabilities, late_notices
 from wcd_api.season.tables import planner_boards
 
 INVITE_LIFETIME = timedelta(days=7)
@@ -631,9 +633,10 @@ class AccessStore:
     @staticmethod
     def _open_slots(db: Connection, which: ColumnElement[bool]) -> None:
         """The slot keeps its place in the Season and its Roster for whoever claims it next, but
-        not the Coach's private planner boards."""
+        not the Coach's own plans, or when they were free to play."""
         held = select(slots.c.id).where(which)
-        db.execute(planner_boards.delete().where(planner_boards.c.slot_id.in_(held)))
+        for table in (planner_boards, prep_sets, prep_notes, availabilities, late_notices):
+            db.execute(table.delete().where(table.c.slot_id.in_(held)))
         db.execute(update(slots).where(which).values(coach_id=None, claimed_at=None))
 
     def _forget(self, db: Connection, coach_id: int) -> None:

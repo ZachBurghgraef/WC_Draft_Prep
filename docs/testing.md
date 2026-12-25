@@ -63,8 +63,13 @@ finds everything for a milestone.
 | M6 Spectating and replays | `apps/web/src/lib/live-calc/`, `e2e/milestones.spec.ts`, `services/api/tests/replays/` |
 | M7 Recommender | `services/api/tests/recommender/` |
 | M8 CPU sparring | `services/api/tests/sparring/` |
-| M9 Win bar | `services/api/tests/win_bar/` |
+| M9 Win bar | `apps/web/src/lib/win-bar/` |
 | M10 Graph explorer | `services/api/tests/kg/test_explorer_queries.py` |
+
+Saved prep is planned in `services/api/tests/prep/`, and **Events** and History in `services/api/tests/home/`.
+`services/api/tests/test_skeleton.py` lists every API route that isn't built yet. Building one means
+taking it off that list. It also fails if a new table points at a **Coach Slot** without saying what
+happens to its rows when the Coach leaves (ADR 0013).
 
 Learn isn't a milestone. `apps/web/src/lib/learn/lessons.test.ts` plays every option of every lesson over
 60 random seeds and checks its claims (who faints, who moves first, damage ranges), so a Showdown
