@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 // Smoke test: every page in the nav renders. Grows into per-feature flows as milestones land.
 const pages = [
+  { path: "/leagues", heading: "Leagues" },
   { path: "/planner", heading: "Draft Planner" },
   { path: "/draft/room", heading: "Draft room" },
   { path: "/admin/season", heading: "Season setup" },

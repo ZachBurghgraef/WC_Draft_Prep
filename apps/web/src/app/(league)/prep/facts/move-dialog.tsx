@@ -24,21 +24,32 @@ export type ClickedMove = {
 
 const OpenMove = createContext<(clicked: ClickedMove) => void>(() => undefined);
 
+/** Which matchup the Sets belong to. */
+const Matchup = createContext("sample");
+
 /** Lets every move inside it open one pop-up, which explains it and adds it to the week's Set. */
-export function MoveDialogProvider({ children }: { children: React.ReactNode }) {
+export function MoveDialogProvider({
+  matchup,
+  children,
+}: {
+  matchup: string;
+  children: React.ReactNode;
+}) {
   const [clicked, setClicked] = useState<ClickedMove | null>(null);
   return (
-    <OpenMove value={setClicked}>
-      {children}
-      {clicked && (
-        <MoveDialog
-          clicked={clicked}
-          onClose={() => {
-            setClicked(null);
-          }}
-        />
-      )}
-    </OpenMove>
+    <Matchup value={matchup}>
+      <OpenMove value={setClicked}>
+        {children}
+        {clicked && (
+          <MoveDialog
+            clicked={clicked}
+            onClose={() => {
+              setClicked(null);
+            }}
+          />
+        )}
+      </OpenMove>
+    </Matchup>
   );
 }
 
@@ -66,7 +77,7 @@ export function MoveButton({ clicked }: { clicked: ClickedMove }) {
 }
 
 function useIsChosen(side: Side, pokemon: string, move: string) {
-  const sets = useWeekSets();
+  const sets = useWeekSets(use(Matchup));
   return side === "you" && (sets[pokemon] ?? []).includes(move);
 }
 
@@ -113,11 +124,12 @@ function MoveDialog({ clicked, onClose }: { clicked: ClickedMove; onClose: () =>
 }
 
 function SetEditor({ clicked: { pokemon, move, safer } }: { clicked: ClickedMove }) {
-  const moves = useWeekSets()[pokemon] ?? [];
+  const matchup = use(Matchup);
+  const moves = useWeekSets(matchup)[pokemon] ?? [];
   const [adding, setAdding] = useState<string | null>(null);
   const options = [move, ...(safer ? [safer] : [])].filter((option) => !moves.includes(option));
   const add = (option: string, replacing?: string) => {
-    saveWeekSets((sets) => withMove(sets, pokemon, option, replacing));
+    saveWeekSets(matchup, (sets) => withMove(sets, pokemon, option, replacing));
     setAdding(null);
   };
   return (
@@ -137,7 +149,7 @@ function SetEditor({ clicked: { pokemon, move, safer } }: { clicked: ClickedMove
                 aria-label={`${adding ? "Replace" : "Remove"} ${chosen}`}
                 onClick={() => {
                   if (adding) add(adding, chosen);
-                  else saveWeekSets((sets) => withoutMove(sets, pokemon, chosen));
+                  else saveWeekSets(matchup, (sets) => withoutMove(sets, pokemon, chosen));
                 }}
                 className={`text-xs hover:underline ${adding ? "font-bold text-accent" : "text-muted"}`}
               >

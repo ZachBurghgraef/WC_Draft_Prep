@@ -1,0 +1,222 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { LocalTime } from "@/components/local-time";
+import { Sprite } from "@/components/sprite";
+import { requireCoach } from "@/lib/access/session";
+import { leagueSeason, seasonMons, seasonTeams } from "@/lib/season/load";
+import { opponentsOf, type Team } from "@/lib/season/teams";
+import type { DraftMon, Pool, Season } from "@/lib/season/types";
+import { MonFace, TILE_GRID } from "../../draft/mon-tile";
+
+export const metadata: Metadata = { title: "League" };
+
+const BUTTON = "inline-block rounded bg-accent px-3 py-1.5 text-sm font-medium text-background";
+
+export default async function LeaguePage({ params }: PageProps<"/leagues/[league]">) {
+  const { league } = await params;
+  const coach = await requireCoach();
+  const slot = coach.slots.find((s) => String(s.league_id) === league);
+  if (!slot) notFound();
+  const season = await leagueSeason(slot.league_id);
+  const pool = season?.pools.find((p) => p.id === season.my_pool_id);
+  return (
+    <section className="space-y-8">
+      <header className="space-y-1">
+        <p className="text-sm">
+          <Link href="/leagues" className="text-muted hover:text-foreground">
+            ← Leagues
+          </Link>
+        </p>
+        <h1 className="text-2xl font-semibold">{slot.league_name}</h1>
+        {season && (
+          <p className="text-sm text-muted">
+            {season.name} · {season.format_name}
+            {pool && ` · ${pool.name}`}
+          </p>
+        )}
+      </header>
+      {season ? (
+        <Rosters season={season} pool={pool} />
+      ) : (
+        <p className="text-sm text-muted">
+          There&apos;s no season yet.{" "}
+          {slot.is_admin ? (
+            <Link href="/admin/season" className="text-accent underline">
+              Set one up
+            </Link>
+          ) : (
+            "An admin has to set one up before you can draft."
+          )}
+        </p>
+      )}
+    </section>
+  );
+}
+
+async function Rosters({ season, pool }: { season: Season; pool?: Pool }) {
+  const [teams, mons] = await Promise.all([seasonTeams(season), seasonMons(season)]);
+  const byId = new Map(mons.map((mon) => [mon.id, mon]));
+  const mine = teams.find((team) => team.slotId === season.my_slot_id);
+  const others = mine ? opponentsOf(teams, mine) : teams;
+  return (
+    <>
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-medium">Your roster</h2>
+          {mine && others.length > 0 && (
+            <Link href="/prep" className={BUTTON}>
+              Open the prep sheet
+            </Link>
+          )}
+        </div>
+        {mine ? <MyRoster team={mine} season={season} byId={byId} /> : <NotDrafted pool={pool} />}
+      </section>
+      {others.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="text-lg font-medium">{mine ? "Other rosters" : "Rosters"}</h2>
+          <ul className="space-y-3">
+            {others.map((team) => (
+              <TeamRow
+                key={team.slotId}
+                team={team}
+                byId={byId}
+                showPool={season.pools.length > 1}
+                canPrep={mine !== undefined}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+function MyRoster({
+  team,
+  season,
+  byId,
+}: {
+  team: Team;
+  season: Season;
+  byId: Map<string, DraftMon>;
+}) {
+  const { settings } = season;
+  return (
+    <>
+      <p className="text-sm text-muted">
+        {team.picks.length} Pokémon, {settings.point_budget - team.pointsLeft} of{" "}
+        {settings.point_budget} points spent.{" "}
+        {settings.tera_captains > 0 && team.teraCaptains.length === 0 && (
+          <Link href="/draft/room" className="text-accent underline">
+            Name your Tera Captains
+          </Link>
+        )}
+      </p>
+      <ul aria-label="Your roster" className={TILE_GRID}>
+        {team.picks.map(({ speciesId, points }) => {
+          const mon = byId.get(speciesId);
+          const captain = team.teraCaptains.includes(speciesId);
+          return (
+            mon && (
+              <li
+                key={speciesId}
+                className={`flex flex-col items-center gap-1 rounded-lg border bg-surface px-1 py-2 text-center text-xs ${
+                  captain ? "border-accent" : "border-border"
+                }`}
+              >
+                <MonFace mon={{ ...mon, points }} captain={captain} />
+              </li>
+            )
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function TeamRow({
+  team,
+  byId,
+  showPool,
+  canPrep,
+}: {
+  team: Team;
+  byId: Map<string, DraftMon>;
+  showPool: boolean;
+  canPrep: boolean;
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-border bg-surface px-4 py-3 text-sm">
+      <span className="w-32">
+        <span className="block truncate font-medium">{team.coach}</span>
+        {showPool && <span className="text-muted">{team.poolName}</span>}
+      </span>
+      <ul aria-label={`${team.coach}'s roster`} className="flex flex-1 flex-wrap gap-1">
+        {team.picks.map(({ speciesId }) => {
+          const mon = byId.get(speciesId);
+          const captain = team.teraCaptains.includes(speciesId);
+          const label = `${mon?.name ?? speciesId}${captain ? ", Tera Captain" : ""}`;
+          return (
+            <li
+              key={speciesId}
+              title={label}
+              className={`rounded border ${captain ? "border-accent" : "border-transparent"}`}
+            >
+              <Sprite id={mon?.sprite ?? speciesId} size={44} />
+              <span className="sr-only">{label}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {canPrep && (
+        <Link href={`/prep?vs=${team.slotId}`} className="text-accent underline">
+          Prep<span className="sr-only"> for {team.coach}</span>
+        </Link>
+      )}
+    </li>
+  );
+}
+
+/** What stands between the Coach and a Roster. */
+function NotDrafted({ pool }: { pool?: Pool }) {
+  if (!pool) {
+    return (
+      <p className="text-sm text-muted">
+        You aren&apos;t in a pool yet. An admin has to add you to one before you can draft.
+      </p>
+    );
+  }
+  if (pool.draft_status === "waiting") {
+    return (
+      <div className="space-y-3 text-sm text-muted">
+        <p>
+          {pool.name} hasn&apos;t drafted yet.{" "}
+          {pool.draft_at && (
+            <>
+              The draft is planned for <LocalTime iso={pool.draft_at} />.
+            </>
+          )}{" "}
+          Your picks will show up here when it&apos;s finished.
+        </p>
+        <Link href="/planner" className={BUTTON}>
+          Plan your draft
+        </Link>
+      </div>
+    );
+  }
+  if (pool.draft_status === "done") {
+    return <p className="text-sm text-muted">You didn&apos;t draft anyone this season.</p>;
+  }
+  return (
+    <div className="space-y-3 text-sm text-muted">
+      <p>
+        {pool.name} is drafting{pool.draft_status === "paused" && ", but it's paused"}. Your roster
+        will show up here when it&apos;s finished.
+      </p>
+      <Link href="/draft/room" className={BUTTON}>
+        Go to the draft room
+      </Link>
+    </div>
+  );
+}

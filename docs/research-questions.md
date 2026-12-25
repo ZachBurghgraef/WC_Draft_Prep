@@ -11,8 +11,15 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 ### Player skill in the recommender (standing: raise every time)
 
 - **Question:** Should the recommender, and its back-test, account for how good each **Coach** is? If so, how?
-- **Source:** `.scratch/recommender/spec.md` (Zach, 2026-12-20). Ignored for now by choice, but Zach asked that it be raised every time the recommender is revisited. Raised again 2026-12-25: Zach left it open, and the recommender stays unbuilt for now. Suggested then, not decided: Showdown ladder ratings as the first measure, used in the back-test only.
-- **Status:** open
+- **Source:** `.scratch/recommender/spec.md` (Zach, 2026-12-20). Ignored for now by choice, but Zach asked that it be raised every time the recommender is revisited.
+- **Proposed approach (Zach, voice call 2026-12-21):** our **League** is not high level and **Coach** skill varies a lot, so our own results are a noisy measure of **Roster** strength. Use teams drafted in Showdown draft formats, and their results, as the back-test's ground truth; use our own **League**'s **Match** results as a secondary check.
+- **Why skill still matters there:** confounding. Good **Coaches** both draft well and win, so a score can look predictive because it tracks who drafted the **Roster**, not how strong the **Roster** is. Public Showdown replays carry each player's ladder rating, so skill can be controlled for directly in that data.
+- **Open sub-questions:**
+  - Which skill control to use: the ladder rating in each replay, a rating we fit ourselves (Elo or Glicko) per **Coach**, or comparing the same **Coach** across **Seasons**? These can be combined.
+  - Do results transfer? Showdown draft formats and point rules may differ from our **League**'s (ADR 0008), so check that a score that predicts Showdown results also predicts ours before trusting it.
+  - How much of our own **League**'s results to hold out for that check, given how few **Matches** a **Season** has.
+  - Where the Showdown draft teams and results come from, and whether enough replays carry ratings (overlaps with "Back-test method" below).
+- **Status:** open (approach proposed; sub-questions not settled). On 2026-12-25 Zach left the recommender unbuilt and this question open; the back-end skeleton answers "not built yet" for recommendations.
 
 ### Loop scoring
 
@@ -213,6 +220,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** The server and its backups share one Oracle account, so losing the account loses both. Is that worth a second place for copies, given that another company, or Zach's own computer, would then hold (locked) player data?
 - **Source:** ADR 0014 (2026-12-24)
+- **Status:** open
+
+### Coaches in more than one League
+
+- **Question:** The Leagues page can list several **Leagues**, but the planner, draft room and prep sheet use only the first. Will anyone be in two, so that each page has to know which **League** it is for?
+- **Source:** `.scratch/site-structure/spec.md`, question 4 (2026-12-24)
 - **Status:** open
 
 ## Closed

@@ -4,9 +4,9 @@ import type { FormatSpecies, GameFormat } from "@/lib/format";
 export type Tera = { pokemon: string; type: string };
 
 /**
- * How many Pokémon each team can set up to Terastallize: the default ruleset's two Tera Captains.
- * Only one can in a Battle, but every matchup here is one Pokémon against another, so both can
- * be shown at once.
+ * How many Pokémon each sample team can set up to Terastallize: the default ruleset's two Tera
+ * Captains. Only one can in a Battle, but every matchup here is one Pokémon against another, so
+ * both can be shown at once.
  */
 export const TERAS_PER_TEAM = 2;
 
@@ -26,8 +26,9 @@ export function teraParam({ pokemon, type }: Tera): string {
  */
 export function parseTeras(
   format: GameFormat,
-  roster: readonly FormatSpecies[],
+  roster: readonly Pick<FormatSpecies, "name">[],
   params: string | string[] = [],
+  most = TERAS_PER_TEAM,
 ): Tera[] {
   const teras: Tera[] = [];
   for (const param of [params].flat()) {
@@ -39,5 +40,5 @@ export function parseTeras(
       teras.push({ pokemon, type });
     }
   }
-  return teras.slice(0, TERAS_PER_TEAM);
+  return teras.slice(0, most);
 }

@@ -4,6 +4,11 @@ import { currentCoach } from "@/lib/access/session";
 
 export const NAV_ITEMS = [
   {
+    href: "/leagues",
+    label: "Leagues",
+    blurb: "Open your league to see your roster and everyone else's.",
+  },
+  {
     href: "/draft",
     label: "Draft",
     blurb: "Plan your roster, then draft it live with your pool.",

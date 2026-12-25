@@ -43,6 +43,11 @@ or two clicks, and always see the part of the league that is theirs.
 
 ## League
 
+- **Decided (Zach, 2026-12-24):** the way in is Home, then Leagues, then the coach's current league. Once they
+  have drafted, their **Roster** is already there, and the prep sheet uses it without any setup.
+- **Proposed (built 2026-12-24):** the league page shows the coach's **Roster** with its **Tera Captains**, then every
+  other finished **Roster**, with a link to prepare for each. Before the **Draft** it says what comes next. The
+  weekly **Matches** and standings below go on this page once they exist.
 - **Decided:** opens on this week's **Matches**, with standings beside them. Shows the coach's own
   **Pool** by default.
 - **Decided:** an MVP race tracks how each Pokémon does over the **Season**, as the league's old
@@ -136,3 +141,5 @@ or two clicks, and always see the part of the league that is theirs.
    to share them.
 3. After the hand-written first set, should new scenarios be made from real league **Battles**? They're open
    to everyone once the **Match** ends.
+4. Can a **Coach** be in more than one **League**? The Leagues page lists all of theirs, but the planner, draft
+   room and prep sheet use only the first, because the core spec has one **League** per site.

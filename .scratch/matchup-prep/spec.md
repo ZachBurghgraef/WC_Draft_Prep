@@ -70,6 +70,14 @@ moves to the matchup facts tab. **Open:** what else he would change.
 
 ## What the interface holds
 
+### Whose Rosters it shows
+
+**Decided (Zach, 2026-12-24):** the **Coach's** drafted **Roster** is fed into the prep sheet automatically.
+
+**Proposed (built 2026-12-24):** a menu chooses the opponent, from every **Coach** with a finished **Roster**. The coach's
+own **Pool** comes first. Until there is a **Schedule**, the sheet opens on the first of them. Sample teams show until
+the coach's **Pool** has finished drafting. **Sets** are saved apart for each opponent.
+
 ### Prep sheet
 
 **Decided** (`../league-platform-v1/spec.md`, stories 55 to 58, as changed by PR 16):
@@ -310,7 +318,7 @@ each team.
 
 **Proposed (built 2026-12-24):** two rows for each team, for the default ruleset's two **Tera Captains**. Both can be
 Terastallized at once here, because each matchup is one Pokémon against another. Any type can be picked, Stellar
-included. Any Pokémon can be picked until **Tera Captains** exist, and then the rows should be the captains. Pins that
+included. Once a team has named its **Tera Captains**, the rows are the captains. Until then any Pokémon can be picked. Pins that
 Tera adds or takes away are marked, and changed coverage counts say what they were.
 
 **Decided (Zach, 2026-12-24):** Ogerpon's and Terapagos's form changes count. A masked Ogerpon always holds its mask, and

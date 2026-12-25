@@ -1,21 +1,25 @@
 import type { Metadata } from "next";
 import { Explain } from "@/components/explain";
 import { BOTH_SIDES, Dot, SideLabel, SIDES } from "@/components/team-label";
-import { currentMatchup } from "@/lib/prep/matchup";
+import { loadMatchup, oneParam } from "@/lib/prep/load";
+import { matchupOf } from "@/lib/prep/matchup";
 import { typeGaps, type TypeRow } from "@/lib/prep/type-gaps";
 import { Card } from "./card";
+import { MatchupBar } from "./matchup-bar";
 import { SupportMoves } from "./support-moves";
 
 export const metadata: Metadata = { title: "Prep Sheet" };
 
-export default function PrepPage() {
-  const matchup = currentMatchup();
+export default async function PrepPage({ searchParams }: PageProps<"/prep">) {
+  const loaded = await loadMatchup(oneParam((await searchParams).vs));
+  const matchup = matchupOf(loaded.rosters);
   const ranked = BOTH_SIDES.flatMap((side) =>
     matchup[side].species.map((s) => ({ side, name: s.name, speed: s.baseStats.spe })),
   ).toSorted((a, b) => b.speed - a.speed);
 
   return (
     <div className="space-y-10">
+      <MatchupBar matchup={loaded} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title="Base Speed, fastest first">
           <p className="flex gap-4 text-xs text-muted">
@@ -52,7 +56,7 @@ export default function PrepPage() {
           </div>
         </Card>
       </div>
-      <SupportMoves />
+      <SupportMoves matchup={loaded.rosters} />
     </div>
   );
 }

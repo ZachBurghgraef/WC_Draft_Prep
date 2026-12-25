@@ -3,14 +3,29 @@ import { api } from "@/lib/access/api";
 import { requireCoach, sessionToken } from "@/lib/access/session";
 import { listDraftableSpecies } from "@/lib/dex";
 import { getFormat } from "@/lib/format";
-import type { Board, DraftMon, Season, TierEntry } from "./types";
+import { draftedTeams, type Team } from "./teams";
+import type { Board, DraftMon, DraftRoom, Season, TierEntry } from "./types";
 
 /** The current Season of the signed-in Coach's League, or null before there is one. */
 export async function currentSeason(): Promise<Season | null> {
   const coach = await requireCoach();
   const league = coach.slots[0]?.league_id; // one League per site (core spec)
   if (league === undefined) return null;
-  return api<Season | null>(`/leagues/${league}/season`, { token: await sessionToken() });
+  return leagueSeason(league);
+}
+
+/** A League's current Season, or null before there is one. */
+export async function leagueSeason(leagueId: number): Promise<Season | null> {
+  return api<Season | null>(`/leagues/${leagueId}/season`, { token: await sessionToken() });
+}
+
+/** Every finished Roster in the Season, from all of its Pools. */
+export async function seasonTeams(season: Season): Promise<Team[]> {
+  const token = await sessionToken();
+  const drafted = season.pools.filter((pool) => pool.draft_status === "done");
+  return draftedTeams(
+    await Promise.all(drafted.map((pool) => api<DraftRoom>(`/pools/${pool.id}/draft`, { token }))),
+  );
 }
 
 /** Every Pokémon in the Season's format with its picture, types and Point Value, sorted by name. */

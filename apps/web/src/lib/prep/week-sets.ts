@@ -45,29 +45,31 @@ export function parseSets(saved: string | null): WeekSets {
 }
 
 /**
- * Saved in this browser until Seasons exist. A real matchup will have a week to save them under,
- * and a Coach to save them for.
+ * Saved in this browser, one lot for each matchup, until a Season has weeks to save them under.
+ * They stay out of the API so that no opponent can be sent them.
  */
-const KEY = "wcd-week-sets:sample";
+const storageKey = (matchup: string) => `wcd-week-sets:${matchup}`;
 const NONE: WeekSets = {};
 const listeners = new Set<() => void>();
-let current: WeekSets | undefined;
+const loaded = new Map<string, WeekSets>();
 
-function read(): WeekSets {
-  if (current) return current;
-  try {
-    current = parseSets(localStorage.getItem(KEY));
-  } catch {
-    // The browser blocks storage, so the Sets last until the page is reloaded.
-    current = NONE;
+function read(matchup: string): WeekSets {
+  let sets = loaded.get(matchup);
+  if (!sets) {
+    try {
+      sets = parseSets(localStorage.getItem(storageKey(matchup)));
+    } catch {
+      // The browser blocks storage, so the Sets last until the page is reloaded.
+      sets = NONE;
+    }
+    loaded.set(matchup, sets);
   }
-  return current;
+  return sets;
 }
 
 function subscribe(listener: () => void) {
-  const fromOtherTab = (event: StorageEvent) => {
-    if (event.key !== KEY) return;
-    current = undefined;
+  const fromOtherTab = () => {
+    loaded.clear();
     listener();
   };
   listeners.add(listener);
@@ -78,10 +80,11 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function saveWeekSets(change: (sets: WeekSets) => WeekSets) {
-  current = change(read());
+export function saveWeekSets(matchup: string, change: (sets: WeekSets) => WeekSets) {
+  const sets = change(read(matchup));
+  loaded.set(matchup, sets);
   try {
-    localStorage.setItem(KEY, JSON.stringify(current));
+    localStorage.setItem(storageKey(matchup), JSON.stringify(sets));
   } catch {
     // As above.
   }
@@ -90,6 +93,10 @@ export function saveWeekSets(change: (sets: WeekSets) => WeekSets) {
   });
 }
 
-export function useWeekSets(): WeekSets {
-  return useSyncExternalStore(subscribe, read, () => NONE);
+export function useWeekSets(matchup: string): WeekSets {
+  return useSyncExternalStore(
+    subscribe,
+    () => read(matchup),
+    () => NONE,
+  );
 }
