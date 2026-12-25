@@ -82,7 +82,7 @@ def _positions(lines: list[list[str]]) -> list[float]:
     ]
 
 
-def _side(ident: str) -> Side:
+def side_of(ident: str) -> Side:
     if ident.startswith("p1"):
         return "p1"
     if ident.startswith("p2"):
@@ -90,7 +90,7 @@ def _side(ident: str) -> Side:
     raise ValueError(f"Not a two-player battle: {ident!r}")
 
 
-def _hp(condition: str) -> float:
+def hp_share(condition: str) -> float:
     """ "50/100 brn" is 0.5; "0 fnt" is 0."""
     found = re.match(r"([\d.]+)(?:/(\d+))?", condition)
     if not found:
@@ -133,11 +133,11 @@ class _Battle:
     def read(self, at: float, kind: str, args: list[str]) -> None:
         match kind, args:
             case "player", [side, name, *_] if name:
-                self.players[_side(side)] = name
+                self.players[side_of(side)] = name
             case "poke", [side, details, *_]:
-                self.teams[_side(side)].preview.append(details.split(",")[0])
+                self.teams[side_of(side)].preview.append(details.split(",")[0])
             case "teamsize", [side, size, *_]:
-                self.teams[_side(side)].size = int(size)
+                self.teams[side_of(side)].size = int(size)
             case "turn", _:
                 self.turns += 1
             case (("switch" | "drag"), [ident, details, condition, *_]):
@@ -145,7 +145,7 @@ class _Battle:
             case "replace", [ident, details, *_]:
                 self._end_illusion(at, ident, details)
             case (("-damage" | "-heal" | "-sethp"), [ident, condition, *_]):
-                self._set_hp(at, ident, _hp(condition))
+                self._set_hp(at, ident, hp_share(condition))
             case "faint", [ident, *_]:
                 self._event(at, "faint", ident)
                 self._set_hp(at, ident, 0)
@@ -158,7 +158,7 @@ class _Battle:
             case "-sidestart", [side, condition, *_]:
                 hazard = condition.removeprefix("move: ")
                 if hazard in HAZARDS:  # the log names the side it landed on
-                    self.events.append(Event(at, "hazard", other(_side(side)), hazard))
+                    self.events.append(Event(at, "hazard", other(side_of(side)), hazard))
             case "win", [name, *_]:
                 self.winner_name = name
             case "tie", _:
@@ -169,13 +169,13 @@ class _Battle:
     def _pokemon(self, ident: str) -> tuple[_Team, str, str]:
         """ "p1a: Nick" is on p1's Team, in position "p1a"."""
         position, _, nickname = ident.partition(": ")
-        return self.teams[_side(ident)], position, nickname
+        return self.teams[side_of(ident)], position, nickname
 
     def _switch(self, at: float, ident: str, details: str, condition: str) -> None:
         team, position, nickname = self._pokemon(ident)
         self.came_in[position] = (nickname, team.hp.get(nickname))
         team.species[nickname] = details.split(",")[0]
-        self._set_hp(at, ident, _hp(condition))
+        self._set_hp(at, ident, hp_share(condition))
 
     def _end_illusion(self, at: float, ident: str, details: str) -> None:
         """A Zoroark was hiding as a teammate: what happened to the teammate happened to it."""
@@ -205,7 +205,7 @@ class _Battle:
     def _event(self, at: float, kind: EventKind, ident: str, detail: str = "") -> None:
         team, _, nickname = self._pokemon(ident)
         species = team.species.get(nickname, nickname)
-        self.events.append(Event(at, kind, _side(ident), species + detail))
+        self.events.append(Event(at, kind, side_of(ident), species + detail))
 
     def timeline(self) -> Timeline:
         if len(self.players) != 2:

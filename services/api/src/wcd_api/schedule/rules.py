@@ -112,6 +112,11 @@ def standings(slot_ids: Sequence[int], results: Sequence[MatchResult]) -> list[S
     ]
 
 
+def is_hidden(kind: str, starts_on: date, zone: str, now: datetime) -> bool:
+    """A Rivalry Week's Matches are a secret until it begins."""
+    return kind == "rivalry" and now.astimezone(ZoneInfo(zone)).date() < starts_on
+
+
 def deadline(starts_on: date, day: int, time: str, zone: str) -> datetime:
     """A week's Weekly Deadline: the first `day` (0 is Monday) on or after the week starts."""
     on = starts_on + timedelta(days=(day - starts_on.weekday()) % 7)

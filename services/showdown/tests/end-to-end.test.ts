@@ -1,9 +1,10 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { createSign, generateKeyPairSync } from "node:crypto";
+import { createRequire } from "node:module";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildOverlay, startOverlay, type OverlayServer } from "./overlay";
-import { existsSync, rmSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // Runs the real pinned Showdown with our overlay. Logins are signed with a test key that the
@@ -23,8 +24,17 @@ function freePort(): Promise<number> {
 
 /** A stand-in for the API: Misty, Erika and Surge are linked; "ash" has a link request with code ABC234. */
 const LINKED = ["misty", "erika", "surge"];
-function fakeApi(): Promise<{ server: Server; url: string; calls: string[] }> {
+interface Report {
+  p1: string;
+  p2: string;
+  teams: Record<"p1" | "p2", { species: string; evs: { hp: number }; tera_type: string | null }[]>;
+  spectator_view: string;
+  full_log: string;
+  input_log: string;
+}
+function fakeApi(): Promise<{ server: Server; url: string; calls: string[]; reports: Report[] }> {
   const calls: string[] = [];
+  const reports: Report[] = [];
   const server = createServer((req, res) => {
     calls.push(req.url ?? "");
     if (req.headers["x-wcd-battle-server-key"] !== KEY) {
@@ -35,11 +45,32 @@ function fakeApi(): Promise<{ server: Server; url: string; calls: string[] }> {
       let raw = "";
       req.on("data", (d: Buffer) => (raw += d.toString()));
       req.on("end", () => {
+        const answer = (status: number, body: object) => {
+          res.writeHead(status, { "content-type": "application/json" });
+          res.end(JSON.stringify(body));
+        };
+        if (req.url === "/battle-server/team-check") {
+          const { team } = JSON.parse(raw) as { team: { species: string }[] };
+          const strangers = team.filter((p) => p.species === "Pikachu");
+          return answer(200, {
+            problems: strangers.map((p) => `${p.species} isn't on your roster.`),
+            may_tera: [0],
+          });
+        }
+        if (req.url === "/battle-server/battles") {
+          reports.push(JSON.parse(raw) as Report);
+          return answer(201, { battle_id: 1 });
+        }
         const { name, code } = JSON.parse(raw) as { name: string; code: string };
         const ok = name === "ash" && code.toUpperCase() === "ABC234";
         res.writeHead(ok ? 200 : 422, { "content-type": "application/json" });
         res.end(JSON.stringify(ok ? { linked: true, coach: "Ash K" } : {}));
       });
+      return;
+    }
+    if (req.url?.startsWith("/battle-server/match?")) {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ match_id: 1, week_number: 3 }));
       return;
     }
     const name = decodeURIComponent((req.url ?? "").split("/").pop() ?? "");
@@ -49,7 +80,7 @@ function fakeApi(): Promise<{ server: Server; url: string; calls: string[] }> {
   return new Promise((resolve) =>
     server.listen(0, "127.0.0.1", () => {
       const { port } = server.address() as AddressInfo;
-      resolve({ server, url: `http://127.0.0.1:${port}`, calls });
+      resolve({ server, url: `http://127.0.0.1:${port}`, calls, reports });
     }),
   );
 }
@@ -293,5 +324,73 @@ describe("overlay end to end (M3)", () => {
     erika.close();
   }, 40_000);
 
-  it.todo("two roster coaches log in and finish a battle on our server");
+  it("checks, plays and records a league match", async () => {
+    const misty = new Client(server.port);
+    const surge = new Client(server.port);
+    await misty.login("Misty", "2");
+    await surge.login("Surge", "2");
+    await misty.waitFor(/\|init\|chat/);
+    await surge.waitFor(/\|init\|chat/);
+
+    const pokemon = (species: string, ability: string, move: string) =>
+      `|${species}|leftovers|${ability}|${move}|Hardy|252,,,,,||||100|,,,,,Ghost`;
+    const blissey = pokemon("blissey", "naturalcure", "protect");
+    // Not on the roster: refused.
+    surge.send(`|/utm ${pokemon("pikachu", "static", "thunderbolt")}`);
+    surge.send("|/challenge misty, gen9wcdraftmatch");
+    await surge.waitFor(/\|popup\|.*Pikachu isn't on your roster/);
+
+    surge.send(`|/utm ${pokemon("garchomp", "roughskin", "earthquake")}]${blissey}`);
+    surge.send("|/challenge misty, gen9wcdraftmatch");
+    await misty.waitFor(/\|\/challenge gen9wcdraftmatch/);
+    misty.send(`|/utm ${blissey}`);
+    misty.send("|/accept surge");
+    const init = await misty.waitFor(/^>battle-gen9wcdraftmatch-\d+\n\|init\|battle/);
+    const room = init.slice(1, init.indexOf("\n"));
+    await misty.waitFor(/This is your week 3 match/);
+
+    // Surge attacks until Misty's Blissey, which can only Protect, is out.
+    surge.send(`${room}|/choose team 12`);
+    misty.send(`${room}|/choose team 1`);
+    misty.send(`${room}|Misty says something`);
+    for (let turn = 1; ; turn++) {
+      await surge.waitFor(new RegExp(`\\|turn\\|${turn}\\b|\\|win\\|`));
+      if (surge.saw(/\|win\|/)) break;
+      surge.send(`${room}|/choose move 1${turn === 1 ? " terastallize" : ""}`);
+      misty.send(`${room}|/choose move 1`);
+    }
+    await misty.waitFor(/\|win\|Surge/);
+    await misty.waitFor(/Saved to the league site/);
+
+    expect(api.reports).toHaveLength(1);
+    const report = api.reports[0]!;
+    const winner = report.p1 === "surge" ? "p1" : "p2";
+    const loser = winner === "p1" ? "p2" : "p1";
+    expect(report[loser]).toBe("misty");
+    expect(report.teams[winner].map((p) => [p.species, p.evs.hp, p.tera_type])).toEqual([
+      ["Garchomp", 252, "Ghost"],
+      ["Blissey", 252, null], // not a Tera Captain
+    ]);
+    expect(report.spectator_view).toMatch(/\|-terastallize\|p[12]a: Garchomp\|Ghost/);
+    // Exact HP is only in the Full Log. The Spectator View has percentages.
+    expect(report.full_log).toMatch(/\|-damage\|p[12]a: Blissey\|\d+\/7\d\d/);
+    expect(report.spectator_view).not.toMatch(/\/7\d\d|\|split\|/);
+
+    // The input log alone plays the same battle again.
+    const { BattleStream } = createRequire(import.meta.url)(join(server.dir, "dist/sim")) as {
+      BattleStream: new () => {
+        write: (chunk: string) => Promise<void>;
+        battle: { winner: string; log: string[] };
+      };
+    };
+    const again = new BattleStream();
+    await again.write(report.input_log);
+    expect(again.battle.winner).toBe("Surge");
+    const exactHp = (log: string[]) => log.filter((l) => /^\|-damage\|.*\/714/.test(l));
+    expect(exactHp(again.battle.log)).toEqual(exactHp(report.full_log.split("\n")));
+    misty.close();
+    surge.close();
+    // `REPORT_TO=../api/tests/battles/recorded_battle.json` updates the one the API's tests read.
+    if (process.env.REPORT_TO) writeFileSync(process.env.REPORT_TO, JSON.stringify(report, null, 1) + "\n");
+  }, 60_000);
 });
