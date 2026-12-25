@@ -18,7 +18,7 @@
 - Scale and money: 12 to 30 people, unfunded, $0 hosting (ADR 0005).
 - Access: invite-only at the site and the Battle Server (ADR 0007); Coaches sign in with Discord ([Sign-in method behind the Invite Link](issues/08-sign-in-method.md)).
 - Battles: own Battle Server in the first build, no fork (ADR 0003), embedded official client (ADR 0004).
-- Default ruleset = Smogon's Gen 9 Draft format, Admin-editable: 8 Pokémon, 90 points, two Tera Captains (25 points max), best of one, no ties, unreleased SV items banned, plus league bans on Last Respects, Shed Tail and Moody (ADR 0008).
+- Default ruleset = Smogon's Gen 9 Draft format, Admin-editable: 8 Pokémon, 90 points, two Tera Captains (28 points max), best of one, no ties, unreleased SV items banned, plus league bans on Last Respects, Shed Tail and Moody (ADR 0008).
 - Draft: live Snake Draft, 5-minute Pick Timer; expiry skips the turn and the Coach makes a Catch-up Pick on their next turn ([Default draft settings and pick timer expiry](issues/01-default-draft-settings.md)); async later. Default Point Values imported from the most recent Smogon Gen 9 draft pool ([Map Smogon tiers to Point Values](issues/12-tier-to-point-mapping.md); [Which community Tier List to start from](issues/02-starting-tier-list.md)).
 - Team sheets: closed for 6v6 singles; opponents see Rosters, not Sets, until the Match ends, when both Coaches' full Sets open to the whole League ([Open or closed team sheets](issues/06-team-sheets.md)).
 - Formats: several supported by design; launch and default Format is Gen 9 6v6 singles ([Match format, deadlines and unplayed Matches](issues/03-match-format.md), partial).

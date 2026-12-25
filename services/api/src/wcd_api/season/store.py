@@ -59,13 +59,13 @@ class SeasonError(Exception):
 
 @dataclass(frozen=True)
 class SeasonSettings:
-    """What an Admin may change. The defaults follow Smogon's Gen 9 Draft format (ADR 0008)."""
+    """What an Admin may change. The defaults are the League's rules in ADR 0008."""
 
     roster_size: int = 8
     point_budget: int = 90
     pick_timer_seconds: int = 300
     tera_captains: int = 2
-    tera_budget: int = 25
+    tera_budget: int = 28
     battle_bans: list[str] = field(default_factory=lambda: ["Last Respects", "Shed Tail", "Moody"])
     free_agent_trades: int = 5
     # "The first half of the Season" as a day, set by hand until there is a Schedule.
