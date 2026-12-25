@@ -99,7 +99,9 @@ export function ResultForm({
         </button>
       </form>
       <p className="text-muted">
-        A forfeit counts as a 3-point win and leaves out any stats from the battle.
+        A forfeit is for a match that wasn&apos;t played: it&apos;s a 3–0 win, and no battle stats
+        count. If someone gave up during the battle, choose who won and how many Pokémon they had
+        left.
       </p>
       {problem}
       {result && (

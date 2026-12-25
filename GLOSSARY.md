@@ -154,7 +154,7 @@ Moving a **Match** to the next week, agreed before the **Weekly Deadline**, or a
 _Avoid_: Extension, reschedule, delay
 
 **Forfeit**:
-Losing a **Match** without playing, by missing the **Weekly Deadline** for **Availability** or by an **Admin** forcing it after more than two **Postponements**; it counts as a loss and −3 **Differential** for them, and a win and +3 for the opponent.
+Losing a **Match** without playing, by missing the **Weekly Deadline** for **Availability** or by an **Admin** forcing it after more than two **Postponements**; it counts as a loss and −3 **Differential** for them, and a win and +3 for the opponent. Giving up during the **Battle** isn't one: that loses by the winner's Pokémon left.
 _Avoid_: DQ, default
 
 **Double Forfeit**:
