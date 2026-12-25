@@ -71,4 +71,15 @@ links a Showdown username once you type the code it shows on the battle server. 
 Discord, unset the two `*_URL` variables and use the
 Discord app's client ID and secret.
 
+## Graph a player's Showdown history
+
+```sh
+cd services/api && uv run python -m wcd_api.replays <username>
+```
+
+Downloads the player's public draft replays from the main Showdown site and draws the season
+overview, every match turn by turn, their biggest comeback, longest match and closest loss, and how
+the lead moves by turn. Everything goes to `services/api/data/replays/<username>/`, which git ignores.
+Pick formats with `--format gen9draft` and dates with `--since` and `--until`.
+
 Testing and linting for every package: [`docs/testing.md`](docs/testing.md).

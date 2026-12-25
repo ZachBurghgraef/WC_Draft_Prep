@@ -1,5 +1,8 @@
 """A battle log in, what happened out (M6). Reads either view: the Full Log gives real Sets and
-exact HP, the Spectator View only what was shown. No database or network."""
+exact HP, the Spectator View only what was shown. No database or network.
+
+`wcd_api.replays.timeline` already reads each side's HP, Pokémon left and big events from the
+Spectator View. Build on it here."""
 
 from __future__ import annotations
 

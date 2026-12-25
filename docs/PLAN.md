@@ -309,6 +309,9 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 - [ ] **M6 Spectating and replays.** Live spectator view with the live calc hidden from the
   players, replay viewer with live calc afterwards, per-Pokémon battle stats (KOs, damage,
   switches, reveals), import of main Showdown replays as a secondary source.
+  - [x] Command-line tool that graphs any player's public draft replays (`wcd_api.replays`, see the
+    README). Its timeline reader (`replays/timeline.py`) is separate from the graphs, for the replay
+    viewer, battle stats and win bar to build on.
 - [ ] **M7 Draft recommender v1.** One recommended pick per turn: top-point star first, then
   offensive synergy (placeholder score) unless a high-value Pokémon is still on the board, then
   low-point picks that fill weaknesses for picks 6 to 8.
