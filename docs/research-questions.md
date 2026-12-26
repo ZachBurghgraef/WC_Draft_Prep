@@ -49,6 +49,14 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/recommender/spec.md`
 - **Status:** open (experimental; out of the default score until back-testing supports it)
 
+### What the knowledge graph adds to comparing picks
+
+- **Question:** The planner will compare two Pokémon side by side before a **Coach** adds either, such as Rotom-Wash and a cheaper Rotom. What should the knowledge graph add to that comparison, and how should it be shown or graphed?
+- **Settled so far (Zach, voice call 2026-12-26):** the first version shows cost, typing, base stats, the key moves each gets, and how points left and the **Roster's** weaknesses change after a swap. The rest belongs to the experimental knowledge graph work, which isn't planned yet.
+- **Relates to:** "Loop scoring", and **Synergy** in `.scratch/recommender/spec.md`.
+- **Source:** `.scratch/draft-rules/spec.md`
+- **Status:** open
+
 ### Offence/defence weight schedule
 
 - **Question:** Are the assumed linear endpoints right (pick 1 all offence, last pick all defence)? The shape stays linear by decision; only the endpoints and slope are open.
