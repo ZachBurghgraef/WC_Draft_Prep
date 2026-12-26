@@ -12,6 +12,9 @@ final say.
   **Season's** limits: how many, and their points together (Zach, 2026-12-26).
 - The planner refuses a Pokémon that leaves too few points to fill the **Roster**, by the **Draft's**
   rule (Zach, 2026-12-26).
+- A saved board that stops being allowed stays as it was saved, and says what's wrong. Nothing is
+  removed: it may have been allowed under the rules of its time (Zach, 2026-12-26).
+- The shared rules take the **Season's** own settings and **Tier List**, never the defaults.
 
 ## Next, as its own change
 
@@ -22,5 +25,7 @@ another. What the knowledge graph could add is open: `docs/research-questions.md
 
 ## Still open
 
-- What happens to a saved board that stops being allowed.
+- How an **Admin** corrects a past **Season's** rules. Each **Season** already has its own, but the
+  **Roster** size, both budgets, the number of **Tera Captains** and the **Tier List** are fixed once
+  drafting starts (ADR 0015), and the site only opens the newest **Season**. A separate change.
 - Whether the site and the API are tested against one shared list of example cases.
