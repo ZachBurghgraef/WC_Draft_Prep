@@ -5,10 +5,10 @@ Status: draft (decisions from Zach, voice call 2026-12-20; the open questions be
 This spec defines the **Synergy** score that `../auxiliary-v1/spec.md` left as a placeholder,
 and the scoring model that **Recommended Picks** are built on from then on.
 
-> **Standing open question: player skill.** The recommender ignores how good each **Coach** is,
-> in the back-test data as well as in live **Drafts**. That is deliberate for now, but Zach asked
-> that it be raised **every time** this spec or the recommender is revisited. Before closing any
-> recommender work, ask: should player skill be modelled yet, and how?
+> **Paused open question: player skill.** The recommender ignores how good each **Coach** is,
+> in the back-test data as well as in live **Drafts**. That is deliberate for now, and
+> since 2026-12-26 the working assumption is that player skill does not matter here. Zach paused
+> the earlier rule to raise this every time: don't bring it up until Zach comes back to it.
 > Proposed approach and its sub-questions (2026-12-21): `docs/research-questions.md`.
 
 ## Problem Statement
@@ -109,7 +109,7 @@ against past Smogon draft leagues.
 - Showing any recommender or **Synergy** output in the replay viewer. Decided by Zach
   (2026-12-20): replays show only battle decisions and battle outcomes, never drafting
   strategy or team synergy.
-- Player skill (see the standing open question at the top).
+- Player skill (see the paused open question at the top).
 - Non-linear weight schedules or user-selectable schedules.
 - Team building from 8 or 9 picks into a 6-Pokémon **Team**.
 
@@ -117,7 +117,7 @@ against past Smogon draft leagues.
 
 The experimental ones are also tracked project-wide in `docs/research-questions.md`.
 
-1. **Player skill.** Standing; raise every time (see top).
+1. **Player skill.** Paused until Zach brings it back (see top).
 2. **Weight schedule endpoints.** Confirm the assumed formula above.
 3. **Relation to v1.** Whether M7 ships v1's phase rule first and this score after, or goes
    straight to this score (keeping v1's "highest affordable **Star** at pick 1" as a special case
