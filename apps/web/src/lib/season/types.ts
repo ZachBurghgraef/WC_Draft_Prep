@@ -12,7 +12,7 @@ export interface SeasonSettings {
   free_agent_trades: number;
   /** "2027-02-14", in the deadline's time zone. null: no last day is set yet. */
   last_trade_day: string | null;
-  /** 0 is Monday. */
+  /** 0 is the day a week starts. */
   deadline_day: number;
   /** "23:59" */
   deadline_time: string;
@@ -165,6 +165,12 @@ export interface MatchOffer {
   plays_at: string | null;
 }
 
+/** Some time a Coach is free, as two moments. */
+export interface TimeRange {
+  start: string;
+  end: string;
+}
+
 export interface Week {
   number: number;
   kind: "regular" | "rivalry" | "catch-up";
@@ -172,6 +178,8 @@ export interface Week {
   starts_on: string;
   /** The Weekly Deadline for Availability. */
   deadline: string;
+  /** Availability is for between the deadline and this. */
+  ends_at: string;
   /** The week we're in. Before the Season begins, none is. */
   current: boolean;
   /** A Rivalry Week that hasn't begun. Only Admins see more than the Matches postponed into it. */

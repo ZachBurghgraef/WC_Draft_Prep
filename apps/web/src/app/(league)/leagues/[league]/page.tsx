@@ -7,14 +7,16 @@ import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
 import {
   leagueSeason,
+  myAvailability,
   seasonMons,
   seasonSchedule,
   seasonTeams,
   seasonTrades,
 } from "@/lib/season/load";
+import { weekToAnswer } from "@/lib/season/availability";
 import { opponentsOf, type Team } from "@/lib/season/teams";
 import { dayText, tradesLeft } from "@/lib/season/trades";
-import type { DraftMon, Pool, Season, Trades } from "@/lib/season/types";
+import type { DraftMon, Pool, Season, Trades, Week } from "@/lib/season/types";
 import { MonFace, TILE_GRID } from "../../draft/mon-tile";
 import { SeasonSoFar } from "./season-so-far";
 
@@ -71,10 +73,12 @@ async function Rosters({ season, pool }: { season: Season; pool?: Pool }) {
     seasonSchedule(season),
   ]);
   const byId = new Map(mons.map((mon) => [mon.id, mon]));
+  const toAnswer = weekToAnswer(season, weeks, new Date());
   const mine = teams.find((team) => team.slotId === season.my_slot_id);
   const others = mine ? opponentsOf(teams, mine) : teams;
   return (
     <>
+      {toAnswer && <WhenYoureFree season={season} week={toAnswer} />}
       {weeks.length > 0 && <SeasonSoFar season={season} weeks={weeks} standings={standings} />}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -115,6 +119,35 @@ async function Rosters({ season, pool }: { season: Season; pool?: Pool }) {
       )}
       {trades.trades.length > 0 && <TradeLog trades={trades} byId={byId} />}
     </>
+  );
+}
+
+/** Asks for the Coach's Availability, which they forfeit without. */
+async function WhenYoureFree({ season, week }: { season: Season; week: Week }) {
+  const times = await myAvailability(season, week.number);
+  if (times === undefined) return null;
+  const href = `/leagues/${season.league_id}/weeks/${week.number}`;
+  if (times) {
+    return (
+      <p className="text-sm text-muted">
+        You&apos;ve said when you can play in week {week.number}.{" "}
+        <Link href={href} className="text-accent underline">
+          Change it
+        </Link>{" "}
+        until <LocalTime iso={week.deadline} />.
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent bg-surface p-4 text-sm">
+      <p>
+        Say when you can play in week {week.number} by <LocalTime iso={week.deadline} />. If you
+        don&apos;t, and haven&apos;t agreed a time, you forfeit your match.
+      </p>
+      <Link href={href} className={BUTTON}>
+        Say when you&apos;re free
+      </Link>
+    </div>
   );
 }
 

@@ -212,7 +212,7 @@ the core spec, ADR 0008 and the question tickets.
 - **Schedule:** an admin enters the matchups (a round robin can be the starting point), and can
   hide a rivalry week's matchups until that week, plus a catch-up week at the end.
 - **Matches:** coaches enter availability by a weekly deadline (set at season setup, default
-  Sunday 11:59 PM Eastern) and the site matches a time, or they pick one. Agreed times are
+  11:59 PM Eastern on the week's fourth day, so Thursday for a week that starts on a Monday) and the site matches a time, or they pick one. Agreed times are
   visible to the whole league. Coaches have ±5 hours around the agreed time. No overlap or a
   missed window postpones the match a week, with no limit, but after more than two
   postponements an admin can force a forfeit. Missing the availability deadline is a forfeit
@@ -300,7 +300,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   - [x] The two **Coaches** agree a **Match** time or a **Postponement** on the **Match's** page. A missed
     **Match Window** postpones by itself, and an **Admin** can force a **Forfeit** only after more than two
     **Postponements**, or once the **Weekly Deadline** passed with no time agreed.
-  - [ ] **Availability**: enter it, find a time from both, postpone when there's none, and **Forfeit** when it's missing.
+  - [x] **Availability**: enter it, find a time from both, postpone when there's none, and **Forfeit** when it's missing.
+    The API checks each minute, and leaves a deadline it didn't see pass to an **Admin**.
   - [ ] **No-show** and other alerts for **Admins**.
   - [ ] Work out the last day for trades (the first half of the weeks) from the **Schedule**.
 - [ ] **M5 Prep sheet.** Pick an opponent, see their roster, threats,

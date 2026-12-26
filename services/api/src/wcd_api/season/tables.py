@@ -38,10 +38,13 @@ seasons = Table(
     Column("battle_bans", JSON, nullable=False),  # moves, abilities and items, by name
     Column("free_agent_trades", Integer, nullable=False),  # how many each Coach may make
     Column("last_trade_day", Date),  # in deadline_zone; none: no end set yet
-    Column("deadline_day", Integer, nullable=False),  # 0 is Monday
+    Column("deadline_day", Integer, nullable=False),  # 0 is the day the week starts
     Column("deadline_time", String(5), nullable=False),  # "23:59"
     Column("deadline_zone", String(64), nullable=False),
     Column("tier_list_source", String(200), nullable=False),
+    # Every Weekly Deadline up to here was dealt with. One that an Admin moved into the past isn't
+    # after this, so it forfeits nobody.
+    Column("settled_until", UtcDateTime),
 )
 
 # The Tier List. A Pokémon with no row, or no points, can't be drafted. One with no `tera_points`

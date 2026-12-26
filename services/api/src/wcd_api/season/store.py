@@ -70,7 +70,7 @@ class SeasonSettings:
     free_agent_trades: int = 5
     # "The first half of the Season" as a day, set by hand until there is a Schedule.
     last_trade_day: date | None = None
-    deadline_day: int = 6  # Sunday
+    deadline_day: int = 3  # the week's fourth day: Thursday if it starts on a Monday
     deadline_time: str = "23:59"
     deadline_zone: str = "America/New_York"
 
