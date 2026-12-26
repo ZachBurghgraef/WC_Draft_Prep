@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
 import { NotYet } from "@/components/not-yet";
+import { RosterProblems } from "@/components/roster-problems";
 import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
 import {
@@ -187,6 +188,7 @@ function MyRoster({
           </Link>
         )}
       </p>
+      <RosterProblems problems={team.problems} />
       <ul aria-label="Your roster" className={TILE_GRID}>
         {team.picks.map(({ speciesId, points }) => {
           const mon = byId.get(speciesId);
@@ -262,6 +264,7 @@ function TeamRow({
           Prep<span className="sr-only"> for {team.coach}</span>
         </Link>
       )}
+      <RosterProblems problems={team.problems} />
     </li>
   );
 }

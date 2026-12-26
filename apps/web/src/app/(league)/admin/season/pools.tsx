@@ -18,7 +18,16 @@ const STATUS = {
   done: "Finished",
 } as const;
 
-export function Pools({ season, slots }: { season: Season; slots: Slot[] }) {
+export function Pools({
+  season,
+  slots,
+  past = false,
+}: {
+  season: Season;
+  slots: Slot[];
+  /** Nobody joins a past Season any more. */
+  past?: boolean;
+}) {
   const { run, pending, problem } = useAct();
   const placed = new Set(season.pools.flatMap((p) => p.order.map((s) => s.slot_id)));
   const signedUp = season.sign_ups.map((s) => s.slot_id);
@@ -44,10 +53,10 @@ export function Pools({ season, slots }: { season: Season; slots: Slot[] }) {
       </p>
       <div className="grid gap-4 lg:grid-cols-2">
         {season.pools.map((pool) => (
-          <PoolCard key={pool.id} pool={pool} />
+          <PoolCard key={pool.id} pool={pool} seasonId={season.id} />
         ))}
       </div>
-      {order.length > 0 && (
+      {!past && order.length > 0 && (
         <div className="space-y-2 text-sm">
           <h3 className="font-medium">Not in a pool</h3>
           <ul className="space-y-1">
@@ -87,24 +96,26 @@ export function Pools({ season, slots }: { season: Season; slots: Slot[] }) {
           </ul>
         </div>
       )}
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() =>
-          run(() =>
-            addPool(season.id, `Pool ${String.fromCharCode(65 + (season.pools.length % 26))}`),
-          )
-        }
-        className={`${button} text-sm`}
-      >
-        Add a pool
-      </button>
+      {!past && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() =>
+            run(() =>
+              addPool(season.id, `Pool ${String.fromCharCode(65 + (season.pools.length % 26))}`),
+            )
+          }
+          className={`${button} text-sm`}
+        >
+          Add a pool
+        </button>
+      )}
       {problem}
     </section>
   );
 }
 
-function PoolCard({ pool }: { pool: Pool }) {
+function PoolCard({ pool, seasonId }: { pool: Pool; seasonId: number }) {
   const { run, pending, problem } = useAct();
   const waiting = pool.draft_status === "waiting";
   const ids = pool.order.map((s) => s.slot_id);
@@ -123,7 +134,10 @@ function PoolCard({ pool }: { pool: Pool }) {
         <h3 className="text-base font-medium">{pool.name}</h3>
         <span className="text-muted">
           {STATUS[pool.draft_status]} ·{" "}
-          <Link href={`/draft/room?pool=${pool.id}`} className="text-accent underline">
+          <Link
+            href={`/draft/room?season=${seasonId}&pool=${pool.id}`}
+            className="text-accent underline"
+          >
             Open the Draft Board
           </Link>
         </span>
