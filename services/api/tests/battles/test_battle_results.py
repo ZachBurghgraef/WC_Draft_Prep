@@ -96,6 +96,22 @@ def test_logs_are_saved_without_showdown_names_or_chat(playing: Room) -> None:
     assert "Twinkle|Star" in given
 
 
+def test_everyone_in_the_league_can_watch_it_again(playing: Room) -> None:
+    battle_id = tell(playing)[1]["battle_id"]
+    path = f"/leagues/{playing.league.league_id}/battles/{battle_id}"
+    for headers in (playing.zach, playing.misty, playing.league.coach("brock")[1]):
+        r = playing.league.client.get(path, headers=headers)
+        assert r.status_code == 200, r.text
+        battle = r.json()
+        assert (battle["p1_slot_id"], battle["p2_slot_id"]) == (
+            playing.zach_slot,
+            playing.misty_slot,
+        )
+        assert battle["spectator_view"].endswith("|-message|p2 forfeited.\n|win|p1")
+        assert "|split|p2" in battle["full_log"]
+        assert not battle["am_playing"]  # it's over
+
+
 def test_being_told_twice_saves_it_once(playing: Room) -> None:
     add_match(playing, 2, starts=date(2027, 1, 11))
     first, again = tell(playing), tell(playing)
@@ -159,6 +175,8 @@ def test_another_league_cannot_read_it(playing: Room, league: League) -> None:
     other_league, slot = league.store.create_league("Another League")
     gary = league.session("gary", league.store.create_invite(slot).token)
     for path in (
+        f"/leagues/{league.league_id}/battles/{battle_id}",
+        f"/leagues/{other_league}/battles/{battle_id}",
         f"/leagues/{league.league_id}/battles/{battle_id}/stats",
         f"/leagues/{other_league}/battles/{battle_id}/stats",
         f"/seasons/{playing.season_id}/pokemon-stats",

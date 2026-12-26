@@ -4,12 +4,20 @@ import { notFound } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
 import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
-import { battleStats, leagueSeason, seasonMons, seasonSchedule } from "@/lib/season/load";
+import {
+  battleStats,
+  leagueSeason,
+  savedBattle,
+  seasonMons,
+  seasonSchedule,
+} from "@/lib/season/load";
+import { lastTurn, replayLines } from "@/lib/season/replay";
 import { canPostpone, coachNames, isOpen, outcome } from "@/lib/season/schedule";
 import { allKos, evText, shown } from "@/lib/season/stats";
 import type { BattlePokemon, DraftMon, PlayedSet } from "@/lib/season/types";
-import { ReplayForm } from "./replay-form";
 import { PostponeButton } from "./postpone-button";
+import { ReplayForm } from "./replay-form";
+import { ReplayPlayer } from "./replay-player";
 import { ResultForm } from "./result-form";
 import { TimeForm } from "./time-form";
 
@@ -31,9 +39,14 @@ export default async function MatchPage({
   const names = coachNames(season);
   const name = (id: number) => names.get(id) ?? "A coach who left";
   const sides = [match.slot_a_id, match.slot_b_id];
-  const [battle, mons] = match.battle_id
-    ? await Promise.all([battleStats(season.league_id, match.battle_id), seasonMons(season)])
-    : [null, []];
+  const [battle, saved, mons] = match.battle_id
+    ? await Promise.all([
+        battleStats(season.league_id, match.battle_id),
+        savedBattle(season.league_id, match.battle_id),
+        seasonMons(season),
+      ])
+    : [null, null, []];
+  const replay = saved && replayLines(saved, name);
   const byId = new Map(mons.map((mon) => [mon.id, mon]));
   const open = isOpen(week, match);
   const playing = sides.includes(season.my_slot_id);
@@ -75,12 +88,20 @@ export default async function MatchPage({
                 rel="noreferrer"
                 className="text-accent underline"
               >
-                Watch the replay
+                See it on Showdown
               </a>
             </>
           )}
         </p>
       </header>
+      {replay && (
+        <ReplayPlayer
+          key={match.battle_id}
+          id={`battle-${match.battle_id}`}
+          log={replay}
+          turns={lastTurn(replay)}
+        />
+      )}
       {battle && (
         <>
           <div className="grid items-start gap-8 lg:grid-cols-2">

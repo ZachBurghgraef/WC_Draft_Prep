@@ -54,7 +54,6 @@ PLANNED = [
     Planned("POST", MATCH + "/late", "M4"),
     Planned("GET", "/admin" + S + "/match-alerts", "M4"),
     Planned("GET", L + "/battles", "M6"),
-    Planned("GET", L + "/battles/{battle_id}", "M6"),
     Planned("GET", PREP, "M5"),
     Planned("PUT", PREP + "/sets/{species_id}", "M5", {"moves": ["Knock Off"]}),
     Planned("DELETE", PREP + "/sets/{species_id}", "M5"),

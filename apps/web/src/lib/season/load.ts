@@ -11,6 +11,7 @@ import type {
   DraftRoom,
   DraftStatus,
   PoolStandings,
+  SavedBattle,
   Season,
   SeasonPokemon,
   TierEntry,
@@ -95,6 +96,19 @@ export async function battleStats(leagueId: number, battleId: number): Promise<B
   return api<BattleStats>(`/leagues/${leagueId}/battles/${battleId}/stats`, {
     token: await sessionToken(),
   });
+}
+
+/** A finished Battle to watch again. null: the server can't send it yet. */
+export async function savedBattle(leagueId: number, battleId: number): Promise<SavedBattle | null> {
+  try {
+    return await api<SavedBattle>(`/leagues/${leagueId}/battles/${battleId}`, {
+      token: await sessionToken(),
+    });
+  } catch (error) {
+    // The site can be deployed before the server has this.
+    if (error instanceof ApiError && error.status === 501) return null;
+    throw error;
+  }
 }
 
 /** Every Pokémon in the Season's format with its picture, types and Point Value, sorted by name. */
