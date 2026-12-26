@@ -163,7 +163,9 @@ function Comparison({
           ))}
           {!facts && (
             <Wide>
-              {failed ? "Couldn't load stats and moves. Try again." : "Loading stats and moves…"}
+              {failed
+                ? "Couldn't load stats and moves. Choose a Pokémon again to retry."
+                : "Loading stats and moves…"}
             </Wide>
           )}
         </tbody>

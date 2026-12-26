@@ -401,6 +401,22 @@ test("the planner, the draft and trades all follow the same rules", async ({ pag
   const problems = page.getByRole("status", { name: "What the draft wouldn't allow" });
   await expect(problems).toHaveCount(0);
 
+  // Comparing two formes shows what a swap would do, and changes nothing on the board.
+  const compare = page.getByRole("region", { name: "Compare two Pokémon" });
+  await compare.getByLabel("First Pokémon to compare").fill("rotom-wash");
+  await compare.getByRole("button", { name: "Rotom-Mow" }).click();
+  await expect(compare.getByLabel("Second Pokémon to compare")).toHaveValue("Rotom-Mow");
+  const row = (name: string) =>
+    compare.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
+  await expect(row("Cost")).toContainText(/10, 8 as a Tera Captain.*4, 4 as a Tera Captain/);
+  await expect(row("Points left")).toContainText(/14, as a Tera Captain.*18/);
+  await expect(row("Against Fire")).toContainText(/1 resist.*1 weak/);
+  await expect(row("Special Attack")).toContainText(/105.*105/);
+  await expect(compare.getByRole("cell", { name: "Hydro Pump" })).toBeVisible();
+  await expect(compare.getByRole("cell", { name: "Leaf Storm" })).toBeVisible();
+  await expect(page.getByText("14 of 22 points left")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
+
   // When an Admin changes the rules, the board stays as saved and says what's wrong.
   await setPrices("ban");
   await page.goto("/planner");
