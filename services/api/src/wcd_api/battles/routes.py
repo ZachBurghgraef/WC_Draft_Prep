@@ -10,7 +10,6 @@ Any Coach in the League:
 - `GET  /leagues/{id}/battles/{battle}/stats`   what each Pokémon did, with its Set
 - `GET  /seasons/{id}/pokemon-stats`            Season totals, unranked
 - `GET  /seasons/{id}/defense-boosts`           moves like Iron Defense, for the site to judge
-- `GET  /leagues/{id}/battles`, `GET /leagues/{id}/battles/{battle}`   replays (501 so far)
 - `GET  /leagues/{id}/battles/{battle}`         its logs, to watch it again
 - `GET  /leagues/{id}/battles`                  every replay, to search (501 so far)
 

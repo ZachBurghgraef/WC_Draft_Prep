@@ -11,7 +11,7 @@ from sqlalchemy import insert, select, update
 
 from wcd_api.schedule.rules import Pairing, PlayAt, Postpone, TimeRange, settle_time
 from wcd_api.schedule.store import ScheduleStore
-from wcd_api.schedule.tables import match_offers, matches, postponements
+from wcd_api.schedule.tables import arrivals, match_offers, matches, postponements
 
 SATURDAY = "2027-01-09T19:00:00Z"
 AFTER_THE_DEADLINE = datetime(2027, 1, 11, 5, tzinfo=UTC)
@@ -508,8 +508,126 @@ def test_the_first_hour_both_are_free(
     assert found == (Postpone() if expected is None else PlayAt(hours(expected, expected).start))
 
 
-# --- Not built yet ------------------------------------------------------------------------------
+# --- No-shows and other alerts ------------------------------------------------------------------
+
+KICKOFF = datetime.fromisoformat(SATURDAY)
+NAMES = {"zach": "zachattack", "misty": "mistyw"}
 
 
-@pytest.mark.todo("M4")
-def test_no_show_alerts_the_admins() -> None: ...
+def arrive(room: Room, by: str, at: datetime = KICKOFF) -> None:
+    """Log in to the Battle Server."""
+    room.league.clock.now = at
+    r = room.league.client.get(f"/battle-server/admission/{NAMES[by]}", headers=SERVER)
+    assert r.json()["admitted"] is True
+
+
+def alerts(room: Room) -> list[tuple[str, list[int]]]:
+    r = room.league.client.get(
+        f"/admin/seasons/{room.season_id}/match-alerts", headers=room.league.admin()
+    )
+    return [(a["kind"], a["slot_ids"]) for a in r.json()]
+
+
+def miss_the_window(room: Room) -> None:
+    room.league.clock.now = KICKOFF + timedelta(hours=5, minutes=1)
+    check_windows(room)
+
+
+@pytest.fixture
+def agreed(two_weeks: Room) -> Room:
+    time(two_weeks, "zach")
+    time(two_weeks, "misty")
+    return two_weeks
+
+
+def test_no_show_alerts_the_admins(agreed: Room) -> None:
+    arrive(agreed, "zach")
+    assert alerts(agreed) == []
+    miss_the_window(agreed)
+    assert match_in(agreed, 2) is not None
+    assert alerts(agreed) == [("no-show", [agreed.misty_slot])]
+    path = f"/admin/seasons/{agreed.season_id}/match-alerts"
+    assert agreed.league.client.get(path, headers=agreed.misty).status_code == 403
+
+
+def test_two_no_shows_are_one_alert_until_the_match_is_decided(agreed: Room) -> None:
+    miss_the_window(agreed)
+    assert alerts(agreed) == [("no-show", [agreed.misty_slot, agreed.zach_slot])]
+    assert tell(agreed)[0] == 201
+    assert alerts(agreed) == []
+
+
+def test_giving_notice_is_no_no_show(agreed: Room) -> None:
+    assert ask(agreed, "misty", "POST", "late") == "ok"
+    assert ask(agreed, "misty", "POST", "late") == "ok"  # twice does no harm
+    for by in ("zach", "misty"):
+        match = match_in(agreed, 1, by)
+        assert match is not None
+        assert match["late"] == [agreed.misty_slot]
+    arrive(agreed, "zach")
+    miss_the_window(agreed)
+    assert alerts(agreed) == []
+    moved = match_in(agreed, 2)
+    assert moved is not None
+    assert moved["late"] == []  # it was about the old time
+
+
+def test_other_coaches_do_not_see_who_is_late(agreed: Room) -> None:
+    _, brock = agreed.league.coach("brock")
+    ask(agreed, "misty", "POST", "late")
+    r = agreed.league.client.get(f"/seasons/{agreed.season_id}/schedule", headers=brock)
+    assert r.json()[0]["matches"][0]["late"] == []
+
+
+def test_only_a_match_with_a_time_can_be_late(playing: Room) -> None:
+    assert ask(playing, "misty", "POST", "late") == "no-time"
+    _, playing.zach = playing.league.coach("brock")
+    assert ask(playing, "zach", "POST", "late") == "not-your-match"
+
+
+@pytest.mark.parametrize(("hours_off", "came"), [(-6, False), (-5, True), (5, True)])
+def test_only_a_login_in_the_match_window_counts(agreed: Room, hours_off: int, came: bool) -> None:
+    arrive(agreed, "zach")
+    arrive(agreed, "misty", KICKOFF + timedelta(hours=hours_off))
+    miss_the_window(agreed)
+    assert (alerts(agreed) == []) is came
+
+
+def test_bringing_a_team_counts_as_arriving(agreed: Room) -> None:
+    arrive(agreed, "zach")
+    r = agreed.league.client.post(
+        "/battle-server/team-check", json={"name": "Misty W", "team": []}, headers=SERVER
+    )
+    assert r.status_code == 200
+    miss_the_window(agreed)
+    assert alerts(agreed) == []
+
+
+def test_logins_for_no_match_are_not_kept(playing: Room) -> None:
+    arrive(playing, "misty")
+    with playing.league.engine.connect() as db:
+        assert db.execute(select(arrivals)).all() == []
+
+
+def test_a_match_postponed_too_often_or_never_played_needs_a_decision(playing: Room) -> None:
+    both = [playing.misty_slot, playing.zach_slot]
+    with playing.league.engine.begin() as db:
+        for _ in range(3):
+            db.execute(
+                insert(postponements).values(
+                    match_id=1, from_week_id=1, reason="agreed", at=playing.league.clock.now
+                )
+            )
+    assert alerts(playing) == [("may-force-forfeit", both)]
+    playing.league.clock.now = datetime(2027, 1, 11, 5, tzinfo=UTC)  # the last week is over
+    assert alerts(playing) == [("unplayed-after-catch-up", both)]
+    assert ask(playing, "zach", "PUT", "result", admin=True, result="double-forfeit") == "ok"
+    assert alerts(playing) == []
+
+
+def test_a_missed_match_in_the_last_week_is_noted_once(playing: Room) -> None:
+    time(playing, "zach")
+    time(playing, "misty")
+    miss_the_window(playing)
+    check_windows(playing)
+    assert alerts(playing) == [("no-show", [playing.misty_slot, playing.zach_slot])]
