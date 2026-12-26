@@ -65,6 +65,8 @@ export function fakeFormat(overrides: Partial<GameFormat> = {}): GameFormat {
     selfBoosts: () => ({}),
     resistBerry: () => undefined,
     damage: () => ({ low: 0, high: 0 }),
+    speed: () => 100,
+    endOfTurn: () => 0,
     withAbility: (_ability, _type, multiplier) => multiplier,
     // Easy to work out by hand: EVs add up to 63, and any nature adds 10%.
     calcStat: (_stat, base, evs, nature) =>

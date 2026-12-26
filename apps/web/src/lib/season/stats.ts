@@ -1,4 +1,4 @@
-import type { BattlePokemon, PlayedSet, PoolStandings, SeasonPokemon } from "./types";
+import type { BattlePokemon, DefenseBoost, PlayedSet, PoolStandings, SeasonPokemon } from "./types";
 
 /** Knockouts a Pokémon caused, whether by a move or by something it left behind. */
 export const allKos = (p: { kos: number; indirect_kos: number }): number => p.kos + p.indirect_kos;
@@ -13,32 +13,42 @@ export function bestOffense(pokemon: readonly SeasonPokemon[]): SeasonPokemon[] 
   );
 }
 
-/** Best defense first: damage absorbed on switching in plus healing. Leaves out Pokémon with neither. */
-export function bestDefense(pokemon: readonly SeasonPokemon[]): SeasonPokemon[] {
-  const total = (p: SeasonPokemon) => p.absorbed + p.healed;
-  return pokemon
-    .filter((p) => total(p) > 0)
-    .toSorted((a, b) => total(b) - total(a) || a.species_id.localeCompare(b.species_id));
-}
+export type Placed<P> = P & { averagePlace: number };
 
-const SUPPORT = ["statuses", "status_damage", "hazard_damage", "turns_lost"] as const;
-
-export type Supporter = SeasonPokemon & { averagePlace: number };
-
-/** Best support first, by average place over each number on its own, because they're never added
- * together. Level Pokémon share the better place. Leaves out Pokémon with none of it. */
-export function bestSupport(pokemon: readonly SeasonPokemon[]): Supporter[] {
-  const some = pokemon.filter((p) => SUPPORT.some((stat) => p[stat] > 0));
-  const place = (p: SeasonPokemon, stat: (typeof SUPPORT)[number]) =>
-    1 + some.filter((other) => other[stat] > p[stat]).length;
+/** Best first, by average place over each number on its own, because they're never added together.
+ * Level Pokémon share the better place. Leaves out Pokémon with none of it. */
+function byAveragePlace<Stat extends string, P extends SeasonPokemon & Record<Stat, number>>(
+  pokemon: readonly P[],
+  stats: readonly Stat[],
+): Placed<P>[] {
+  const some = pokemon.filter((p) => stats.some((stat) => p[stat] > 0));
+  const place = (p: P, stat: Stat) => 1 + some.filter((other) => other[stat] > p[stat]).length;
   return some
     .map((p) => ({
       ...p,
-      averagePlace: SUPPORT.reduce((sum, stat) => sum + place(p, stat), 0) / SUPPORT.length,
+      averagePlace: stats.reduce((sum, stat) => sum + place(p, stat), 0) / stats.length,
     }))
     .toSorted(
       (a, b) => a.averagePlace - b.averagePlace || a.species_id.localeCompare(b.species_id),
     );
+}
+
+export type Defender = SeasonPokemon & { flipped: number };
+
+/** `flips` are the moves like Iron Defense that won their user the 1v1 in front of it. */
+export function bestDefense(
+  pokemon: readonly SeasonPokemon[],
+  flips: readonly Pick<DefenseBoost, "slot_id" | "species_id">[],
+): Placed<Defender>[] {
+  const defenders = pokemon.map((p) => ({
+    ...p,
+    flipped: flips.filter((f) => f.slot_id === p.slot_id && f.species_id === p.species_id).length,
+  }));
+  return byAveragePlace(defenders, ["absorbed", "healed", "flipped"]);
+}
+
+export function bestSupport(pokemon: readonly SeasonPokemon[]): Placed<SeasonPokemon>[] {
+  return byAveragePlace(pokemon, ["statuses", "status_damage", "hazard_damage", "turns_lost"]);
 }
 
 export interface CoachStats {

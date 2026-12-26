@@ -6,6 +6,7 @@ import { getFormat } from "@/lib/format";
 import { draftedTeams, teamsSoFar, type Team } from "./teams";
 import type {
   BattleStats,
+  DefenseBoost,
   Board,
   DraftMon,
   DraftRoom,
@@ -108,6 +109,19 @@ export async function seasonPokemon(season: Season): Promise<SeasonPokemon[]> {
   } catch (error) {
     // The site can be deployed before the server has these.
     if (error instanceof ApiError && error.status === 501) return [];
+    throw error;
+  }
+}
+
+/** Every move like Iron Defense used in the Season, for `flipsMatchup` to judge. */
+export async function defenseBoosts(season: Season): Promise<DefenseBoost[]> {
+  try {
+    return await api<DefenseBoost[]>(`/seasons/${season.id}/defense-boosts`, {
+      token: await sessionToken(),
+    });
+  } catch (error) {
+    // The site can be deployed before the server has these.
+    if (error instanceof ApiError && error.status === 404) return [];
     throw error;
   }
 }

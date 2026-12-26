@@ -287,3 +287,28 @@ export interface SeasonPokemon {
   /** By opponents, to its paralysis, sleep or freeze. */
   turns_lost: number;
 }
+
+/** How a Pokémon stood at one moment of a Battle. */
+export interface PokemonCondition {
+  /** From 0 to 1. */
+  hp: number;
+  boosts: Partial<Record<string, number>>;
+  /** "brn" */
+  status: string | null;
+  tera: string | null;
+  item_gone: boolean;
+}
+
+/** A move that raised its user's defenses, in a Match on our own server. */
+export interface DefenseBoost {
+  battle_id: number;
+  slot_id: number | null;
+  species_id: string;
+  turn: number;
+  move: string;
+  /** Both as they were before the move. */
+  user: PokemonCondition;
+  foe: PokemonCondition;
+  user_set: PlayedSet;
+  foe_set: PlayedSet;
+}

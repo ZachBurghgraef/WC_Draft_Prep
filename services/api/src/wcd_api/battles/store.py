@@ -7,7 +7,7 @@ decides its Match, in one step, so a Match never has a result without its stats.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any, Literal
 
@@ -26,7 +26,7 @@ from wcd_api.battles.parse import ParsedBattle, read_battle
 from wcd_api.battles.replays import PublicReplay
 from wcd_api.battles.rosters import TeamMember, held_as, team_problems
 from wcd_api.battles.tables import battle_logs, battle_stats, battles
-from wcd_api.replays.timeline import Side
+from wcd_api.replays.timeline import Side, other
 from wcd_api.schedule.rules import is_secret
 from wcd_api.schedule.store import TIMES_POSTPONED
 from wcd_api.schedule.tables import matches, weeks
@@ -130,6 +130,21 @@ class SeasonTotals:
     status_damage: int
     hazard_damage: int
     turns_lost: int
+
+
+@dataclass(frozen=True)
+class SavedBoost:
+    """A move that raised its user's defenses, with both exact Sets."""
+
+    battle_id: int
+    slot_id: int | None
+    species_id: str
+    turn: int
+    move: str
+    user: dict[str, Any]
+    foe: dict[str, Any]
+    user_set: dict[str, Any]
+    foe_set: dict[str, Any]
 
 
 class BattleStore:
@@ -403,7 +418,9 @@ class BattleStore:
         s = battle_stats.c
         with self._engine.connect() as db:
             rows = db.execute(
-                select(battles, *(c for c in s if c.name not in ("revealed", "set")))
+                select(
+                    battles, *(c for c in s if c.name not in ("revealed", "set", "defense_boosts"))
+                )
                 .join(battles, battles.c.id == s.battle_id)
                 .join(matches, matches.c.id == battles.c.match_id)
                 .join(weeks, weeks.c.id == matches.c.week_id)
@@ -434,6 +451,39 @@ class BattleStore:
             )
             for (slot, species), all_ in together.items()
         ]
+
+    def defense_boosts(self, season_id: int) -> list[SavedBoost]:
+        """Every one in the Season's Matches on our own server. Replays don't show exact Sets."""
+        s = battle_stats.c
+        with self._engine.connect() as db:
+            rows = db.execute(
+                select(s.battle_id, s.side, s.species_id, s.defense_boosts, s.set)
+                .add_columns(battles.c.p1_slot_id, battles.c.p2_slot_id)
+                .join(battles, battles.c.id == s.battle_id)
+                .join(matches, matches.c.id == battles.c.match_id)
+                .join(weeks, weeks.c.id == matches.c.week_id)
+                .where(weeks.c.season_id == season_id)
+                .where(matches.c.result.in_(COUNTS_STATS))
+                .where(s.set.is_not(None))
+                .order_by(s.battle_id)
+            ).all()
+        sets = {(r.battle_id, r.side, r.species_id): r.set for r in rows}
+        found = []
+        for r in rows:
+            for boost in r.defense_boosts or []:
+                foe_set = sets.get((r.battle_id, other(r.side), boost["foe"]["species"]))
+                if foe_set is not None:
+                    found.append(
+                        SavedBoost(
+                            battle_id=r.battle_id,
+                            slot_id=r.p1_slot_id if r.side == "p1" else r.p2_slot_id,
+                            species_id=r.species_id,
+                            user_set=r.set,
+                            foe_set=foe_set,
+                            **boost,
+                        )
+                    )
+        return found
 
     # --- Helpers --------------------------------------------------------------------------------
 
@@ -567,6 +617,18 @@ class BattleStore:
                     "status_damage": p.status_damage,
                     "hazard_damage": p.hazard_damage,
                     "turns_lost": p.turns_lost,
+                    "defense_boosts": [
+                        {
+                            "turn": b.turn,
+                            "move": b.move,
+                            "user": asdict(b.user),
+                            "foe": {
+                                **asdict(b.foe),
+                                "species": species[other(p.side), b.foe.species],
+                            },
+                        }
+                        for b in p.defense_boosts
+                    ],
                     "revealed": p.revealed,
                     "set": sets.get((p.side, species[p.side, p.species])),
                 }

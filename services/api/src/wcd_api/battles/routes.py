@@ -9,6 +9,8 @@ The Battle Server, with its key:
 Any Coach in the League:
 - `GET  /leagues/{id}/battles/{battle}/stats`   what each Pokémon did, with its Set
 - `GET  /seasons/{id}/pokemon-stats`            Season totals, unranked
+- `GET  /seasons/{id}/defense-boosts`           moves like Iron Defense, for the site to judge
+- `GET  /leagues/{id}/battles`, `GET /leagues/{id}/battles/{battle}`   replays (501 so far)
 - `GET  /leagues/{id}/battles/{battle}`         its logs, to watch it again
 - `GET  /leagues/{id}/battles`                  every replay, to search (501 so far)
 
@@ -194,6 +196,26 @@ class PokemonStatsOut(BaseModel):
     turns_lost: int
 
 
+class PokemonCondition(BaseModel):
+    hp: float  # from 0 to 1
+    boosts: dict[str, int]
+    status: str | None
+    tera: str | None
+    item_gone: bool
+
+
+class DefenseBoostOut(BaseModel):
+    battle_id: int
+    slot_id: int | None
+    species_id: str
+    turn: int
+    move: str
+    user: PokemonCondition  # before the move
+    foe: PokemonCondition
+    user_set: PokemonSet
+    foe_set: PokemonSet
+
+
 @router.post("/battle-server/team-check", dependencies=[Depends(require_battle_server)])
 def check_team(body: TeamCheckBody, store: Battles) -> TeamCheckOut:
     team = [TeamMember(**p.model_dump()) for p in body.team]
@@ -290,4 +312,14 @@ def stats_for_season(season_id: int, member: InSeason, store: Battles) -> list[P
     return [
         PokemonStatsOut.model_validate(t, from_attributes=True)
         for t in store.season_totals(season_id)
+    ]
+
+
+@router.get("/seasons/{season_id}/defense-boosts")
+def defense_boosts(season_id: int, member: InSeason, store: Battles) -> list[DefenseBoostOut]:
+    """Each time a move raised its user's defenses. The site runs the 1v1s: it has the damage
+    calculator."""
+    return [
+        DefenseBoostOut.model_validate(b, from_attributes=True)
+        for b in store.defense_boosts(season_id)
     ]
