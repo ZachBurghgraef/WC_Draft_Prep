@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { DraftTabs } from "@/app/(league)/draft/tabs";
 import { listDraftableSpecies, typeChart } from "@/lib/dex";
 import { getFormat } from "@/lib/format";
+import { limitsOf } from "@/lib/season/draft-rules";
 import { currentSeason, myBoards, seasonMons } from "@/lib/season/load";
 import { DraftPlanner } from "./draft-planner";
 
@@ -42,7 +43,7 @@ async function Planner() {
           seasonId={null}
           mons={mons}
           boards={[]}
-          rules={{ rosterSize: 8, pointBudget: null }}
+          limits={{ rosterSize: 8, pointBudget: null, teraCaptains: 0, teraBudget: 0 }}
           types={types}
           chart={chart}
         />
@@ -61,10 +62,7 @@ async function Planner() {
         seasonId={season.id}
         mons={mons}
         boards={boards}
-        rules={{
-          rosterSize: season.settings.roster_size,
-          pointBudget: season.settings.point_budget,
-        }}
+        limits={limitsOf(season.settings)}
         types={types}
         chart={chart}
       />

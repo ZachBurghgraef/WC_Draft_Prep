@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Sprite } from "@/components/sprite";
+import { draftRules, limitsOf, rosterOf } from "@/lib/season/draft-rules";
 import type { DraftCoach, DraftMon, SeasonSettings } from "@/lib/season/types";
 import { nameTeraCaptains } from "./actions";
 
@@ -21,16 +22,10 @@ export function TeraCaptains({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const price = (speciesId: string) => byId.get(speciesId)?.teraPoints ?? null;
-  const total = chosen.reduce((sum, id) => sum + (price(id) ?? 0), 0);
-  // A captain costs its captain price instead of its normal one.
-  const left =
-    settings.point_budget -
-    me.current.reduce(
-      (sum, p) => sum + (chosen.includes(p.species_id) ? (price(p.species_id) ?? 0) : p.points),
-      0,
-    );
-  const allowed =
-    chosen.length <= settings.tera_captains && total <= settings.tera_budget && left >= 0;
+  const rules = draftRules(limitsOf(settings), [...byId.values()]);
+  const roster = rosterOf(me.current, chosen, byId);
+  const refused = rules.whyNotCaptains(roster);
+  const { pointsLeft, captainPoints } = rules.tally(roster);
   const saved =
     chosen.length > 0 && [...chosen].sort().join() === [...me.tera_captains].sort().join();
   return (
@@ -68,15 +63,16 @@ export function TeraCaptains({
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          disabled={!allowed || saved || pending}
+          disabled={refused !== null || saved || pending}
           onClick={() => start(async () => setError(await nameTeraCaptains(poolId, chosen)))}
           className="rounded bg-accent px-3 py-1.5 font-medium text-background disabled:opacity-50"
         >
           {saved ? "Saved" : "Save Tera Captains"}
         </button>
-        <span className={allowed ? "text-muted" : "text-red-400"}>
-          {chosen.length} chosen, {total} of {settings.tera_budget} captain points. {left} of your{" "}
-          {settings.point_budget} points left.
+        <span className={refused ? "text-red-400" : "text-muted"}>
+          {chosen.length} chosen, {captainPoints} of {settings.tera_budget} captain points.{" "}
+          {pointsLeft} of your {settings.point_budget} points left.
+          {refused && ` Not allowed: ${refused.message}.`}
         </span>
       </div>
       {error && (

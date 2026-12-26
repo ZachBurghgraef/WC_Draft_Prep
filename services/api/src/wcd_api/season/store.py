@@ -159,6 +159,7 @@ class Board:
     id: int
     name: str
     species: list[str]
+    tera_captains: list[str]  # some of `species`
 
 
 class SeasonStore:
@@ -825,7 +826,7 @@ class SeasonStore:
                 .where(planner_boards.c.slot_id == slot_id)
                 .order_by(planner_boards.c.id)
             ).all()
-        return [Board(r.id, r.name, list(r.species)) for r in rows]
+        return [Board(r.id, r.name, list(r.species), list(r.tera_captains)) for r in rows]
 
     def save_board(
         self,
@@ -833,12 +834,21 @@ class SeasonStore:
         slot_id: int,
         name: str,
         species: Sequence[str],
+        captains: Sequence[str] = (),
         board_id: int | None = None,
     ) -> Board:
-        """Save a new board, or over one of this Coach Slot's own."""
+        """Save a new board, or over one of this Coach Slot's own. It's a plan, so nothing checks
+        that the Draft would allow it: the site says so, and prices can change afterwards."""
         if len(set(species)) != len(species) or not set(species) <= self._format.species.keys():
             raise SeasonError("unknown-pokemon", "That board has a Pokémon we don't know.")
-        values = {"name": name, "species": list(species), "updated_at": self._now()}
+        if len(set(captains)) != len(captains) or not set(captains) <= set(species):
+            raise SeasonError("not-on-board", "Tera Captains have to be on the board.")
+        values = {
+            "name": name,
+            "species": list(species),
+            "tera_captains": list(captains),
+            "updated_at": self._now(),
+        }
         with self._engine.begin() as db:
             if board_id is not None:
                 saved = db.execute(
@@ -850,7 +860,7 @@ class SeasonStore:
                 )
                 if saved.rowcount != 1:
                     raise SeasonError("unknown-board", "That board isn't there any more.")
-                return Board(board_id, name, list(species))
+                return Board(board_id, name, list(species), list(captains))
             count = db.execute(
                 select(func.count())
                 .select_from(planner_boards)
@@ -862,7 +872,7 @@ class SeasonStore:
             new_id = _inserted(
                 db, insert(planner_boards).values(season_id=season_id, slot_id=slot_id, **values)
             )
-        return Board(new_id, name, list(species))
+        return Board(new_id, name, list(species), list(captains))
 
     def delete_board(self, season_id: int, slot_id: int, board_id: int) -> None:
         with self._engine.begin() as db:

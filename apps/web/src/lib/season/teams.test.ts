@@ -11,7 +11,6 @@ const coach = (
   slot_id: slot,
   name: `Coach ${slot}`,
   points_left: 5,
-  most_for_next_pick: 0,
   owed: 0,
   roster: species.map((species_id, i) => ({
     species_id,

@@ -142,6 +142,7 @@ export async function seasonMons(season: Season): Promise<DraftMon[]> {
     name: e.name,
     sprite: species.get(e.species_id)?.sprite ?? e.species_id,
     types: species.get(e.species_id)?.types ?? [],
+    species: species.get(e.species_id)?.species ?? e.species_id,
     points: e.points,
     teraPoints: e.tera_points,
     banned: e.banned,
@@ -149,5 +150,10 @@ export async function seasonMons(season: Season): Promise<DraftMon[]> {
 }
 
 export async function myBoards(season: Season): Promise<Board[]> {
-  return api<Board[]>(`/seasons/${season.id}/boards`, { token: await sessionToken() });
+  // The site can be deployed before the server has tera_captains.
+  type Answer = Omit<Board, "tera_captains"> & Partial<Board>;
+  const boards = await api<Answer[]>(`/seasons/${season.id}/boards`, {
+    token: await sessionToken(),
+  });
+  return boards.map((b) => ({ ...b, tera_captains: b.tera_captains ?? [] }));
 }

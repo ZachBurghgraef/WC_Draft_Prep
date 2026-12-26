@@ -14,6 +14,9 @@ final say.
   rule (Zach, 2026-12-26).
 - A saved board that stops being allowed stays as it was saved, and says what's wrong. Nothing is
   removed: it may have been allowed under the rules of its time (Zach, 2026-12-26).
+- The site and the API are tested against one shared list of example cases, `shared/draft-rules.json`,
+  and browser tests follow a **Coach** through the planner, the **Draft** and a trade (Zach,
+  2026-12-26).
 - The shared rules take the **Season's** own settings and **Tier List**, never the defaults.
 
 ## Next, as its own change
@@ -23,9 +26,7 @@ moves each gets, and how points left and the team's weaknesses change after a sw
 2026-12-26). So the shared rules must be able to answer for a board with one Pokémon swapped for
 another. What the knowledge graph could add is open: `docs/research-questions.md`.
 
-## Still open
+## Elsewhere
 
-- How an **Admin** corrects a past **Season's** rules. Each **Season** already has its own, but the
-  **Roster** size, both budgets, the number of **Tera Captains** and the **Tier List** are fixed once
-  drafting starts (ADR 0015), and the site only opens the newest **Season**. A separate change.
-- Whether the site and the API are tested against one shared list of example cases.
+How an **Admin** corrects a past **Season's** rules is a separate change. Until it lands, those rules
+are fixed once drafting starts (ADR 0015).

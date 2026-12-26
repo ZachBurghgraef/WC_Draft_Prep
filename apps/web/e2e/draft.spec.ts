@@ -355,3 +355,92 @@ test("a coach who drafts alone gets their own team on the prep sheet", async ({ 
   ).toHaveValue("Pikachu");
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
 });
+
+test("the planner, the draft and trades all follow the same rules", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto(createLeague("Rules Test League"));
+  await signInWithDiscord(page, "Janine");
+  await page.goto("/admin/season");
+  await page.getByRole("button", { name: "Create season" }).click();
+  await putInPoolA(page, "Janine");
+  await page.getByLabel("Pokémon per roster").fill("3");
+  await page.getByLabel("Point budget").fill("22");
+  await page.getByRole("button", { name: "Save rules" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+  const setPrices = async (rotomWash: string) => {
+    await page.goto("/admin/season");
+    await page.getByText("Replace the whole list").click();
+    await page
+      .getByLabel("Point list to paste")
+      .fill(`Rotom-Wash, ${rotomWash}\nRotom-Mow, 4\nGarchomp, 19\nPelipper, 6, 8\nPikachu, 1`);
+    await page.getByRole("button", { name: "Replace the list" }).click();
+    await expect(page.getByLabel("Point list to paste")).toHaveValue("");
+  };
+  await setPrices("10, 8");
+
+  // The planner keeps enough points to fill the Roster, and blocks a second forme.
+  await page.goto("/planner");
+  const region = page.getByRole("region", { name: "4 points" });
+  await page.getByRole("button", { name: /^Rotom-Wash,/ }).click();
+  await expect(page.getByText("12 of 22 points left")).toBeVisible();
+  await expect(page.getByText(/You can spend up to 11 on your next Pokémon/)).toBeVisible();
+  const secondForme = /^Rotom-Mow, .*4 points.*another forme of Rotom-Wash, which you have/;
+  await expect(page.getByRole("button", { name: secondForme })).toBeDisabled();
+  await expect(region.getByText("another forme of Rotom-Wash, which you have")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Garchomp,/ })).toBeDisabled();
+
+  // A Tera Captain costs its captain price, and is saved with the board.
+  const captain = page.getByRole("checkbox", { name: "Rotom-Wash as a Tera Captain, for 8" });
+  await captain.check();
+  await expect(page.getByText("14 of 22 points left")).toBeVisible();
+  await page.getByLabel("Board name").fill("Wash plan");
+  await page.getByRole("button", { name: "Save board" }).click();
+  await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
+  await page.reload();
+  await expect(captain).toBeChecked();
+  const problems = page.getByRole("status", { name: "What the draft wouldn't allow" });
+  await expect(problems).toHaveCount(0);
+
+  // When an Admin changes the rules, the board stays as saved and says what's wrong.
+  await setPrices("ban");
+  await page.goto("/planner");
+  await expect(problems).toContainText("Rotom-Wash: banned this season");
+  await expect(page.getByLabel("Board name")).toHaveValue("Wash plan");
+  await expect(page.getByRole("button", { name: "Remove Rotom-Wash" })).toBeVisible();
+  // It can still be taken off the captains, though it couldn't be made one now.
+  await page.getByRole("checkbox", { name: "Rotom-Wash as a Tera Captain" }).click();
+  await expect(problems).not.toContainText("Tera Captains");
+  await setPrices("10, 8");
+  await page.goto("/planner");
+  await expect(captain).toBeChecked();
+  await expect(problems).toHaveCount(0);
+
+  // The draft room refuses the second forme too.
+  await page.goto("/draft/room");
+  await page.getByRole("button", { name: "Start the draft" }).click();
+  await draft(page, "Rotom-Wash", 10);
+  await page.getByRole("textbox", { name: "Search available Pokémon" }).fill("Rotom");
+  await expect(onBoard(page, "Rotom-Mow")).toBeDisabled();
+  await expect(onBoard(page, "Rotom-Mow")).toHaveAccessibleName(secondForme);
+  await draft(page, "Pelipper", 6);
+  await draft(page, "Pikachu", 1);
+  await expect(page.getByText("The Pool A draft is finished.")).toBeVisible();
+
+  // A trade can swap one forme for the other, but not add the second.
+  await page.goto("/leagues");
+  await page.getByRole("link", { name: /Rules Test League/ }).click();
+  await page.getByRole("link", { name: "Trade for a free agent" }).click();
+  const mine = page.getByRole("region", { name: "Who to drop" });
+  const mow = page
+    .getByRole("region", { name: "Free agents" })
+    .getByRole("button", { name: /^Rotom-Mow,/ });
+  await mine.getByRole("button", { name: /Pikachu/ }).click();
+  await expect(mow).toBeDisabled();
+  await expect(mow).toHaveAccessibleName(secondForme);
+  await mine.getByRole("button", { name: /Rotom-Wash/ }).click();
+  await mow.click();
+  await expect(page.getByText("You'd have 11 points left.")).toBeVisible();
+  await page.getByRole("button", { name: "Trade Rotom-Wash for Rotom-Mow" }).click();
+  await page.getByRole("button", { name: "Yes, trade Rotom-Wash for Rotom-Mow" }).click();
+  await expect(page.getByRole("list", { name: "Your roster" })).toContainText("Rotom-Mow");
+});

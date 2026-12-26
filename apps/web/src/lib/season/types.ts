@@ -63,6 +63,8 @@ export interface Board {
   id: number;
   name: string;
   species: string[];
+  /** Some of `species`. */
+  tera_captains: string[];
 }
 
 export interface RosterPick {
@@ -77,7 +79,6 @@ export interface DraftCoach {
   name: string;
   /** Now, after Free Agent Trades and with Tera Captains at their captain price. */
   points_left: number;
-  most_for_next_pick: number;
   owed: number;
   /** As drafted. */
   roster: RosterPick[];
@@ -127,6 +128,8 @@ export interface DraftMon {
   /** Id of its picture on Showdown. */
   sprite: string;
   types: string[];
+  /** What the Species Clause compares: formes of one Pokémon share it. */
+  species: string;
   /** null: no Point Value, so it can't be drafted. */
   points: number | null;
   /** What it costs instead as a Tera Captain. null: it can't be one. */

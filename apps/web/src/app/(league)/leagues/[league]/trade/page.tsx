@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireCoach } from "@/lib/access/session";
+import { limitsOf, rosterOf } from "@/lib/season/draft-rules";
 import { leagueSeason, seasonMons, seasonTeams, seasonTrades } from "@/lib/season/load";
 import { dayText, takenIn, tradesLeft } from "@/lib/season/trades";
 import { makeTrade } from "./actions";
@@ -50,14 +51,14 @@ export default async function TradePage({ params }: PageProps<"/leagues/[league]
             {last && `, until the end of ${dayText(last)}`}.
           </p>
           <TradeForm
-            roster={mine.picks.flatMap(({ speciesId, points }) => {
-              const mon = byId.get(speciesId);
-              return mon ? [{ ...mon, points }] : [];
-            })}
+            roster={rosterOf(
+              mine.picks.map(({ speciesId, points }) => ({ species_id: speciesId, points })),
+              mine.teraCaptains,
+              byId,
+            )}
+            limits={limitsOf(season.settings)}
             mons={mons.filter((mon) => mon.points !== null && !mon.banned)}
             takenBy={takenIn(teams, mine.poolId)}
-            teraCaptains={mine.teraCaptains}
-            pointsLeft={mine.pointsLeft}
             left={left}
             trade={makeTrade.bind(null, season.league_id, mine.poolId)}
           />

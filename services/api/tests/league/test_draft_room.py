@@ -312,7 +312,8 @@ def test_planner_boards_are_private_to_their_coach(waiting: Room) -> None:
         url, json={"name": "Plan A", "species": ["star", "mon1"]}, headers=waiting.misty
     ).json()
     one = f"{url}/{board['id']}"
-    changed = {"name": "Plan B", "species": ["mon2"]}
+    assert board["tera_captains"] == []
+    changed = {"name": "Plan B", "species": ["mon2", "star"], "tera_captains": ["star"]}
     assert client.get(url, headers=waiting.zach).json() == []
     assert client.put(one, json=changed, headers=waiting.zach).status_code == 404
     client.delete(one, headers=waiting.zach)
@@ -320,5 +321,7 @@ def test_planner_boards_are_private_to_their_coach(waiting: Room) -> None:
     assert client.get(url, headers=waiting.misty).json() == [{"id": board["id"], **changed}]
     r = client.post(url, json={"name": "x", "species": ["missingno"]}, headers=waiting.misty)
     assert r.status_code == 404
+    r = client.put(one, json={**changed, "species": ["mon2"]}, headers=waiting.misty)
+    assert r.json()["detail"]["code"] == "not-on-board"
     client.delete(one, headers=waiting.misty)
     assert client.get(url, headers=waiting.misty).json() == []
