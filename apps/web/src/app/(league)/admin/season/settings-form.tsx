@@ -5,7 +5,8 @@ import type { Season, SeasonSettings } from "@/lib/season/types";
 import { saveSettings } from "./actions";
 import { useAct } from "@/lib/season/use-act";
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+// Counted from the day a week starts, so the deadline moves along when one starts on another day.
+const DAYS = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Last"];
 const ZONES: Record<string, string> = {
   "America/New_York": "Eastern",
   "America/Chicago": "Central",
@@ -136,11 +137,11 @@ export function SettingsForm({ season }: { season: Season }) {
             className={field}
           />
         </Field>
-        <Field label="Weekly deadline">
+        <Field label="Weekly deadline (matches are played after it)">
           <select name="deadline_day" defaultValue={s.deadline_day} className={field}>
             {DAYS.map((day, i) => (
               <option key={day} value={i}>
-                {day}
+                {day} day of the week
               </option>
             ))}
           </select>

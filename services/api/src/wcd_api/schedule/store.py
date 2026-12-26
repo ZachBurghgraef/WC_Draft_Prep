@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Sequence
 from contextlib import suppress
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from itertools import pairwise
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -18,13 +18,21 @@ from wcd_api.access.store import Clock, utc_now
 from wcd_api.battles.tables import battles
 from wcd_api.schedule.rules import (
     FORFEIT_DIFFERENTIAL,
+    MATCH_LENGTH,
     MATCH_WINDOW,
+    Forfeited,
     MatchResult,
     Pairing,
+    PlayAt,
+    Postpone,
+    TimeRange,
     deadline,
     is_hidden,
     is_secret,
+    joined,
     may_forfeit,
+    settle_time,
+    week_end,
 )
 from wcd_api.schedule.tables import (
     availabilities,
@@ -35,6 +43,7 @@ from wcd_api.schedule.tables import (
     weeks,
 )
 from wcd_api.season.store import Season
+from wcd_api.season.tables import seasons
 
 # How often the Match in the same query was postponed.
 TIMES_POSTPONED = (
@@ -101,6 +110,7 @@ class Week:
     kind: str
     starts_on: date
     deadline: datetime
+    ends_at: datetime
     current: bool
     hidden: bool
     matches: tuple[Match, ...]
@@ -144,6 +154,7 @@ class ScheduleStore:
                 )
             )
         current = max((w.number for w in found if w.starts_on <= today), default=None)
+        ends = _ends(season, found)
         schedule = []
         for w in found:
             hidden = is_hidden(w.kind, w.starts_on, s.deadline_zone, self._now())
@@ -154,6 +165,7 @@ class ScheduleStore:
                     kind=w.kind,
                     starts_on=w.starts_on,
                     deadline=due,
+                    ends_at=ends[w.id],
                     current=w.number == current,
                     hidden=hidden,
                     matches=tuple(
@@ -254,6 +266,136 @@ class ScheduleStore:
         )
         return False
 
+    # --- Availability ---------------------------------------------------------------------------
+
+    def availability(self, season: Season, number: int, slot_id: int) -> list[TimeRange] | None:
+        """When this Coach said they're free that week. None: they haven't said."""
+        with self._engine.connect() as db:
+            week, _ = self._week(db, season, number)
+            return _times(db, week.id).get(slot_id)
+
+    def enter_availability(
+        self, season: Season, number: int, slot_id: int, times: Sequence[TimeRange]
+    ) -> None:
+        """Say when this Coach is free, in what's left of the week after its Weekly Deadline. No
+        times at all means they can't play that week."""
+        with self._engine.begin() as db:
+            self._lock(db, season)
+            week, ends_at = self._week(db, season, number)
+            due = _deadline(season, week.starts_on)
+            if due <= self._now():
+                raise ScheduleError("deadline-passed", "The deadline for that week has passed.")
+            if any(t.start < due or t.end > ends_at for t in times):
+                raise ScheduleError(
+                    "outside-week", "Choose times between that week's deadline and its end."
+                )
+            mine = (availabilities.c.week_id == week.id) & (availabilities.c.slot_id == slot_id)
+            db.execute(delete(availabilities).where(mine))
+            db.execute(
+                insert(availabilities).values(
+                    week_id=week.id,
+                    slot_id=slot_id,
+                    times=[
+                        [t.start.astimezone(UTC).isoformat(), t.end.astimezone(UTC).isoformat()]
+                        for t in joined(times)
+                    ],
+                    entered_at=self._now(),
+                )
+            )
+
+    def _week(self, db: Connection, season: Season, number: int) -> tuple[Row[Any], datetime]:
+        """That week, and when it ends."""
+        found = db.execute(
+            select(weeks).where(weeks.c.season_id == season.id).order_by(weeks.c.number)
+        ).all()
+        for w in found:
+            if w.number == number:
+                return w, _ends(season, found)[w.id]
+        raise ScheduleError("unknown-week", "No such week.")
+
+    def settle_deadlines(self, season_of: Callable[[int], Season]) -> None:
+        """For each week whose Weekly Deadline passed since the last time: agree a time for every
+        Match that has none, or postpone it, or record a Forfeit. Then forget the Availability of
+        weeks that are over."""
+        with self._engine.connect() as db:
+            season_ids = db.execute(select(weeks.c.season_id).distinct()).scalars().all()
+        for season in map(season_of, season_ids):
+            with self._engine.begin() as db:
+                self._lock(db, season)
+                now = self._now()
+                this = seasons.c.id == season.id
+                since = db.execute(select(seasons.c.settled_until).where(this)).scalar_one()
+                db.execute(update(seasons).where(this).values(settled_until=now))
+                found = db.execute(select(weeks).where(weeks.c.season_id == season.id)).all()
+                ends = _ends(season, found)
+                for w in found:
+                    if ends[w.id] <= now:
+                        db.execute(delete(availabilities).where(availabilities.c.week_id == w.id))
+                        continue
+                    due = _deadline(season, w.starts_on)
+                    # A week with no time left after its deadline gives nobody a chance to answer.
+                    if (
+                        since is not None
+                        and since < due <= now
+                        and due + MATCH_LENGTH <= ends[w.id]
+                    ):
+                        self._settle(db, season, w, now)
+
+    def _settle(self, db: Connection, season: Season, week: Row[Any], now: datetime) -> None:
+        """What the Weekly Deadline does to each Match of this week that has no time yet."""
+        entered = _times(db, week.id)
+        undecided = db.execute(
+            select(matches, weeks.c.number)
+            .join(weeks, weeks.c.id == matches.c.week_id)
+            .where(weeks.c.season_id == season.id)
+            .where(matches.c.result.is_(None))
+            .order_by(matches.c.id)
+        ).all()
+        agreed = [
+            (slot, m.plays_at)
+            for m in undecided
+            if m.plays_at is not None
+            for slot in (m.slot_a_id, m.slot_b_id)
+        ]
+        for m in undecided:
+            if m.week_id != week.id or m.plays_at is not None:
+                continue
+            offer = db.execute(select(match_offers).where(match_offers.c.match_id == m.id)).first()
+            free = dict(entered)
+            if offer is not None and offer.plays_at is not None:
+                # Suggesting a time says when you can play too, if it's all you said.
+                suggested = TimeRange(offer.plays_at, offer.plays_at + MATCH_LENGTH)
+                free.setdefault(offer.slot_id, [suggested])
+            pair = (m.slot_a_id, m.slot_b_id)
+            settled = settle_time(
+                Pairing(*pair),
+                free.get(m.slot_a_id),
+                free.get(m.slot_b_id),
+                now=now,
+                busy=[at for slot, at in agreed if slot in pair],
+            )
+            this = matches.c.id == m.id
+            match settled:
+                case PlayAt(at):
+                    db.execute(update(matches).where(this).values(plays_at=at))
+                    db.execute(delete(match_offers).where(match_offers.c.match_id == m.id))
+                    agreed += [(slot, at) for slot in pair]
+                case Forfeited(absent):
+                    present = [slot for slot in pair if slot not in absent]
+                    db.execute(
+                        update(matches)
+                        .where(this)
+                        .values(
+                            result="forfeit" if present else "double-forfeit",
+                            winner_slot_id=present[0] if present else None,
+                            decided_at=now,
+                        )
+                    )
+                case Postpone():
+                    # With no week left to go to, it stays where it is for an Admin to decide.
+                    with suppress(ScheduleError):
+                        self._postpone(db, season, m, "no-overlap")
+
     # --- Postponing -----------------------------------------------------------------------------
 
     def postpone_missed(self, season_of: Callable[[int], Season]) -> None:
@@ -328,6 +470,17 @@ class ScheduleStore:
             for number, week in enumerate(planned, start=1):
                 about = {"kind": week.kind, "starts_on": week.starts_on}
                 if number in week_ids:
+                    # What a Coach entered was about the old days.
+                    db.execute(
+                        delete(availabilities)
+                        .where(availabilities.c.week_id == week_ids[number])
+                        .where(
+                            select(weeks.c.starts_on)
+                            .where(weeks.c.id == week_ids[number])
+                            .scalar_subquery()
+                            != week.starts_on
+                        )
+                    )
                     db.execute(update(weeks).where(weeks.c.id == week_ids[number]).values(**about))
                 else:
                     key = db.execute(
@@ -463,6 +616,21 @@ class ScheduleStore:
 def _deadline(season: Season, starts_on: date) -> datetime:
     s = season.settings
     return deadline(starts_on, s.deadline_day, s.deadline_time, s.deadline_zone)
+
+
+def _ends(season: Season, found: Sequence[Row[Any]]) -> dict[int, datetime]:
+    """When each of the Season's weeks is over, by id."""
+    starts = {w.number: w.starts_on for w in found}
+    zone = season.settings.deadline_zone
+    return {w.id: week_end(w.starts_on, starts.get(w.number + 1), zone) for w in found}
+
+
+def _times(db: Connection, week_id: int) -> dict[int, list[TimeRange]]:
+    """Every Coach's Availability for a week, by Coach Slot."""
+    return {
+        a.slot_id: [TimeRange(*map(datetime.fromisoformat, t)) for t in a.times]
+        for a in db.execute(select(availabilities).where(availabilities.c.week_id == week_id))
+    }
 
 
 def _check_weeks(planned: Sequence[PlannedWeek]) -> None:

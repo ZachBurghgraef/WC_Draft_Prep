@@ -33,7 +33,7 @@ from wcd_api.season.routes import router as season_router
 DEFAULT_CORS_ORIGINS = "http://localhost:3000"
 PURGE_SECONDS = 10 * 60
 PICK_TIMER_CHECK_SECONDS = 1
-MATCH_WINDOW_CHECK_SECONDS = 60
+SCHEDULE_CHECK_SECONDS = 60
 
 logger = logging.getLogger(__name__)
 
@@ -69,26 +69,36 @@ async def run_pick_timers() -> None:
             logger.exception("Couldn't check the pick timers; trying again in a second.")
 
 
-async def watch_match_windows() -> None:
-    """Postpones Matches that weren't played within their Match Window."""
+def check_the_schedule() -> None:
+    schedules, season_of = get_schedules(), get_seasons().season
+    schedules.postpone_missed(season_of)
+    schedules.settle_deadlines(season_of)
+
+
+async def watch_the_schedule() -> None:
+    """Postpones Matches that weren't played within their Match Window, and settles those whose
+    Weekly Deadline passed."""
     while True:
-        await asyncio.sleep(MATCH_WINDOW_CHECK_SECONDS)
+        await asyncio.sleep(SCHEDULE_CHECK_SECONDS)
         try:
-            await asyncio.to_thread(lambda: get_schedules().postpone_missed(get_seasons().season))
+            await asyncio.to_thread(check_the_schedule)
         except FileNotFoundError:
             return  # seasons are off, which `run_pick_timers` reports
         except Exception:  # one bad Season mustn't stop the others for good
-            logger.exception("Couldn't check the match windows; trying again in a minute.")
+            logger.exception(
+                "Couldn't check the match windows and deadlines; trying again in a minute."
+            )
 
 
 @contextlib.asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Clears out expired sessions, battle passes and the like at startup, then every few minutes
-    (ADR 0011, ADR 0013). Keeps the Pick Timers of live Drafts and the Match Windows too."""
+    (ADR 0011, ADR 0013). Keeps the Pick Timers of live Drafts, the Match Windows
+    and the Weekly Deadlines."""
     await asyncio.to_thread(get_store().purge_expired)
     timers = [
         asyncio.create_task(watch())
-        for watch in (purge_forever, run_pick_timers, watch_match_windows)
+        for watch in (purge_forever, run_pick_timers, watch_the_schedule)
     ]
     try:
         yield

@@ -123,7 +123,7 @@ class SettingsBody(BaseModel):
     battle_bans: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(max_length=100)
     free_agent_trades: int = Field(ge=0, le=99)
     last_trade_day: date | None
-    deadline_day: int = Field(ge=0, le=6)
+    deadline_day: int = Field(ge=0, le=6)  # 0 is the day the week starts
     deadline_time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     deadline_zone: str = Field(min_length=1, max_length=64)
 

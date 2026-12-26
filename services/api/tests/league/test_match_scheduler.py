@@ -6,14 +6,15 @@ from typing import Any
 
 import pytest
 from match_fixtures import SERVER, add_match, tell, the_match
-from room_fixtures import Room
+from room_fixtures import Room, configure
 from sqlalchemy import insert, select, update
 
+from wcd_api.schedule.rules import Pairing, PlayAt, Postpone, TimeRange, settle_time
 from wcd_api.schedule.store import ScheduleStore
 from wcd_api.schedule.tables import match_offers, matches, postponements
 
 SATURDAY = "2027-01-09T19:00:00Z"
-AFTER_THE_DEADLINE = datetime(2027, 1, 11, 5, tzinfo=UTC)  # Sunday 11:59 PM Eastern
+AFTER_THE_DEADLINE = datetime(2027, 1, 11, 5, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -295,34 +296,220 @@ def test_a_result_can_be_corrected_to_a_forfeit(playing: Room) -> None:
     assert forfeit(playing) == "ok"
 
 
-# --- Not built yet: Availability ----------------------------------------------------------------
+# --- Availability -------------------------------------------------------------------------------
 
-todo = pytest.mark.todo("M4")
-
-
-@todo
-def test_overlapping_availability_proposes_a_time() -> None: ...
+MONDAY = datetime(2027, 1, 4, 12, tzinfo=UTC)
+DEADLINE = datetime(2027, 1, 8, 4, 59, tzinfo=UTC)  # Thursday 11:59 PM Eastern
+JUST_AFTER = DEADLINE + timedelta(seconds=30)
 
 
-@todo
-def test_no_overlap_postpones_automatically() -> None: ...
+def free(room: Room, by: str, *hours: tuple[str, str], week: int = 1) -> str:
+    """Say when `by` is free, such as ("09T19", "09T22") in January, UTC."""
+    times = [{"start": f"2027-01-{a}:00:00Z", "end": f"2027-01-{b}:00:00Z"} for a, b in hours]
+    path = f"/seasons/{room.season_id}/weeks/{week}/availability"
+    r = room.league.client.put(path, json={"times": times}, headers=getattr(room, by))
+    return "ok" if r.status_code == 204 else str(r.json()["detail"]["code"])
 
 
-@todo
-def test_missing_the_deadline_is_a_forfeit_with_differential_penalty() -> None: ...
+def entered(room: Room, by: str, week: int = 1) -> Any:
+    path = f"/seasons/{room.season_id}/weeks/{week}/availability"
+    return room.league.client.get(path, headers=getattr(room, by)).json()
 
 
-@todo
-def test_both_missing_the_deadline_is_a_double_forfeit() -> None: ...
+def check_deadlines(room: Room, *at: datetime) -> None:
+    """The check as it runs at each of these times."""
+    store = ScheduleStore(room.league.engine, clock=room.league.clock)
+    for now in at:
+        room.league.clock.now = now
+        store.settle_deadlines(room.league.seasons.season)
 
 
-@todo
+def test_a_coach_can_say_and_change_when_they_are_free(playing: Room) -> None:
+    assert entered(playing, "misty") is None
+    assert (
+        free(playing, "misty", ("09T20", "09T22"), ("09T19", "09T20"), ("10T01", "10T02")) == "ok"
+    )
+    assert entered(playing, "misty") == {
+        "times": [
+            {"start": "2027-01-09T19:00:00Z", "end": "2027-01-09T22:00:00Z"},
+            {"start": "2027-01-10T01:00:00Z", "end": "2027-01-10T02:00:00Z"},
+        ]
+    }
+    assert free(playing, "misty") == "ok"
+    assert entered(playing, "misty") == {"times": []}  # said so, unlike null
+
+
+def test_only_times_left_in_the_week_after_its_deadline_count(playing: Room) -> None:
+    assert free(playing, "misty", ("07T19", "07T22")) == "outside-week"
+    assert free(playing, "misty", ("11T04", "11T06")) == "outside-week"
+    assert free(playing, "misty", ("08T05", "11T05")) == "ok"
+    assert free(playing, "misty", week=9) == "unknown-week"
+    playing.league.clock.now = JUST_AFTER
+    assert free(playing, "misty") == "deadline-passed"
+
+
+def test_availability_is_never_shown_to_anyone_else(playing: Room) -> None:
+    free(playing, "misty", ("09T19", "09T22"))
+    assert entered(playing, "zach") is None  # her opponent, and an Admin
+    seen = playing.league.client.get(f"/seasons/{playing.season_id}/schedule", headers=playing.zach)
+    assert "2027-01-09T19" not in seen.text
+
+
+def test_overlapping_availability_agrees_a_time(playing: Room) -> None:
+    free(playing, "zach", ("08T18", "08T20"), ("09T18", "09T23"))
+    free(playing, "misty", ("09T20", "10T02"))
+    check_deadlines(playing, MONDAY, DEADLINE - timedelta(minutes=1))
+    assert the_match(playing)["plays_at"] is None
+    check_deadlines(playing, JUST_AFTER)
+    assert the_match(playing)["plays_at"] == "2027-01-09T20:00:00Z"
+
+
+def test_a_time_suggested_before_the_deadline_counts_as_free(playing: Room) -> None:
+    time(playing, "zach")
+    free(playing, "misty", ("09T15", "09T22"))
+    check_deadlines(playing, MONDAY, JUST_AFTER)
+    match = the_match(playing)
+    assert (match["plays_at"], match["offer"]) == (SATURDAY, None)
+
+
+def test_an_agreed_time_is_left_alone(playing: Room) -> None:
+    time(playing, "zach")
+    time(playing, "misty")
+    check_deadlines(playing, MONDAY, JUST_AFTER)
+    match = the_match(playing)
+    assert (match["plays_at"], match["result"]) == (SATURDAY, None)
+
+
+def test_no_overlap_postpones_automatically(two_weeks: Room) -> None:
+    free(two_weeks, "zach", ("09T18", "09T20"))
+    free(two_weeks, "misty", ("09T20", "09T23"))
+    check_deadlines(two_weeks, MONDAY, JUST_AFTER)
+    moved = match_in(two_weeks, 2)
+    assert moved is not None
+    assert (moved["postponements"], reasons(two_weeks)) == (1, ["no-overlap"])
+
+
+def test_with_no_later_week_an_admin_decides(playing: Room) -> None:
+    free(playing, "zach")
+    free(playing, "misty")
+    check_deadlines(playing, MONDAY, JUST_AFTER)
+    match = the_match(playing)
+    assert (match["result"], match["postponements"], match["may_forfeit"]) == (None, 0, True)
+
+
+def test_missing_the_deadline_is_a_forfeit_with_differential_penalty(playing: Room) -> None:
+    free(playing, "misty")
+    check_deadlines(playing, MONDAY, JUST_AFTER)
+    assert the_match(playing)["result"] == {
+        "result": "forfeit",
+        "winner_slot_id": playing.misty_slot,
+        "margin": 3,
+    }
+
+
+def test_both_missing_the_deadline_is_a_double_forfeit(playing: Room) -> None:
+    postpone(playing, "misty")  # refused: there's no later week, and it isn't Availability
+    check_deadlines(playing, MONDAY, JUST_AFTER)
+    assert the_match(playing)["result"] == {
+        "result": "double-forfeit",
+        "winner_slot_id": None,
+        "margin": 3,
+    }
+
+
+def test_a_cleared_forfeit_is_not_entered_again(playing: Room) -> None:
+    check_deadlines(playing, MONDAY, JUST_AFTER)
+    path = f"/admin/seasons/{playing.season_id}/matches/1/result"
+    assert playing.league.client.delete(path, headers=playing.zach).status_code == 204
+    check_deadlines(playing, JUST_AFTER + timedelta(minutes=1))
+    assert the_match(playing)["result"] is None
+
+
+def test_a_deadline_moved_into_the_past_forfeits_nobody(playing: Room) -> None:
+    check_deadlines(playing, MONDAY, datetime(2027, 1, 7, tzinfo=UTC))
+    assert configure(playing.league, playing.season_id, deadline_day=1) == 204
+    check_deadlines(playing, datetime(2027, 1, 7, 1, tzinfo=UTC))
+    assert the_match(playing)["result"] is None
+
+
+@pytest.mark.parametrize(
+    "checks",
+    [
+        (JUST_AFTER,),  # the first check ever, such as on a Season from before there was one
+        (MONDAY, datetime(2027, 1, 12, tzinfo=UTC)),  # the server was off until the week was over
+    ],
+)
+def test_a_deadline_the_site_did_not_see_pass_is_left_to_an_admin(
+    playing: Room, checks: tuple[datetime, ...]
+) -> None:
+    check_deadlines(playing, *checks)
+    assert the_match(playing)["result"] is None
+
+
+def test_a_deadline_at_the_very_end_of_the_week_settles_nothing(playing: Room) -> None:
+    assert configure(playing.league, playing.season_id, deadline_day=6) == 204
+    check_deadlines(playing, MONDAY, datetime(2027, 1, 11, 4, 59, 30, tzinfo=UTC))
+    assert the_match(playing)["result"] is None
+
+
+def test_availability_is_deleted_once_its_week_is_over(playing: Room) -> None:
+    free(playing, "misty")
+    check_deadlines(playing, MONDAY, datetime(2027, 1, 11, 4, tzinfo=UTC))
+    assert entered(playing, "misty") == {"times": []}
+    check_deadlines(playing, datetime(2027, 1, 11, 5, tzinfo=UTC))
+    assert entered(playing, "misty") is None
+
+
+def test_moving_a_week_forgets_what_was_entered_for_its_old_days(playing: Room) -> None:
+    pair = {"match_id": 1, "slot_a_id": playing.zach_slot, "slot_b_id": playing.misty_slot}
+    for starts_on, expected in (("2027-01-04", {"times": []}), ("2027-01-05", None)):
+        free(playing, "misty")
+        week = {"kind": "regular", "starts_on": starts_on, "matches": [pair]}
+        r = playing.league.client.put(
+            f"/admin/seasons/{playing.season_id}/schedule",
+            json={"weeks": [week]},
+            headers=playing.zach,
+        )
+        assert r.status_code == 204
+        assert entered(playing, "misty") == expected
+
+
+# --- Finding the time ---------------------------------------------------------------------------
+
+
+def hours(start: int, end: int) -> TimeRange:
+    """Hours after the deadline."""
+    return TimeRange(JUST_AFTER + timedelta(hours=start), JUST_AFTER + timedelta(hours=end))
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "busy", "expected"),
+    [
+        ([(1, 30)], [(0, 40)], [], 12),  # not in the middle of the night it was settled
+        ([(-5, 3)], [(-9, 2)], [], 0),  # never a time that has passed
+        ([(1, 3)], [(2, 9)], [], 2),  # unless there's nothing else
+        ([(20, 25)], [(20, 25)], [20], 21),  # one of them plays someone else then
+        ([(20, 21)], [(20, 25)], [20], None),
+        ([(14, 16), (30, 32)], [(16, 18), (31, 40)], [], 31),
+        ([(20, 22)], [(22, 24)], [], None),
+        ([], [(20, 25)], [], None),
+    ],
+)
+def test_the_first_hour_both_are_free(
+    a: list[tuple[int, int]], b: list[tuple[int, int]], busy: list[int], expected: int | None
+) -> None:
+    found = settle_time(
+        Pairing(1, 2),
+        [hours(*t) for t in a],
+        [hours(*t) for t in b],
+        now=JUST_AFTER,
+        busy=[hours(h, h).start for h in busy],
+    )
+    assert found == (Postpone() if expected is None else PlayAt(hours(expected, expected).start))
+
+
+# --- Not built yet ------------------------------------------------------------------------------
+
+
+@pytest.mark.todo("M4")
 def test_no_show_alerts_the_admins() -> None: ...
-
-
-@todo
-def test_availability_is_never_shown_to_anyone_else() -> None: ...
-
-
-@todo
-def test_availability_is_deleted_once_its_week_is_over() -> None: ...

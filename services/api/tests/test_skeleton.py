@@ -27,7 +27,6 @@ from wcd_api.prep.routes import router as prep_router
 from wcd_api.prep.tables import prep_notes, prep_sets
 from wcd_api.recommender import score
 from wcd_api.recommender.routes import router as recommender_router
-from wcd_api.schedule import rules
 from wcd_api.schedule.routes import router as schedule_router
 from wcd_api.schedule.tables import availabilities, late_notices, matches, weeks
 
@@ -49,8 +48,6 @@ class Planned:
 S, L = "/seasons/{season_id}", "/leagues/{league_id}"
 MATCH, PREP = S + "/matches/{match_id}", S + "/prep/{opponent_slot_id}"
 PLANNED = [
-    Planned("GET", S + "/weeks/{number}/availability", "M4"),
-    Planned("PUT", S + "/weeks/{number}/availability", "M4", {"times": []}),
     Planned("POST", MATCH + "/late", "M4"),
     Planned("GET", "/admin" + S + "/match-alerts", "M4"),
     Planned("GET", L + "/battles", "M6"),
@@ -134,14 +131,12 @@ def test_refuses_everyone_else(league: League, season: int, route: Planned) -> N
         assert ask(league, route, coach, season_id=season)[0] == 403
 
 
-PAIR = rules.Pairing(1, 2)
 STATE = score.DraftState(roster=(), roster_size=8, points_left=90, available={"star": 19})
 
 
 @pytest.mark.parametrize(
     "call",
     [
-        lambda: rules.settle_time(PAIR, [], None),
         lambda: sparring.sparring_species({"star": 19}),
         lambda: sparring.choose_move([sparring.MoveOption("tackle", 10)]),
         lambda: score.recommend([], STATE, []),

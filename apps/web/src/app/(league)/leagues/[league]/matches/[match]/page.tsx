@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
 import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
+import { canAnswer } from "@/lib/season/availability";
 import { battleStats, leagueSeason, seasonMons, seasonSchedule } from "@/lib/season/load";
 import { canPostpone, coachNames, isOpen, outcome } from "@/lib/season/schedule";
 import { allKos, evText, shown } from "@/lib/season/stats";
@@ -116,6 +117,18 @@ export default async function MatchPage({
               ? "The agreed time stands until you both agree to something else. If the match isn't played within 5 hours of it, it moves to the next week by itself."
               : "One of you suggests a time and the other agrees. The whole league sees the time once you both have."}
           </p>
+          {!match.plays_at && canAnswer(week, new Date()) && (
+            <p className="max-w-xl text-sm text-muted">
+              Or{" "}
+              <Link
+                href={`/leagues/${league}/weeks/${week.number}`}
+                className="text-accent underline"
+              >
+                say when you&apos;re free
+              </Link>{" "}
+              by <LocalTime iso={week.deadline} />, and the site picks a time you can both make.
+            </p>
+          )}
           <TimeForm
             leagueId={season.league_id}
             seasonId={season.id}
