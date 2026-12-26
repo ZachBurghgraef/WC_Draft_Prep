@@ -152,6 +152,17 @@ export interface ScheduledMatch {
   postponements: number;
   result: MatchResult | null;
   battle_id: number | null;
+  /** What one of the two Coaches suggested, waiting for the other. Only they see it. */
+  offer: MatchOffer | null;
+  /** Whether an Admin can enter a Forfeit now. */
+  may_forfeit: boolean;
+}
+
+export interface MatchOffer {
+  /** Whose suggestion it is. */
+  slot_id: number;
+  /** null: a Postponement. */
+  plays_at: string | null;
 }
 
 export interface Week {
@@ -163,7 +174,7 @@ export interface Week {
   deadline: string;
   /** The week we're in. Before the Season begins, none is. */
   current: boolean;
-  /** A Rivalry Week that hasn't begun. `matches` is empty then, except for Admins. */
+  /** A Rivalry Week that hasn't begun. Only Admins see more than the Matches postponed into it. */
   hidden: boolean;
   matches: ScheduledMatch[];
 }

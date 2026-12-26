@@ -247,8 +247,8 @@ Everything below has its tables, routes and rule functions, but no behaviour. Pa
 | **Win Bar** | `apps/web/src/lib/win-bar/` | M9 |
 | **Events** and History | `home.py` | none yet |
 
-To build one, follow `not_built.py`. Not in the skeleton, because they aren't designed: playoffs, the MVP
-formula and the player skill score. Also left out: the saved job queue (M3), which waits on Postgres,
+To build one, follow `not_built.py`. Not in the skeleton, because they aren't designed: playoffs, best
+defense and the player skill score. Also left out: the saved job queue (M3), which waits on Postgres,
 the recommender's edge table, which waits on its data source, and the graph explorer's queries (M10).
 
 ## Milestones
@@ -297,6 +297,11 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   - [x] A **Battle** on our server, or a replay link from the main Showdown site, decides its **Match**.
   - [x] Let an **Admin** enter the **Schedule** at `/admin/schedule` (with a round robin to start from), and
     a **Forfeit** or a corrected result on the **Match's** page.
+  - [x] The two **Coaches** agree a **Match** time or a **Postponement** on the **Match's** page. A missed
+    **Match Window** postpones by itself, and an **Admin** can force a **Forfeit** only after more than two
+    **Postponements**, or once the **Weekly Deadline** passed with no time agreed.
+  - [ ] **Availability**: enter it, find a time from both, postpone when there's none, and **Forfeit** when it's missing.
+  - [ ] **No-show** and other alerts for **Admins**.
   - [ ] Work out the last day for trades (the first half of the weeks) from the **Schedule**.
 - [ ] **M5 Prep sheet.** Pick an opponent, see their roster, threats,
   speed comparison (no likely or earlier sets), calcs prefilled from both rosters via `@smogon/calc`,
@@ -322,7 +327,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   - [x] Replay cache of 40 semi-regular draft players, for analyses to read again and again without
     downloading (`replays/cache.py`, filled by `wcd_api.replays.collect`).
   - [x] Per-Pokémon stats (KOs, indirect KOs, faints, damage, switches, what was revealed) from our own
-    **Battles** and from replays: a page for each **Match** with both **Teams**, and the MVP race and **Coach** stats
+    **Battles** and from replays: a page for each **Match** with both **Teams**, and best offense and **Coach** stats
     on Results.
 - [ ] **M7 Draft recommender v1.** One recommended pick per turn: top-point star first, then
   offensive synergy (placeholder score) unless a high-value Pokémon is still on the board, then

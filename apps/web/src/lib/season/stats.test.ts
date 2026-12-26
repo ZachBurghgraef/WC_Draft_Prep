@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { coachStats, evText, mvpRace, replayId, shown } from "./stats";
+import { bestOffense, coachStats, evText, replayId, shown } from "./stats";
 import type { BattlePokemon, PoolStandings, SeasonPokemon } from "./types";
 
 const mon = (species_id: string, kos: number, faints: number, more: Partial<SeasonPokemon> = {}) =>
   ({ slot_id: 1, species_id, kos, indirect_kos: 0, faints, ...more }) as SeasonPokemon;
 
-describe("the MVP race", () => {
+describe("the best offense", () => {
   it("ranks by KOs minus faints, indirect ones included, then by KOs", () => {
-    const race = mvpRace([
+    const ranked = bestOffense([
       mon("pikachu", 1, 2),
       mon("toxapex", 0, 0, { indirect_kos: 3 }),
       mon("garchomp", 5, 2),
       mon("azelf", 1, 2),
     ]);
-    expect(race.map((p) => p.species_id)).toEqual(["garchomp", "toxapex", "azelf", "pikachu"]);
+    expect(ranked.map((p) => p.species_id)).toEqual(["garchomp", "toxapex", "azelf", "pikachu"]);
   });
 });
 

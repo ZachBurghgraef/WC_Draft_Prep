@@ -25,6 +25,7 @@ from wcd_api.kg.query import query_local
 from wcd_api.not_built import NotBuiltYet, answer_not_built
 from wcd_api.prep.routes import router as prep_router
 from wcd_api.recommender.routes import router as recommender_router
+from wcd_api.schedule.routes import get_schedules
 from wcd_api.schedule.routes import router as schedule_router
 from wcd_api.season.routes import get_seasons
 from wcd_api.season.routes import router as season_router
@@ -32,6 +33,7 @@ from wcd_api.season.routes import router as season_router
 DEFAULT_CORS_ORIGINS = "http://localhost:3000"
 PURGE_SECONDS = 10 * 60
 PICK_TIMER_CHECK_SECONDS = 1
+MATCH_WINDOW_CHECK_SECONDS = 60
 
 logger = logging.getLogger(__name__)
 
@@ -67,12 +69,27 @@ async def run_pick_timers() -> None:
             logger.exception("Couldn't check the pick timers; trying again in a second.")
 
 
+async def watch_match_windows() -> None:
+    """Postpones Matches that weren't played within their Match Window."""
+    while True:
+        await asyncio.sleep(MATCH_WINDOW_CHECK_SECONDS)
+        try:
+            await asyncio.to_thread(lambda: get_schedules().postpone_missed(get_seasons().season))
+        except FileNotFoundError:
+            return  # seasons are off, which `run_pick_timers` reports
+        except Exception:  # one bad Season mustn't stop the others for good
+            logger.exception("Couldn't check the match windows; trying again in a minute.")
+
+
 @contextlib.asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Clears out expired sessions, battle passes and the like at startup, then every few minutes
-    (ADR 0011, ADR 0013). Keeps the Pick Timers of live Drafts too."""
+    (ADR 0011, ADR 0013). Keeps the Pick Timers of live Drafts and the Match Windows too."""
     await asyncio.to_thread(get_store().purge_expired)
-    timers = [asyncio.create_task(purge_forever()), asyncio.create_task(run_pick_timers())]
+    timers = [
+        asyncio.create_task(watch())
+        for watch in (purge_forever, run_pick_timers, watch_match_windows)
+    ]
     try:
         yield
     finally:

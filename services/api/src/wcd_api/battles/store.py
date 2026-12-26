@@ -20,7 +20,8 @@ from wcd_api.battles.replays import PublicReplay
 from wcd_api.battles.rosters import TeamMember, held_as, team_problems
 from wcd_api.battles.tables import battle_logs, battle_stats, battles
 from wcd_api.replays.timeline import Side
-from wcd_api.schedule.rules import is_hidden
+from wcd_api.schedule.rules import is_secret
+from wcd_api.schedule.store import TIMES_POSTPONED
 from wcd_api.schedule.tables import matches, weeks
 from wcd_api.season.format import FormatData, species_key
 from wcd_api.season.store import Season, SeasonStore
@@ -156,7 +157,7 @@ class BattleStore:
         pair = {p1[1], p2[1]}
         with self._engine.connect() as db:
             rows = db.execute(
-                select(matches, weeks.c.number, weeks.c.kind, weeks.c.starts_on)
+                select(matches, weeks.c.number, weeks.c.kind, weeks.c.starts_on, TIMES_POSTPONED)
                 .join(weeks, weeks.c.id == matches.c.week_id)
                 .where(weeks.c.season_id == season.id)
                 .where(matches.c.slot_a_id.in_(pair))
@@ -165,7 +166,7 @@ class BattleStore:
                 .order_by(weeks.c.number, matches.c.id)
             ).all()
         for m in rows:
-            if not is_hidden(m.kind, m.starts_on, season.settings.deadline_zone, self._now()):
+            if not self._secret(m, season):
                 return FoundMatch(m.id, m.number, season, {"p1": p1[1], "p2": p2[1]})
         raise BattleError("not-a-match", "These two have no match left to play on the schedule.")
 
@@ -263,13 +264,12 @@ class BattleStore:
     ) -> None:
         with self._engine.connect() as db:
             m = db.execute(
-                select(matches, weeks.c.kind, weeks.c.starts_on)
+                select(matches, weeks.c.kind, weeks.c.starts_on, TIMES_POSTPONED)
                 .join(weeks, weeks.c.id == matches.c.week_id)
                 .where(matches.c.id == match_id)
                 .where(weeks.c.season_id == season.id)
             ).first()
-        zone = season.settings.deadline_zone
-        hidden = m is not None and is_hidden(m.kind, m.starts_on, zone, self._now())
+        hidden = m is not None and self._secret(m, season)
         if m is None or (hidden and not is_admin):
             raise BattleError("unknown-match", "No such match.")
         if hidden:
@@ -396,6 +396,12 @@ class BattleStore:
         ]
 
     # --- Helpers --------------------------------------------------------------------------------
+
+    def _secret(self, match: Row[Any], season: Season) -> bool:
+        zone = season.settings.deadline_zone
+        return is_secret(
+            match.kind, match.starts_on, zone, self._now(), postponements=match.postponed
+        )
 
     def _playing(self, name: str) -> tuple[Season, int] | None:
         """The current Season this Showdown name's Coach has a Pool in, and their Coach Slot."""

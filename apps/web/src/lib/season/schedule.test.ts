@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { coachNames, outcome, signed, weekToShow, yourPoolFirst, yoursFirst } from "./schedule";
+import {
+  canPostpone,
+  coachNames,
+  isOpen,
+  outcome,
+  signed,
+  weekToShow,
+  yourPoolFirst,
+  yoursFirst,
+} from "./schedule";
 import type { MatchResult, PoolStandings, ScheduledMatch, Season, Week } from "./types";
 
 const week = (number: number, current = false) => ({ number, current }) as Week;
@@ -11,6 +20,8 @@ const match = (a: number, b: number, result: MatchResult | null = null): Schedul
   postponements: 0,
   result,
   battle_id: null,
+  offer: null,
+  may_forfeit: false,
 });
 const coach = (slot_id: number, coach_name: string | null) => ({
   slot_id,
@@ -44,6 +55,22 @@ describe("order on the league page", () => {
   it("puts your own Pool's standings first", () => {
     const tables = [{ pool_id: 10 }, { pool_id: 20 }] as PoolStandings[];
     expect(yourPoolFirst(season, tables).map((t) => t.pool_id)).toEqual([20, 10]);
+  });
+});
+
+describe("changing a Match", () => {
+  it("is open in a hidden week only if it was postponed into it", () => {
+    const hidden = { number: 2, hidden: true } as Week;
+    expect(isOpen(hidden, match(1, 2))).toBe(false);
+    expect(isOpen(hidden, { ...match(1, 2), postponements: 1 })).toBe(true);
+    expect(isOpen({ ...hidden, hidden: false }, match(1, 2))).toBe(true);
+  });
+  it("can be postponed until the deadline, if there's a later week", () => {
+    const due = (number: number) => ({ number, deadline: "2027-01-11T04:59:00Z" }) as Week;
+    const weeks = [due(1), due(2)];
+    expect(canPostpone(weeks, due(1), new Date("2027-01-11T04:58:00Z"))).toBe(true);
+    expect(canPostpone(weeks, due(1), new Date("2027-01-11T04:59:00Z"))).toBe(false);
+    expect(canPostpone(weeks, due(2), new Date("2027-01-01T00:00:00Z"))).toBe(false);
   });
 });
 

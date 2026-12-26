@@ -16,11 +16,34 @@ export async function addReplay(
   if (!replay_id) {
     return "That isn't a replay link. They look like replay.pokemonshowdown.com/gen9draft-1234567.";
   }
-  const refused = await act("POST", `/seasons/${seasonId}/matches/${matchId}/replay`, {
+  return change("POST", leagueId, `/seasons/${seasonId}/matches/${matchId}/replay`, {
     replay_id,
   });
-  if (!refused) revalidatePath(`/leagues/${leagueId}`, "layout");
-  return refused;
+}
+
+/** Suggests a time, or agrees to it if the other Coach suggested the same one. */
+export async function suggestTime(
+  leagueId: number,
+  seasonId: number,
+  matchId: number,
+  plays_at: string,
+): Promise<string | null> {
+  return change("PUT", leagueId, `/seasons/${seasonId}/matches/${matchId}/time`, { plays_at });
+}
+
+/** Suggests postponing, or agrees to it if the other Coach suggested it. */
+export async function suggestPostponing(leagueId: number, seasonId: number, matchId: number) {
+  return change("POST", leagueId, `/seasons/${seasonId}/matches/${matchId}/postpone`);
+}
+
+/** Turns the other Coach's suggestion down, or takes back your own. */
+export async function dropOffer(leagueId: number, seasonId: number, matchId: number) {
+  return change("DELETE", leagueId, `/seasons/${seasonId}/matches/${matchId}/offer`);
+}
+
+/** An Admin postpones without the Coaches. */
+export async function postpone(leagueId: number, seasonId: number, matchId: number) {
+  return change("POST", leagueId, `/admin/seasons/${seasonId}/matches/${matchId}/postpone`);
 }
 
 /** An Admin's own word on a Match. The API checks they are one. */
@@ -30,7 +53,7 @@ export async function setResult(
   matchId: number,
   result: Omit<MatchResult, "margin"> & { margin: number | null },
 ): Promise<string | null> {
-  return decide("PUT", leagueId, seasonId, matchId, result);
+  return change("PUT", leagueId, `/admin/seasons/${seasonId}/matches/${matchId}/result`, result);
 }
 
 export async function clearResult(
@@ -38,17 +61,16 @@ export async function clearResult(
   seasonId: number,
   matchId: number,
 ): Promise<string | null> {
-  return decide("DELETE", leagueId, seasonId, matchId);
+  return change("DELETE", leagueId, `/admin/seasons/${seasonId}/matches/${matchId}/result`);
 }
 
-async function decide(
-  method: "PUT" | "DELETE",
+async function change(
+  method: "PUT" | "POST" | "DELETE",
   leagueId: number,
-  seasonId: number,
-  matchId: number,
+  path: string,
   body?: unknown,
 ): Promise<string | null> {
-  const refused = await act(method, `/admin/seasons/${seasonId}/matches/${matchId}/result`, body);
+  const refused = await act(method, path, body);
   if (!refused) revalidatePath(`/leagues/${leagueId}`, "layout");
   return refused;
 }

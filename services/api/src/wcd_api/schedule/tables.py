@@ -1,8 +1,8 @@
 """Schedule and Match tables. A change here needs a migration too (`docs/migrations.md`).
 
 Like the Season's other tables, these point at Coach Slots (ADR 0015). Weeks, Matches and
-Postponements stay when a Coach leaves. Availability and late notices say when a person is free, so
-they go when the slot is opened (`AccessStore._open_slots`).
+Postponements stay when a Coach leaves. Availability, late notices and match offers say when a
+person is free, so they go when the slot is opened (`AccessStore._open_slots`).
 """
 
 from __future__ import annotations
@@ -44,7 +44,19 @@ postponements = Table(
     Column("id", Integer, primary_key=True),
     Column("match_id", ForeignKey("match.id"), nullable=False),
     Column("from_week_id", ForeignKey("week.id"), nullable=False),
-    Column("reason", String(16), nullable=False),  # "agreed" | "no-overlap" | "window-missed"
+    Column(
+        "reason", String(16), nullable=False
+    ),  # "agreed" | "no-overlap" | "window-missed" | "admin"
+    Column("at", UtcDateTime, nullable=False),
+)
+
+# What one Coach suggested and the other hasn't answered. A newer one replaces it.
+match_offers = Table(
+    "match_offer",
+    metadata,
+    Column("match_id", ForeignKey("match.id"), primary_key=True),
+    Column("slot_id", ForeignKey("coach_slot.id"), nullable=False),  # whose suggestion it is
+    Column("plays_at", UtcDateTime),  # none: a Postponement
     Column("at", UtcDateTime, nullable=False),
 )
 
