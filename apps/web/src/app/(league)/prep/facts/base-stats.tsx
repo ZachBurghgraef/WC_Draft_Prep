@@ -9,7 +9,7 @@ import { SectionHeading } from "../section-heading";
 
 type Pokemon = { name: string; sprite: string; baseStats: Readonly<Record<StatId, number>> };
 
-const STATS: readonly { id: StatId; label: string; name: string }[] = [
+export const STATS: readonly { id: StatId; label: string; name: string }[] = [
   { id: "hp", label: "HP", name: "HP" },
   { id: "atk", label: "Atk", name: "Attack" },
   { id: "def", label: "Def", name: "Defense" },

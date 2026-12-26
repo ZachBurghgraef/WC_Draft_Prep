@@ -4,11 +4,12 @@ import { useMemo, useState, useTransition } from "react";
 import { DraftBoard, type MonState } from "@/app/(league)/draft/draft-board";
 import { MonOnBoard, TILE_GRID } from "@/app/(league)/draft/mon-tile";
 import { ConfirmButton } from "@/components/confirm-button";
-import { damageMultiplier, type TypeChart } from "@/lib/coverage";
+import { teamCoverage, type TypeChart } from "@/lib/coverage";
 import { boardRoster } from "@/lib/planner/board";
 import { draftRules, type Limits, type Roster } from "@/lib/season/draft-rules";
 import type { Board, DraftMon } from "@/lib/season/types";
 import { deleteBoard, saveBoard } from "./actions";
+import { PickComparison } from "./pick-comparison";
 
 type Props = {
   /** null before there's a Season: boards can't be saved. */
@@ -196,6 +197,7 @@ export function DraftPlanner({ seasonId, mons, boards, limits, types, chart }: P
           </ul>
         )}
       </section>
+      <PickComparison mons={mons} board={roster} rules={rules} types={types} chart={chart} />
       <DraftBoard mons={mons} stateOf={stateOf} onPick={toggle} searchLabel="Search Pokémon" />
       <Coverage picks={picks} types={types} chart={chart} />
     </div>
@@ -223,15 +225,11 @@ function Coverage({
           </tr>
         </thead>
         <tbody>
-          {types.map((atk) => {
-            const m = picks.map((p) => damageMultiplier(chart, atk, p.types));
-            const weak = m.filter((x) => x > 1).length;
-            const resist = m.filter((x) => x > 0 && x < 1).length;
-            const immune = m.filter((x) => x === 0).length;
+          {teamCoverage(chart, types, picks).map(({ type, weak, resist, immune }) => {
             const danger = weak > 0 && weak > resist + immune;
             return (
-              <tr key={atk} className="border-b border-border last:border-0">
-                <td className={`px-3 py-1.5 ${danger ? "text-red-400" : ""}`}>{atk}</td>
+              <tr key={type} className="border-b border-border last:border-0">
+                <td className={`px-3 py-1.5 ${danger ? "text-red-400" : ""}`}>{type}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{weak || "–"}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{resist || "–"}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{immune || "–"}</td>
