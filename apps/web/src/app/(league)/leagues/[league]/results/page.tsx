@@ -32,7 +32,10 @@ export default async function ResultsPage({ params }: PageProps<"/leagues/[leagu
         </p>
       </header>
       {season && <SeasonResults season={season} />}
-      <NotYet title="Replays">Every finished match, to watch again with both full sets.</NotYet>
+      <NotYet title="Find a battle">
+        Search the finished matches by coach, Pokémon or week. Until then, open a match above to
+        watch it again.
+      </NotYet>
     </section>
   );
 }

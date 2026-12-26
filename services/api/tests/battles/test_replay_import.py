@@ -54,6 +54,17 @@ def test_a_replay_decides_the_match_by_whose_roster_each_team_is(unlinked: Room)
     assert seen["mon3"]["revealed"] == {"move: Earthquake": 2}
 
 
+def test_a_replay_added_to_a_match_can_be_watched_here(unlinked: Room) -> None:
+    attach(unlinked, unlinked.misty)
+    r = unlinked.league.client.get(
+        f"/leagues/{unlinked.league.league_id}/battles/{the_match(unlinked)['battle_id']}",
+        headers=unlinked.misty,
+    )
+    battle = r.json()
+    assert (battle["source"], battle["full_log"]) == ("showdown-replay", None)
+    assert "|win|p1" in battle["spectator_view"]
+
+
 def test_accepts_a_pokemon_traded_away_since(unlinked: Room) -> None:
     r = unlinked.league.client.post(
         f"/pools/{unlinked.pool}/trades",

@@ -4,6 +4,8 @@ The battle page embeds the official Showdown client, pointed at our **Battle Ser
 
 Learn's lessons follow the same decision: they load Showdown's battle scene, unmodified, from play.pokemonshowdown.com into a sandboxed iframe and feed it logs from `@pkmn/sim`. If it can't load, the lesson carries on with its text.
 
+Watching a finished **Battle** again uses that same iframe (`apps/web/src/components/battle-scene/`), fed the saved **Spectator View** with our own controls under it. The log goes from our API to the browser and never to Showdown.
+
 ## Considered Options
 
 - Link out only: no work, but players leave the site and nothing can sit beside the battle.
