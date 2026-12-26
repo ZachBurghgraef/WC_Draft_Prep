@@ -9,7 +9,8 @@ The Battle Server, with its key:
 Any Coach in the League:
 - `GET  /leagues/{id}/battles/{battle}/stats`   what each Pokémon did, with its Set
 - `GET  /seasons/{id}/pokemon-stats`            Season totals, unranked
-- `GET  /leagues/{id}/battles`, `GET /leagues/{id}/battles/{battle}`   replays (501 so far)
+- `GET  /leagues/{id}/battles/{battle}`         its logs, to watch it again
+- `GET  /leagues/{id}/battles`                  every replay, to search (501 so far)
 
 The two Coaches in a Match, or an Admin:
 - `POST /seasons/{id}/matches/{match}/replay`   a replay from main Showdown decides the Match
@@ -234,8 +235,24 @@ def list_battles(league_id: int, member: InLeague) -> list[BattleSummary]:
 
 
 @router.get("/leagues/{league_id}/battles/{battle_id}")
-def battle(league_id: int, battle_id: int, member: InLeague) -> BattleOut:
-    raise NotBuiltYet("Replays", "M6")
+def battle(league_id: int, battle_id: int, member: InLeague, store: Battles) -> BattleOut:
+    """Players are "p1" and "p2" in the logs; the site puts the Coaches' names back."""
+    with refusing():
+        b = store.battle(league_id, battle_id)
+    logs = store.logs(battle_id)
+    live = b.ended_at is None
+    return BattleOut(
+        id=b.id,
+        source=b.source,
+        match_id=b.match_id,
+        p1_slot_id=b.p1_slot_id,
+        p2_slot_id=b.p2_slot_id,
+        started_at=b.started_at,
+        ended_at=b.ended_at,
+        spectator_view=logs.spectator_view,
+        full_log=None if live else logs.full_log,
+        am_playing=live and member.slot_id in (b.p1_slot_id, b.p2_slot_id),
+    )
 
 
 @router.get("/leagues/{league_id}/battles/{battle_id}/stats")

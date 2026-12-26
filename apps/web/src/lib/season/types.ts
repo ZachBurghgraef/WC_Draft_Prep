@@ -245,6 +245,14 @@ export interface BattleStats {
   pokemon: BattlePokemon[];
 }
 
+/** A finished Battle to watch again. The API's answer has more; this is what the site uses. */
+export interface SavedBattle {
+  p1_slot_id: number | null;
+  p2_slot_id: number | null;
+  /** Showdown's log as an onlooker saw it, with "p1" and "p2" for the players. */
+  spectator_view: string;
+}
+
 /** What a Pokémon did for one Coach over the Season. */
 export interface SeasonPokemon {
   slot_id: number | null;

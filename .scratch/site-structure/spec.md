@@ -126,6 +126,8 @@ What still waits for its data, and says so on the page: **Schedule**, standings,
 - **Proposed:** the coach's own **Match** on top, then live **Battles**, then replays filtered by player,
   Pokémon, week or **Pool**. A replay is available as soon as the **Match** ends, with stats, full **Sets**
   and the **Live Calc**.
+- **Proposed (built 2026-12-26):** the replay plays on the **Match's** own page, above both teams' stats and **Sets**. It
+  opens when asked for, so the page stays quick. Results link to it. Searching them isn't built yet.
 
 ## History
 
