@@ -302,7 +302,9 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     **Postponements**, or once the **Weekly Deadline** passed with no time agreed.
   - [x] **Availability**: enter it, find a time from both, postpone when there's none, and **Forfeit** when it's missing.
     The API checks each minute, and leaves a deadline it didn't see pass to an **Admin**.
-  - [ ] **No-show** and other alerts for **Admins**.
+  - [x] **Coaches** can say they'll be late, and **Admins** are told about **No-shows** and **Matches** that need
+    a decision, on the league page and at `/admin`.
+  - [ ] A reminder before the **Weekly Deadline**, outside the site (needs a Discord bot or email).
   - [ ] Work out the last day for trades (the first half of the weeks) from the **Schedule**.
 - [ ] **M5 Prep sheet.** Pick an opponent, see their roster, threats,
   speed comparison (no likely or earlier sets), calcs prefilled from both rosters via `@smogon/calc`,

@@ -16,6 +16,7 @@ import { lastTurn, replayLines } from "@/lib/season/replay";
 import { canPostpone, coachNames, isOpen, outcome } from "@/lib/season/schedule";
 import { allKos, evText, shown } from "@/lib/season/stats";
 import type { BattlePokemon, DraftMon, PlayedSet } from "@/lib/season/types";
+import { LateNotice } from "./late-notice";
 import { PostponeButton } from "./postpone-button";
 import { ReplayForm } from "./replay-form";
 import { ReplayPlayer } from "./replay-player";
@@ -127,6 +128,15 @@ export default async function MatchPage({
               " This match was played on the main Showdown site, so only what the battle showed is known."}
           </p>
         </>
+      )}
+      {!match.result && match.plays_at && match.late && (playing || match.late.length > 0) && (
+        <LateNotice
+          leagueId={season.league_id}
+          seasonId={season.id}
+          matchId={match.id}
+          late={match.late.map((id) => (id === season.my_slot_id ? "You" : name(id)))}
+          mayWarn={playing && !match.late.includes(season.my_slot_id)}
+        />
       )}
       {!match.result && open && playing && (
         <section className="space-y-3">

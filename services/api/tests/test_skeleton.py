@@ -28,7 +28,14 @@ from wcd_api.prep.tables import prep_notes, prep_sets
 from wcd_api.recommender import score
 from wcd_api.recommender.routes import router as recommender_router
 from wcd_api.schedule.routes import router as schedule_router
-from wcd_api.schedule.tables import availabilities, late_notices, matches, weeks
+from wcd_api.schedule.tables import (
+    arrivals,
+    availabilities,
+    late_notices,
+    matches,
+    no_shows,
+    weeks,
+)
 
 AT = "2027-01-10T18:00:00Z"
 
@@ -48,8 +55,6 @@ class Planned:
 S, L = "/seasons/{season_id}", "/leagues/{league_id}"
 MATCH, PREP = S + "/matches/{match_id}", S + "/prep/{opponent_slot_id}"
 PLANNED = [
-    Planned("POST", MATCH + "/late", "M4"),
-    Planned("GET", "/admin" + S + "/match-alerts", "M4"),
     Planned("GET", L + "/battles", "M6"),
     Planned("GET", PREP, "M5"),
     Planned("PUT", PREP + "/sets/{species_id}", "M5", {"moves": ["Knock Off"]}),
@@ -158,6 +163,8 @@ GO_WITH_THE_COACH = {
     "availability",
     "late_notice",
     "match_offer",
+    "arrival",
+    "no_show",
 }
 STAY_WITH_THE_SLOT = {
     "invite",
@@ -196,6 +203,8 @@ def test_a_coach_who_leaves_takes_their_plans_and_free_times(league: League, sea
                 insert(availabilities).values(week_id=1, slot_id=me, times=[], entered_at=now)
             )
             db.execute(insert(late_notices).values(match_id=1, slot_id=me, at=now))
+            db.execute(insert(arrivals).values(match_id=1, slot_id=me, at=now))
+            db.execute(insert(no_shows).values(match_id=1, slot_id=me, plays_at=now))
             db.execute(insert(prep_notes).values(**matchup, text="A plan", updated_at=now))
             db.execute(
                 insert(prep_sets).values(**matchup, species_id="star", set={}, updated_at=now)
@@ -204,7 +213,7 @@ def test_a_coach_who_leaves_takes_their_plans_and_free_times(league: League, sea
     assert league.client.delete("/me", headers=headers).status_code == 204
 
     with league.engine.connect() as db:
-        for table in (availabilities, late_notices, prep_notes, prep_sets):
+        for table in (availabilities, late_notices, arrivals, no_shows, prep_notes, prep_sets):
             assert db.execute(select(table.c.slot_id)).scalars().all() == [brock], table.name
         assert db.execute(select(matches.c.slot_a_id)).scalars().all() == [misty]
 

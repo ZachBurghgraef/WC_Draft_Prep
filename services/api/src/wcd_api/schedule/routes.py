@@ -1,5 +1,4 @@
-"""HTTP routes for the Schedule, Matches and standings (M4). Late notices
-and match alerts still answer 501.
+"""HTTP routes for the Schedule, Matches and standings (M4).
 
 Any Coach in the League:
 - `GET  /seasons/{id}/schedule`       weeks and Matches, with agreed times
@@ -36,7 +35,6 @@ from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from wcd_api.access.routes import get_engine
 from wcd_api.membership import InSeason, SeasonAdmin
-from wcd_api.not_built import NotBuiltYet
 from wcd_api.schedule.rules import Pairing, TimeRange, round_robin, standings
 from wcd_api.schedule.store import PlannedMatch, PlannedWeek, ScheduleError, ScheduleStore
 
@@ -85,6 +83,7 @@ class MatchOut(BaseModel):
     result: ResultOut | None
     battle_id: int | None
     offer: OfferOut | None  # waiting for an answer; only the two Coaches see it
+    late: list[int]  # who said they'll be late or can't make it; the two Coaches and Admins see it
     may_forfeit: bool  # whether an Admin can enter a Forfeit now
 
 
@@ -229,8 +228,9 @@ def drop_offer(season_id: int, match_id: int, member: InSeason, store: Schedules
 
 
 @router.post("/seasons/{season_id}/matches/{match_id}/late", status_code=204)
-def running_late(season_id: int, match_id: int, member: InSeason) -> None:
-    raise NotBuiltYet("Late notices", "M4")
+def running_late(season_id: int, match_id: int, member: InSeason, store: Schedules) -> None:
+    with refusing():
+        store.running_late(member.season, match_id, member.slot_id)
 
 
 @router.get("/admin/seasons/{season_id}/round-robin")
@@ -258,8 +258,9 @@ def save_schedule(season_id: int, body: ScheduleBody, admin: SeasonAdmin, store:
 
 
 @router.get("/admin/seasons/{season_id}/match-alerts")
-def match_alerts(season_id: int, admin: SeasonAdmin) -> list[MatchAlert]:
-    raise NotBuiltYet("Match alerts", "M4")
+def match_alerts(season_id: int, admin: SeasonAdmin, store: Schedules) -> list[MatchAlert]:
+    alerts = store.alerts(admin.season)
+    return [MatchAlert.model_validate(a, from_attributes=True) for a in alerts]
 
 
 @router.put("/admin/seasons/{season_id}/matches/{match_id}/result", status_code=204)

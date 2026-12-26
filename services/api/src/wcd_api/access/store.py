@@ -43,7 +43,14 @@ from sqlalchemy import (
 
 from wcd_api.db import UtcDateTime, metadata
 from wcd_api.prep.tables import prep_notes, prep_sets
-from wcd_api.schedule.tables import availabilities, late_notices, match_offers
+from wcd_api.schedule.arrivals import note_arrival
+from wcd_api.schedule.tables import (
+    arrivals,
+    availabilities,
+    late_notices,
+    match_offers,
+    no_shows,
+)
 from wcd_api.season.tables import planner_boards, sign_ups
 
 INVITE_LIFETIME = timedelta(days=7)
@@ -643,6 +650,8 @@ class AccessStore:
             availabilities,
             late_notices,
             match_offers,
+            arrivals,
+            no_shows,
         ):
             db.execute(table.delete().where(table.c.slot_id.in_(held)))
         db.execute(update(slots).where(which).values(coach_id=None, claimed_at=None))
@@ -726,13 +735,14 @@ class AccessStore:
         userid = showdown_id(name)
         if not userid:
             return "refused"
-        with self._engine.connect() as db:
+        with self._engine.begin() as db:
             linked = db.execute(
                 select(slots.c.id)
                 .join(coaches, coaches.c.id == slots.c.coach_id)
                 .where(coaches.c.showdown_userid == userid)
-            ).first()
-            if linked is not None:
+            ).scalars()
+            if held := linked.all():
+                note_arrival(db, held, self._now())
                 return "admitted"
             pending = db.execute(
                 select(link_requests.c.id)

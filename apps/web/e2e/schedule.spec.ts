@@ -85,6 +85,12 @@ test("an admin enters the schedule and results, and two coaches postpone a match
   await page.getByRole("button", { name: "Yes, clear the result" }).click();
   await expect(page.getByText("Week 1 · Not played yet")).toBeVisible();
 
+  await page.goto("/admin");
+  await expect(
+    page.getByRole("list", { name: "Matches that need an admin" }).getByRole("listitem"),
+  ).toHaveText(/Brock vs Erika, week 1: .*the deadline passed with no time agreed/);
+  await page.goto(erika.url());
+
   // Its deadline is long gone, so only the admin can postpone it. It lands in the secret week,
   // where everyone can still see this one.
   await erika.reload();
@@ -95,6 +101,11 @@ test("an admin enters the schedule and results, and two coaches postpone a match
   await expect(page.getByText("Week 2 · Not played yet · postponed once")).toBeVisible();
   await expect(page.getByRole("option", { name: "Both forfeited" })).toBeDisabled();
 
+  // It's only the admin's to decide if it was postponed more than twice, or missed its deadline.
+  await page.goto("/admin");
+  await expect(page.getByText("Matches that need an admin")).toHaveCount(0);
+  await page.goto(erika.url());
+
   // They agree a time, then postpone it themselves.
   await erika.reload();
   await erika.getByLabel("Suggest a time").fill("2090-01-03T19:00");
@@ -104,6 +115,8 @@ test("an admin enters the schedule and results, and two coaches postpone a match
   await expect(page.getByText(/Erika suggested playing on/)).toBeVisible();
   await page.getByRole("button", { name: "Agree", exact: true }).click();
   await expect(page.getByText(/agreed for Tue, Jan 3, 7:00 PM/)).toBeVisible();
+  await page.getByRole("button", { name: "I'll be late or can't make it" }).click();
+  await expect(page.getByText("You said you'll be late or can't make it.")).toBeVisible();
   await page.getByRole("button", { name: "Suggest postponing to the next week" }).click();
   await expect(page.getByText(/You suggested postponing/)).toBeVisible();
   await erika.goto("/leagues");
