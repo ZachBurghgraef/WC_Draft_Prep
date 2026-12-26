@@ -313,6 +313,62 @@ test("a coach signs up for the league and an admin puts them in a pool", async (
   await context.close();
 });
 
+test("an admin corrects the rules after the draft, and in a past season", async ({ page }) => {
+  await page.goto(createLeague("Correction Test League"));
+  await signInWithDiscord(page, "Blue");
+  await page.goto("/admin/season");
+  await page.getByRole("button", { name: "Create season" }).click();
+  await putInPoolA(page, "Blue");
+  const size = page.getByLabel("Pokémon per roster");
+  const budget = page.getByLabel("Point budget");
+  const save = async () => {
+    await page.getByRole("button", { name: "Save rules" }).click();
+    await expect(page.getByRole("status")).toHaveText("Saved.");
+  };
+  await size.fill("1");
+  await save();
+  await page.getByRole("link", { name: "Open the Draft Board" }).click();
+  await page.getByRole("button", { name: "Start the draft" }).click();
+  await expect(page.getByText("Your pick", { exact: true })).toBeVisible();
+  await page.goto("/admin/season");
+  await expect(budget).toBeDisabled();
+  await page.goto("/draft/room");
+  await page.getByRole("textbox", { name: "Search available Pokémon" }).fill("Garchomp");
+  await onBoard(page, "Garchomp").click();
+  await page.getByRole("button", { name: /^Draft Garchomp for/ }).click();
+  await expect(page.getByText("The Pool A draft is finished.")).toBeVisible();
+
+  // The Roster stays, and says what's wrong with it.
+  await page.goto("/admin/season");
+  const rosters = page.getByRole("list", { name: "Rosters" });
+  await expect(rosters).toContainText("Blue");
+  await expect(rosters).not.toContainText("Doesn't fit");
+  await budget.fill("5");
+  await save();
+  await expect(rosters).toContainText(/Doesn't fit this season's rules\. It costs \d+ points; the/);
+  await page.goto("/leagues");
+  await page.getByRole("link", { name: /Correction Test League/ }).click();
+  await expect(page.getByText(/the budget is 5\./)).toBeVisible();
+
+  // Once there's a newer Season, the old one can still be opened and put right.
+  await page.goto("/admin/season");
+  await page.getByLabel("New season name").fill("Season 2");
+  await page.getByRole("button", { name: "Create season" }).click();
+  await page.getByRole("button", { name: /^Yes/ }).click();
+  await page.getByRole("link", { name: "Season 1" }).click();
+  await expect(page.getByText(/Season 1 is over/)).toBeVisible();
+  await expect(rosters).toContainText("the budget is 5.");
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
+  await budget.fill("60");
+  await save();
+  await expect(rosters).not.toContainText("Doesn't fit");
+  await page.getByRole("link", { name: "Open the Draft Board" }).click();
+  await expect(page.getByText("This is Season 1, a past season.")).toBeVisible();
+  await expect(page.getByText("The Pool A draft is finished.")).toBeVisible();
+  await page.goto("/admin/season");
+  await expect(budget).toHaveValue("5"); // Season 2 copied it, and stays as it was
+});
+
 test("a coach who drafts alone gets their own team on the prep sheet", async ({ page }) => {
   await page.goto(createLeague("Solo Test League"));
   await signInWithDiscord(page, "Red");

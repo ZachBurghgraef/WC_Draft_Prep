@@ -30,6 +30,7 @@ from wcd_api.season.draft import (
     Skip,
     check_tera_captains,
 )
+from wcd_api.season.fit import roster_problems
 from wcd_api.season.format import FormatData, species_key
 from wcd_api.season.tables import (
     draft_events,
@@ -75,7 +76,7 @@ class SeasonSettings:
     deadline_zone: str = "America/New_York"
 
 
-# Changing these once someone has drafted would make finished Picks illegal.
+# Changing these during a Draft would make finished Picks illegal. See `Season.rules_fixed`.
 FIXED_BY_THE_DRAFT = ("roster_size", "point_budget", "tera_captains", "tera_budget")
 
 
@@ -112,6 +113,12 @@ class Season:
     def drafting_started(self) -> bool:
         return any(p.draft_status != "waiting" for p in self.pools)
 
+    @property
+    def rules_fixed(self) -> bool:
+        """From the first Draft's start until every Pool's is finished. After that an Admin may
+        correct the rules, and `roster_problems` says which Rosters they no longer fit."""
+        return self.drafting_started and any(p.draft_status != "done" for p in self.pools)
+
 
 @dataclass(frozen=True)
 class TierEntry:
@@ -143,6 +150,7 @@ class DraftRoom:
     draft: Draft | None  # None until it starts
     tera_captains: dict[int, list[str]]
     rosters: dict[int, list[Pick]]  # now, after Free Agent Trades
+    problems: dict[int, list[str]]  # why a finished Roster doesn't fit the Season's rules
 
 
 @dataclass(frozen=True)
@@ -216,6 +224,16 @@ class SeasonStore:
             ).scalar_one()
             return self._season(db, season_id) if season_id is not None else None
 
+    def season_names(self, league_id: int) -> list[tuple[int, str]]:
+        """Every Season of a League, as (id, name), newest first."""
+        with self._engine.connect() as db:
+            rows = db.execute(
+                select(seasons.c.id, seasons.c.name)
+                .where(seasons.c.league_id == league_id)
+                .order_by(seasons.c.id.desc())
+            )
+            return [(r.id, r.name) for r in rows]
+
     def season(self, season_id: int) -> Season:
         with self._engine.connect() as db:
             return self._season(db, season_id)
@@ -228,10 +246,10 @@ class SeasonStore:
         with self._engine.begin() as db:
             self._lock_season(db, season_id)
             season = self._season(db, season_id)
-            if season.drafting_started and any(
+            if season.rules_fixed and any(
                 getattr(season.settings, f) != getattr(settings, f) for f in FIXED_BY_THE_DRAFT
             ):
-                raise _started("The roster size, point budget and Tera Captain limits are")
+                raise _fixed("The roster size, point budget and Tera Captain limits are")
             db.execute(
                 update(seasons)
                 .where(seasons.c.id == season_id)
@@ -332,8 +350,8 @@ class SeasonStore:
         db.execute(update(seasons).where(seasons.c.id == season_id).values(tier_list_source=source))
 
     def _keep_tier_list_fixed(self, db: Connection, season_id: int) -> None:
-        if self._season(db, season_id).drafting_started:
-            raise _started("Point values are")
+        if self._season(db, season_id).rules_fixed:
+            raise _fixed("Point values are")
 
     # --- Pools ---------------------------------------------------------------------------------
 
@@ -465,6 +483,7 @@ class SeasonStore:
                 insert(drafts).values(
                     pool_id=pool_id,
                     status="live",
+                    roster_size=size,
                     version=1,
                     turn_ends_at=self._now() + _timer(season),
                 )
@@ -657,7 +676,7 @@ class SeasonStore:
             season = self._season(db, pool.season_id)
             row = db.execute(select(drafts).where(drafts.c.pool_id == pool_id)).first()
             if row is None:
-                return DraftRoom(season, pool, "waiting", 0, None, None, None, {}, {})
+                return DraftRoom(season, pool, "waiting", 0, None, None, None, {}, {}, {})
             captains: dict[int, list[str]] = {}
             for c in db.execute(select(tera_captains).where(tera_captains.c.pool_id == pool_id)):
                 captains.setdefault(c.slot_id, []).append(c.species_id)
@@ -665,6 +684,8 @@ class SeasonStore:
             if row.status == "live":
                 left = max(0, round((row.turn_ends_at - self._now()).total_seconds()))
             draft = self._draft(db, season, pool)
+            rosters = after_trades(draft.rosters, self._trades(db, pool_id))
+            rules = replace(draft.rules, roster_size=season.settings.roster_size)
             return DraftRoom(
                 season=season,
                 pool=pool,
@@ -674,7 +695,14 @@ class SeasonStore:
                 pause_reason=row.pause_reason,
                 draft=draft,
                 tera_captains=captains,
-                rosters=after_trades(draft.rosters, self._trades(db, pool_id)),
+                rosters=rosters,
+                problems={
+                    slot: roster_problems(
+                        roster, captains.get(slot, []), rules, self._format.species
+                    )
+                    for slot, roster in rosters.items()
+                    if row.status == "done"
+                },
             )
 
     def version(self, pool_id: int) -> int:
@@ -727,9 +755,10 @@ class SeasonStore:
         return row, season, self._draft(db, season, pool)
 
     def _draft(self, db: Connection, season: Season, pool: Pool) -> Draft:
+        drafted_with = select(drafts.c.roster_size).where(drafts.c.pool_id == pool.id)
         rules = DraftRules(
             order=tuple(s.slot_id for s in pool.order),
-            roster_size=season.settings.roster_size,
+            roster_size=db.execute(drafted_with).scalar_one(),
             point_budget=season.settings.point_budget,
             pool=self._draftable(db, season.id),
             tera_captains=season.settings.tera_captains,
@@ -991,6 +1020,10 @@ def _is_points(value: str) -> bool:
 
 def _started(what: str) -> SeasonError:
     return SeasonError("draft-started", f"{what} fixed once a draft has started.")
+
+
+def _fixed(what: str) -> SeasonError:
+    return SeasonError("draft-started", f"{what} fixed until every pool's draft is finished.")
 
 
 def _timer(season: Season) -> timedelta:

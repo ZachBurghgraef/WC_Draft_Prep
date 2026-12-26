@@ -44,11 +44,19 @@ export interface Season {
   settings: SeasonSettings;
   tier_list_source: string;
   drafting_started: boolean;
+  /** While its Drafts are running. Once they're all finished, an Admin can correct the rules. */
+  rules_fixed: boolean;
   pools: Pool[];
   /** Coaches waiting for a Pool: all of them for an Admin, otherwise only yourself. Oldest first. */
   sign_ups: PoolSlot[];
   my_slot_id: number;
   my_pool_id: number | null;
+}
+
+/** One of a League's Seasons, for choosing between them. */
+export interface SeasonName {
+  id: number;
+  name: string;
 }
 
 export interface TierEntry {
@@ -85,6 +93,9 @@ export interface DraftCoach {
   /** After Free Agent Trades. */
   current: { species_id: string; points: number }[];
   tera_captains: string[];
+  /** Why a finished Roster doesn't fit the Season's rules as they are now. The site can be
+   * deployed before the server sends it. */
+  problems?: string[];
 }
 
 export interface DraftRoom {

@@ -37,5 +37,4 @@ What the knowledge graph could add is open: `docs/research-questions.md`.
 
 ## Elsewhere
 
-How an **Admin** corrects a past **Season's** rules is a separate change. Until it lands, those rules
-are fixed once drafting starts (ADR 0015).
+An **Admin** can correct a **Season's** rules once all its **Drafts** are finished (ADR 0015).
