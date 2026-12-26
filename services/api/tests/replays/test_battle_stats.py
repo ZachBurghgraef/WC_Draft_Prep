@@ -241,3 +241,26 @@ def test_credits_statuses_hazards_and_the_turns_they_cost() -> None:
     assert (chomp.statuses, chomp.status_damage, chomp.hazard_damage) == (2, 6, 12)
     assert chomp.turns_lost == 1  # not the Sleep Talk turn, or its own Rest
     assert seen["Weavile"].statuses == 0
+
+
+def test_notes_how_both_sides_stood_before_a_move_raised_defenses() -> None:
+    chomp = stats("""\
+|move|p2a: Bear|Bulk Up|p2a: Bear
+|-boost|p2a: Bear|atk|1
+|-boost|p2a: Bear|def|1
+|move|p1a: Chompy|Iron Defense|p1a: Chompy
+|-boost|p1a: Chompy|def|2
+|turn|2
+|move|p2a: Bear|Knock Off|p1a: Chompy
+|-damage|p1a: Chompy|60/100
+|-enditem|p1a: Chompy|Leftovers|[from] move: Knock Off|[of] p2a: Bear
+|-status|p2a: Bear|brn
+|move|p1a: Chompy|Cosmic Power|p1a: Chompy
+|-boost|p1a: Chompy|def|1
+|-boost|p1a: Chompy|spd|1
+""")["Garchomp"]
+    first, second = chomp.defense_boosts
+    assert (first.turn, first.move, first.user.boosts, first.user.hp) == (1, "Iron Defense", {}, 1)
+    assert first.foe.boosts == {"atk": 1, "def": 1}
+    assert (second.user.boosts, second.user.hp, second.user.item_gone) == ({"def": 2}, 0.6, True)
+    assert (second.foe.species, second.foe.status) == ("Urshifu-Rapid-Strike", "brn")

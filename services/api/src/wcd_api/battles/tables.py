@@ -60,6 +60,9 @@ battle_stats = Table(
     Column(
         "turns_lost", Integer, nullable=False, server_default="0"
     ),  # by opponents, to its paralysis, sleep or freeze
+    # Each time a move raised its defenses, with both sides' condition. The site works out from both
+    # Sets whether that changed the 1v1 (ADR 0002), so nothing here says.
+    Column("defense_boosts", JSON(none_as_null=True)),
     Column("revealed", JSON, nullable=False),  # move, item, ability or Tera type -> turn
     # The exact Set it brought. None for a replay, which only shows what was revealed.
     Column("set", JSON(none_as_null=True)),
