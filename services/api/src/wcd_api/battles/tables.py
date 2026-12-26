@@ -36,7 +36,7 @@ battles = Table(
     UniqueConstraint("league_id", "source", "source_id", name="saved_once_per_league"),
 )
 
-# What one Pokémon did in one Battle. Facts only; how the MVP race ranks them isn't settled.
+# What one Pokémon did in one Battle. Facts only; how to rank the best defense isn't settled.
 battle_stats = Table(
     "battle_stat",
     metadata,

@@ -1,5 +1,5 @@
-"""HTTP routes for the Schedule, Matches and standings (M4). Availability, match times,
-Postponements, late notices and match alerts still answer 501.
+"""HTTP routes for the Schedule, Matches and standings (M4). Availability, late
+notices and match alerts still answer 501.
 
 Any Coach in the League:
 - `GET  /seasons/{id}/schedule`       weeks and Matches, with agreed times
@@ -7,8 +7,9 @@ Any Coach in the League:
 - `GET/PUT /seasons/{id}/weeks/{number}/availability`   the signed-in Coach's own
 
 The two Coaches in a Match:
-- `PUT  /seasons/{id}/matches/{match}/time`       agree a time themselves
-- `POST /seasons/{id}/matches/{match}/postpone`   before the Weekly Deadline
+- `PUT  /seasons/{id}/matches/{match}/time`       suggest a time, or agree to the other's
+- `POST /seasons/{id}/matches/{match}/postpone`   the same, before the Weekly Deadline
+- `DELETE /seasons/{id}/matches/{match}/offer`    turn a suggestion down, or take it back
 - `POST /seasons/{id}/matches/{match}/late`       running late or can't make it, so not a No-show
 
 Admins only:
@@ -17,6 +18,7 @@ Admins only:
 - `GET  /admin/seasons/{id}/match-alerts`  No-shows and Matches that need a decision
 - `PUT  /admin/seasons/{id}/matches/{match}/result`   a Forfeit, or a correction
 - `DELETE /admin/seasons/{id}/matches/{match}/result`   it's still to be played
+- `POST /admin/seasons/{id}/matches/{match}/postpone`   at any time, without the Coaches
 """
 
 from __future__ import annotations
@@ -69,6 +71,11 @@ class ResultOut(BaseModel):
     margin: int
 
 
+class OfferOut(BaseModel):
+    slot_id: int  # who suggested it
+    plays_at: datetime | None  # null: a Postponement
+
+
 class MatchOut(BaseModel):
     id: int
     slot_a_id: int
@@ -77,6 +84,8 @@ class MatchOut(BaseModel):
     postponements: int
     result: ResultOut | None
     battle_id: int | None
+    offer: OfferOut | None  # waiting for an answer; only the two Coaches see it
+    may_forfeit: bool  # whether an Admin can enter a Forfeit now
 
 
 class WeekOut(BaseModel):
@@ -85,7 +94,8 @@ class WeekOut(BaseModel):
     starts_on: date
     deadline: datetime
     current: bool  # the week we're in; before the Season, none is
-    hidden: bool  # a Rivalry Week that hasn't begun: `matches` is empty, except for Admins
+    # A Rivalry Week that hasn't begun: only Admins see more than the Matches postponed into it.
+    hidden: bool
     matches: list[MatchOut]
 
 
@@ -156,7 +166,7 @@ class MatchAlert(BaseModel):
 
 @router.get("/seasons/{season_id}/schedule")
 def schedule(season_id: int, member: InSeason, store: Schedules) -> list[WeekOut]:
-    weeks = store.weeks(member.season, see_hidden=member.is_admin)
+    weeks = store.weeks(member.season, member.slot_id, see_hidden=member.is_admin)
     return [WeekOut.model_validate(w, from_attributes=True) for w in weeks]
 
 
@@ -190,13 +200,23 @@ def enter_availability(
 
 
 @router.put("/seasons/{season_id}/matches/{match_id}/time", status_code=204)
-def agree_time(season_id: int, match_id: int, body: MatchTimeBody, member: InSeason) -> None:
-    raise NotBuiltYet("Match times", "M4")
+def suggest_time(
+    season_id: int, match_id: int, body: MatchTimeBody, member: InSeason, store: Schedules
+) -> None:
+    with refusing():
+        store.suggest_time(member.season, match_id, member.slot_id, body.plays_at)
 
 
 @router.post("/seasons/{season_id}/matches/{match_id}/postpone", status_code=204)
-def postpone(season_id: int, match_id: int, member: InSeason) -> None:
-    raise NotBuiltYet("Postponements", "M4")
+def suggest_postponing(season_id: int, match_id: int, member: InSeason, store: Schedules) -> None:
+    with refusing():
+        store.suggest_postponing(member.season, match_id, member.slot_id)
+
+
+@router.delete("/seasons/{season_id}/matches/{match_id}/offer", status_code=204)
+def drop_offer(season_id: int, match_id: int, member: InSeason, store: Schedules) -> None:
+    with refusing():
+        store.drop_offer(member.season, match_id, member.slot_id)
 
 
 @router.post("/seasons/{season_id}/matches/{match_id}/late", status_code=204)
@@ -245,3 +265,9 @@ def set_result(
 def clear_result(season_id: int, match_id: int, admin: SeasonAdmin, store: Schedules) -> None:
     with refusing():
         store.clear_result(admin.season, match_id)
+
+
+@router.post("/admin/seasons/{season_id}/matches/{match_id}/postpone", status_code=204)
+def postpone(season_id: int, match_id: int, admin: SeasonAdmin, store: Schedules) -> None:
+    with refusing():
+        store.postpone(admin.season, match_id)

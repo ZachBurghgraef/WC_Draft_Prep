@@ -78,31 +78,45 @@ function Matches({ week, season }: { week: Week; season: Season }) {
   const names = coachNames(season);
   const name = (slot: number) => names.get(slot) ?? "A coach who left";
   return (
-    <ul aria-label={`Week ${week.number} matches`} className="space-y-1 text-sm">
-      {yoursFirst(season, week.matches).map((match) => {
-        const mine = [match.slot_a_id, match.slot_b_id].includes(season.my_slot_id);
-        return (
-          <li
-            key={match.id}
-            className={`flex flex-wrap justify-between gap-x-4 rounded border bg-surface px-3 py-2 ${
-              mine ? "border-accent" : "border-border"
-            }`}
-          >
-            <Link
-              href={`/leagues/${season.league_id}/matches/${match.id}`}
-              className="hover:text-accent hover:underline"
+    <>
+      <ul aria-label={`Week ${week.number} matches`} className="space-y-1 text-sm">
+        {yoursFirst(season, week.matches).map((match) => {
+          const mine = [match.slot_a_id, match.slot_b_id].includes(season.my_slot_id);
+          return (
+            <li
+              key={match.id}
+              className={`flex flex-wrap justify-between gap-x-4 rounded border bg-surface px-3 py-2 ${
+                mine ? "border-accent" : "border-border"
+              }`}
             >
-              {outcome(match, name) ?? `${name(match.slot_a_id)} vs ${name(match.slot_b_id)}`}
-            </Link>
-            {!match.result && (
-              <span className="text-muted">
-                {match.plays_at ? <LocalTime iso={match.plays_at} /> : "No time agreed yet"}
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+              <Link
+                href={`/leagues/${season.league_id}/matches/${match.id}`}
+                className="hover:text-accent hover:underline"
+              >
+                {outcome(match, name) ?? `${name(match.slot_a_id)} vs ${name(match.slot_b_id)}`}
+              </Link>
+              {!match.result && (
+                <span className="text-muted">
+                  {match.postponements > 0 && "Postponed · "}
+                  {match.offer && match.offer.slot_id !== season.my_slot_id ? (
+                    <span className="text-accent">Waiting for your answer</span>
+                  ) : match.plays_at ? (
+                    <LocalTime iso={match.plays_at} />
+                  ) : (
+                    "No time agreed yet"
+                  )}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {week.hidden && (
+        <p className="text-sm text-muted">
+          Coaches can&apos;t see the rest until this week begins.
+        </p>
+      )}
+    </>
   );
 }
 

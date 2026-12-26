@@ -37,7 +37,7 @@ def season(league: League) -> tuple[int, int, int]:
         db.execute(insert(matches).values(id=2, week_id=2, **pair))
         db.execute(
             insert(postponements).values(
-                match_id=2, from_week_id=1, reason="agreed", at=datetime(2027, 1, 5, tzinfo=UTC)
+                match_id=1, from_week_id=1, reason="agreed", at=datetime(2027, 1, 5, tzinfo=UTC)
             )
         )
     return made.id, league.admin_slot_id, misty
@@ -62,8 +62,9 @@ def test_the_schedule_has_every_week_with_its_deadline_and_results(
         "winner_slot_id": misty,
         "margin": 2,
     }
+    assert first["matches"][0]["postponements"] == 1
     assert second["matches"][0]["result"] is None
-    assert second["matches"][0]["postponements"] == 1
+    assert second["matches"][0]["postponements"] == 0
     assert third["matches"] == []
 
 

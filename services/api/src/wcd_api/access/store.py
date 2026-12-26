@@ -43,7 +43,7 @@ from sqlalchemy import (
 
 from wcd_api.db import UtcDateTime, metadata
 from wcd_api.prep.tables import prep_notes, prep_sets
-from wcd_api.schedule.tables import availabilities, late_notices
+from wcd_api.schedule.tables import availabilities, late_notices, match_offers
 from wcd_api.season.tables import planner_boards, sign_ups
 
 INVITE_LIFETIME = timedelta(days=7)
@@ -642,6 +642,7 @@ class AccessStore:
             prep_notes,
             availabilities,
             late_notices,
+            match_offers,
         ):
             db.execute(table.delete().where(table.c.slot_id.in_(held)))
         db.execute(update(slots).where(which).values(coach_id=None, claimed_at=None))

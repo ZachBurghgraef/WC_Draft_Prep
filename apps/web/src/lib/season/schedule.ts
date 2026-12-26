@@ -24,6 +24,16 @@ export function yourPoolFirst(season: Season, tables: readonly PoolStandings[]):
   return tables.toSorted((a, b) => mine(b) - mine(a));
 }
 
+/** Whether a Match can be played and changed. One that was postponed into a hidden week can. */
+export function isOpen(week: Week, match: ScheduledMatch): boolean {
+  return !week.hidden || match.postponements > 0;
+}
+
+/** Whether the two Coaches can still postpone: before the week's deadline, with a week to go to. */
+export function canPostpone(weeks: readonly Week[], week: Week, now: Date): boolean {
+  return new Date(week.deadline) > now && weeks.some((w) => w.number > week.number);
+}
+
 /** What a Coach is called, by Coach Slot. */
 export function coachNames(season: Season): Map<number, string> {
   return new Map(

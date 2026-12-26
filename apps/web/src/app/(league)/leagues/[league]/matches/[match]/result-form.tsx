@@ -20,12 +20,14 @@ export function ResultForm({
   matchId,
   players,
   result,
+  mayForfeit,
 }: {
   leagueId: number;
   seasonId: number;
   matchId: number;
   players: [Player, Player];
   result: MatchResult | null;
+  mayForfeit: boolean;
 }) {
   const [how, setHow] = useState("");
   const [margin, setMargin] = useState(1);
@@ -72,7 +74,9 @@ export function ResultForm({
             Choose a result
           </option>
           {outcomes.map((o) => (
-            <option key={o.label}>{o.label}</option>
+            <option key={o.label} disabled={o.result !== "admin" && !mayForfeit}>
+              {o.label}
+            </option>
           ))}
         </select>
         {byHand && (
@@ -98,6 +102,12 @@ export function ResultForm({
           {pending ? "Saving…" : "Save the result"}
         </button>
       </form>
+      {!mayForfeit && (
+        <p className="text-muted">
+          You can enter a forfeit once the match has been postponed three times, or if the weekly
+          deadline passes with no time agreed.
+        </p>
+      )}
       <p className="text-muted">
         A forfeit is for a match that wasn&apos;t played: it&apos;s a 3–0 win, and no battle stats
         count. If someone gave up during the battle, choose who won and how many Pokémon they had
