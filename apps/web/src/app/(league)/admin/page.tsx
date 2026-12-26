@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { ConfirmButton } from "@/components/confirm-button";
 import { api, type Slot } from "@/lib/access/api";
 import { adminLeagues, requireCoach, sessionToken } from "@/lib/access/session";
+import { leagueSeason, seasonSchedule } from "@/lib/season/load";
+import { MatchAlerts } from "../match-alerts";
 import { addSlot, removeCoach } from "./actions";
 import { InviteControls } from "./invite-controls";
 
@@ -31,6 +33,7 @@ async function Leagues() {
     const slots = await api<Slot[]>(`/admin/leagues/${adminSlot.league_id}/slots`, { token });
     return (
       <div key={adminSlot.league_id} className="space-y-4">
+        <Alerts leagueId={adminSlot.league_id} />
         <p>
           <Link href="/admin/season" className="text-accent underline">
             Season setup
@@ -95,4 +98,11 @@ async function Leagues() {
       </div>
     );
   });
+}
+
+async function Alerts({ leagueId }: { leagueId: number }) {
+  const season = await leagueSeason(leagueId);
+  if (!season) return null;
+  const { weeks } = await seasonSchedule(season);
+  return <MatchAlerts season={season} weeks={weeks} />;
 }
