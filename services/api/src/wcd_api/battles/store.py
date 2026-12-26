@@ -27,6 +27,7 @@ from wcd_api.battles.replays import PublicReplay
 from wcd_api.battles.rosters import TeamMember, held_as, team_problems
 from wcd_api.battles.tables import battle_logs, battle_stats, battles
 from wcd_api.replays.timeline import Side
+from wcd_api.schedule.arrivals import note_arrival
 from wcd_api.schedule.rules import is_secret
 from wcd_api.schedule.store import TIMES_POSTPONED
 from wcd_api.schedule.tables import matches, weeks
@@ -142,6 +143,9 @@ class BattleStore:
         if playing is None:
             return TeamCheck(["You aren't in a pool this season."], [])
         season, slot_id = playing
+        # They may have logged in long before the Match Window.
+        with self._engine.begin() as db:
+            note_arrival(db, [slot_id], self._now())
         roster = self._roster(season, slot_id)
         if roster is None:
             return TeamCheck(["Your pool's draft isn't finished."], [])

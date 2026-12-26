@@ -156,6 +156,9 @@ export interface ScheduledMatch {
   offer: MatchOffer | null;
   /** Whether an Admin can enter a Forfeit now. */
   may_forfeit: boolean;
+  /** Who said they'll be late or can't make it. Only the two Coaches and Admins see it, and an
+   * older server doesn't send it. */
+  late?: number[];
 }
 
 export interface MatchOffer {
@@ -163,6 +166,14 @@ export interface MatchOffer {
   slot_id: number;
   /** null: a Postponement. */
   plays_at: string | null;
+}
+
+/** A Match nobody has decided that an Admin should look at. */
+export interface MatchAlert {
+  match_id: number;
+  kind: "no-show" | "may-force-forfeit" | "unplayed-after-catch-up";
+  /** The Coaches it's about. */
+  slot_ids: number[];
 }
 
 /** Some time a Coach is free, as two moments. */

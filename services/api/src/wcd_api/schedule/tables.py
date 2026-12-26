@@ -1,8 +1,9 @@
 """Schedule and Match tables. A change here needs a migration too (`docs/migrations.md`).
 
 Like the Season's other tables, these point at Coach Slots (ADR 0015). Weeks, Matches and
-Postponements stay when a Coach leaves. Availability, late notices and match offers say when a
-person is free, so they go when the slot is opened (`AccessStore._open_slots`).
+Postponements stay when a Coach leaves. Availability, match offers, late notices,
+arrivals and No-shows are about a person's days, so they go when the slot is opened
+(`AccessStore._open_slots`).
 """
 
 from __future__ import annotations
@@ -76,4 +77,22 @@ late_notices = Table(
     Column("match_id", ForeignKey("match.id"), primary_key=True),
     Column("slot_id", ForeignKey("coach_slot.id"), primary_key=True),
     Column("at", UtcDateTime, nullable=False),
+)
+
+# Coaches who used the Battle Server in the Match Window of the agreed time.
+arrivals = Table(
+    "arrival",
+    metadata,
+    Column("match_id", ForeignKey("match.id"), primary_key=True),
+    Column("slot_id", ForeignKey("coach_slot.id"), primary_key=True),
+    Column("at", UtcDateTime, nullable=False),
+)
+
+# Coaches who neither arrived nor gave notice by the end of a Match Window.
+no_shows = Table(
+    "no_show",
+    metadata,
+    Column("match_id", ForeignKey("match.id"), primary_key=True),
+    Column("slot_id", ForeignKey("coach_slot.id"), primary_key=True),
+    Column("plays_at", UtcDateTime, primary_key=True),  # the time they missed
 )

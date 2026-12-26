@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  alertText,
   canPostpone,
   coachNames,
   isOpen,
@@ -44,6 +45,15 @@ describe("the week to show", () => {
   it("is the first before the Season begins", () => {
     expect(weekToShow([week(1), week(2)])?.number).toBe(1);
     expect(weekToShow([])).toBeUndefined();
+  });
+});
+
+describe("what an Admin is told", () => {
+  const name = (slot: number) => (slot === 1 ? "Ash" : "Misty");
+  it("names who didn't show up", () => {
+    const alert = { match_id: 1, kind: "no-show" as const, slot_ids: [2] };
+    expect(alertText(alert, name)).toMatch(/^Misty didn't log in/);
+    expect(alertText({ ...alert, slot_ids: [1, 2] }, name)).toMatch(/^Ash and Misty didn't/);
   });
 });
 
