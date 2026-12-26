@@ -304,7 +304,9 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     **Postponements**, or once the **Weekly Deadline** passed with no time agreed.
   - [x] **Availability**: enter it, find a time from both, postpone when there's none, and **Forfeit** when it's missing.
     The API checks each minute, and leaves a deadline it didn't see pass to an **Admin**.
-  - [ ] **No-show** and other alerts for **Admins**.
+  - [x] **Coaches** can say they'll be late, and **Admins** are told about **No-shows** and **Matches** that need
+    a decision, on the league page and at `/admin`.
+  - [ ] A reminder before the **Weekly Deadline**, outside the site (needs a Discord bot or email).
   - [ ] Work out the last day for trades (the first half of the weeks) from the **Schedule**.
 - [ ] **M5 Prep sheet.** Pick an opponent, see their roster, threats,
   speed comparison (no likely or earlier sets), calcs prefilled from both rosters via `@smogon/calc`,
@@ -335,8 +337,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   - [x] Per-Pokémon stats (KOs, indirect KOs, faints, damage, switches, what was revealed) from our own
     **Battles** and from replays: a page for each **Match** with both **Teams**, and **Coach** stats and
     the best offense, defense and support on Results.
-  - [ ] Count moves like Iron Defense toward best defense when they flip the 1v1 against the Pokémon in front. Needs
-    the 1v1 calculation (`.scratch/player-skill/spec.md`).
+  - [x] Moves like Iron Defense count toward best defense when they flip the 1v1 against the Pokémon in front. The
+    1v1 calculation (`apps/web/src/lib/one-on-one/`) is for the win bar and the other matchup stats to build on.
 - [ ] **M7 Draft recommender v1.** One recommended pick per turn: top-point star first, then
   offensive synergy (placeholder score) unless a high-value Pokémon is still on the board, then
   low-point picks that fill weaknesses for picks 6 to 8.

@@ -138,7 +138,7 @@ The ±5 hours around a **Match's** agreed time in which both **Coaches** must sh
 _Avoid_: Grace period, check-in window
 
 **No-show**:
-A **Coach** who misses the **Match Window** without warning their opponent or flagging a delay; **Admins** are notified.
+A **Coach** who doesn't use the **Battle Server** during the **Match Window** and didn't say on the site that they'd be late or can't make it; **Admins** see an alert until the **Match** is decided. It has no penalty of its own.
 _Avoid_: No-call no-show, absence, ghosting
 
 **Weekly Deadline**:

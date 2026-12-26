@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from access_fixtures import League
-from match_fixtures import SERVER, add_match, tell, the_match
+from match_fixtures import SERVER, SPECTATOR_VIEW, add_match, tell, the_match
 from room_fixtures import Room
 from sqlalchemy import select, update
 
@@ -73,6 +73,21 @@ def test_adds_up_the_season(playing: Room) -> None:
     r = playing.league.client.get(path, headers=playing.misty)
     assert {p["battles"] for p in r.json()} == {1}
     assert the_match(playing)["battle_id"] is None
+
+
+def test_hands_out_both_sets_with_every_defense_boost(playing: Room) -> None:
+    log = SPECTATOR_VIEW.replace(
+        "|move|p1a: Mon 3|Earthquake",
+        "|move|p1a: Mon 3|Iron Defense|p1a: Mon 3\n|-boost|p1a: Mon 3|def|2\n"
+        "|move|p1a: Mon 3|Earthquake",
+    )
+    assert tell(playing, spectator_view=log)[0] == 201
+    path = f"/seasons/{playing.season_id}/defense-boosts"
+    (boost,) = playing.league.client.get(path, headers=playing.misty).json()
+    assert (boost["slot_id"], boost["species_id"]) == (playing.zach_slot, "mon3")
+    assert (boost["turn"], boost["move"], boost["user"]["hp"]) == (2, "Iron Defense", 1)
+    assert boost["user_set"]["moves"] == ["Earthquake"]
+    assert boost["foe_set"]["evs"] == {"hp": 252}
 
 
 def test_logs_are_saved_without_showdown_names_or_chat(playing: Room) -> None:
@@ -180,6 +195,7 @@ def test_another_league_cannot_read_it(playing: Room, league: League) -> None:
         f"/leagues/{league.league_id}/battles/{battle_id}/stats",
         f"/leagues/{other_league}/battles/{battle_id}/stats",
         f"/seasons/{playing.season_id}/pokemon-stats",
+        f"/seasons/{playing.season_id}/defense-boosts",
     ):
         assert league.client.get(path, headers=gary).status_code == 404, path
 

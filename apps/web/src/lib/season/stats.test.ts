@@ -26,13 +26,23 @@ describe("the best offense", () => {
 });
 
 describe("the best defense", () => {
-  it("ranks by damage absorbed plus healing, and leaves out Pokémon with neither", () => {
-    const ranked = bestDefense([
+  it("ranks by average place, and leaves out Pokémon with none of it", () => {
+    const pokemon = [
       mon("pikachu", 9, 0, { absorbed: 0, healed: 0 }),
+      mon("dodrio", 0, 1, { absorbed: 70, healed: 0 }),
       mon("corviknight", 0, 1, { absorbed: 60, healed: 50 }),
       mon("alomomola", 0, 1, { absorbed: 20, healed: 130 }),
+    ];
+    const flips = [
+      { slot_id: 1, species_id: "corviknight" },
+      { slot_id: 2, species_id: "dodrio" }, // another Coach's
+    ];
+    const ranked = bestDefense(pokemon, flips);
+    expect(ranked.map((p) => [p.species_id, p.flipped, p.averagePlace.toFixed(1)])).toEqual([
+      ["corviknight", 1, "1.7"], // 2, 2, 1
+      ["alomomola", 0, "2.0"], // 3, 1, 2
+      ["dodrio", 0, "2.0"], // 1, 3, 2
     ]);
-    expect(ranked.map((p) => p.species_id)).toEqual(["alomomola", "corviknight"]);
   });
 });
 

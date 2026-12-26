@@ -537,9 +537,9 @@ Made-up numbers, with 1 point per 1v1 flipped on both metrics:
   dealt don't show.
 - **There is no value score.** Value stays an abstract idea. Each contribution is shown as its own
   number, and they are never combined.
-- **Rankings on Results (Zach, 2026-12-26):** best defense adds damage absorbed on switching in and healing.
+- **Rankings on Results (Zach, 2026-12-26):** best defense uses damage absorbed on switching in and healing.
   Best support opens on the average of a Pokémon's places in its numbers, and **Coaches** can sort by any
-  one of them. Moves like Iron Defense count toward defense when they change the 1v1 against the Pokémon
+  one of them. **Proposed:** best defense opens the same way. Moves like Iron Defense count toward defense when they change the 1v1 against the Pokémon
   currently in front. Setup moves like Swords Dance count toward neither.
 
 | What the Pokémon did | Numbers shown |

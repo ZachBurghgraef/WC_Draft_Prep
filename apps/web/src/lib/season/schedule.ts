@@ -1,4 +1,4 @@
-import type { PoolStandings, ScheduledMatch, Season, Week } from "./types";
+import type { MatchAlert, PoolStandings, ScheduledMatch, Season, Week } from "./types";
 
 /** The week the league page opens on: the one we're in, or the first before the Season begins. */
 export function weekToShow(weeks: readonly Week[]): Week | undefined {
@@ -53,6 +53,17 @@ export function outcome(match: ScheduledMatch, name: (slot: number) => string): 
   return result.result === "forfeit"
     ? `${name(winner)} won, ${name(loser)} forfeited`
     : `${name(winner)} beat ${name(loser)} by ${result.margin}`;
+}
+
+/** Why an Admin should look at a Match, in a sentence. */
+export function alertText(alert: MatchAlert, name: (slot: number) => string): string {
+  const who = alert.slot_ids.map(name).join(" and ");
+  return {
+    "no-show": `${who} didn't log in to the battle server for the match, or say they'd be late.`,
+    "may-force-forfeit":
+      "It was postponed more than twice, or the deadline passed with no time agreed. You can forfeit it.",
+    "unplayed-after-catch-up": "The season's last week is over and it still wasn't played.",
+  }[alert.kind];
 }
 
 /** A Differential with its sign: "+4", "0", "−3". */

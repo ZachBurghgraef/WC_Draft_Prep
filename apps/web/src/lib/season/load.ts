@@ -6,10 +6,12 @@ import { getFormat } from "@/lib/format";
 import { draftedTeams, teamsSoFar, type Team } from "./teams";
 import type {
   BattleStats,
+  DefenseBoost,
   Board,
   DraftMon,
   DraftRoom,
   DraftStatus,
+  MatchAlert,
   PoolStandings,
   SavedBattle,
   Season,
@@ -132,6 +134,19 @@ export async function myAvailability(
   }
 }
 
+/** Every Match an Admin should look at. */
+export async function matchAlerts(season: Season): Promise<MatchAlert[]> {
+  try {
+    return await api<MatchAlert[]>(`/admin/seasons/${season.id}/match-alerts`, {
+      token: await sessionToken(),
+    });
+  } catch (error) {
+    // The site can be deployed before the server has these.
+    if (error instanceof ApiError && error.status === 501) return [];
+    throw error;
+  }
+}
+
 /** What each Pokémon has done for each Coach so far, in no order. */
 export async function seasonPokemon(season: Season): Promise<SeasonPokemon[]> {
   try {
@@ -141,6 +156,19 @@ export async function seasonPokemon(season: Season): Promise<SeasonPokemon[]> {
   } catch (error) {
     // The site can be deployed before the server has these.
     if (error instanceof ApiError && error.status === 501) return [];
+    throw error;
+  }
+}
+
+/** Every move like Iron Defense used in the Season, for `flipsMatchup` to judge. */
+export async function defenseBoosts(season: Season): Promise<DefenseBoost[]> {
+  try {
+    return await api<DefenseBoost[]>(`/seasons/${season.id}/defense-boosts`, {
+      token: await sessionToken(),
+    });
+  } catch (error) {
+    // The site can be deployed before the server has these.
+    if (error instanceof ApiError && error.status === 404) return [];
     throw error;
   }
 }
