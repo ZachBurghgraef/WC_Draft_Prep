@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { bestOffense, coachStats, evText, replayId, shown } from "./stats";
+import {
+  bestDefense,
+  bestOffense,
+  bestSupport,
+  coachStats,
+  evText,
+  replayId,
+  shown,
+} from "./stats";
 import type { BattlePokemon, PoolStandings, SeasonPokemon } from "./types";
 
 const mon = (species_id: string, kos: number, faints: number, more: Partial<SeasonPokemon> = {}) =>
@@ -14,6 +22,41 @@ describe("the best offense", () => {
       mon("azelf", 1, 2),
     ]);
     expect(ranked.map((p) => p.species_id)).toEqual(["garchomp", "toxapex", "azelf", "pikachu"]);
+  });
+});
+
+describe("the best defense", () => {
+  it("ranks by damage absorbed plus healing, and leaves out Pokémon with neither", () => {
+    const ranked = bestDefense([
+      mon("pikachu", 9, 0, { absorbed: 0, healed: 0 }),
+      mon("corviknight", 0, 1, { absorbed: 60, healed: 50 }),
+      mon("alomomola", 0, 1, { absorbed: 20, healed: 130 }),
+    ]);
+    expect(ranked.map((p) => p.species_id)).toEqual(["alomomola", "corviknight"]);
+  });
+});
+
+describe("the best support", () => {
+  const support = (id: string, statuses: number, burn: number, rocks: number, turns: number) =>
+    mon(id, 0, 0, {
+      statuses,
+      status_damage: burn,
+      hazard_damage: rocks,
+      turns_lost: turns,
+    });
+
+  it("ranks by average place over every number, where level Pokémon share a place", () => {
+    const ranked = bestSupport([
+      support("tinglu", 0, 0, 90, 0), // 3, 3, 1, 2
+      support("toxapex", 4, 80, 0, 0), // 1, 1, 3, 2
+      support("clefable", 2, 10, 30, 3), // 2, 2, 2, 1
+      support("garchomp", 0, 0, 0, 0),
+    ]);
+    expect(ranked.map((p) => [p.species_id, p.averagePlace])).toEqual([
+      ["clefable", 1.75],
+      ["toxapex", 1.75],
+      ["tinglu", 2.25],
+    ]);
   });
 });
 

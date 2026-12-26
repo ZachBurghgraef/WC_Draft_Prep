@@ -36,7 +36,7 @@ battles = Table(
     UniqueConstraint("league_id", "source", "source_id", name="saved_once_per_league"),
 )
 
-# What one Pokémon did in one Battle. Facts only; how to rank the best defense isn't settled.
+# What one Pokémon did in one Battle. Facts only: the site ranks them.
 battle_stats = Table(
     "battle_stat",
     metadata,
@@ -49,6 +49,17 @@ battle_stats = Table(
     Column("damage_dealt", Integer, nullable=False),  # % of max HP
     Column("damage_taken", Integer, nullable=False),
     Column("switches_in", Integer, nullable=False),
+    # Zero for Battles saved before migration 0009.
+    Column(
+        "absorbed", Integer, nullable=False, server_default="0"
+    ),  # from the opponent's move as it switched in
+    Column("healed", Integer, nullable=False, server_default="0"),  # teammates it healed too
+    Column("statuses", Integer, nullable=False, server_default="0"),  # given to opponents
+    Column("status_damage", Integer, nullable=False, server_default="0"),
+    Column("hazard_damage", Integer, nullable=False, server_default="0"),
+    Column(
+        "turns_lost", Integer, nullable=False, server_default="0"
+    ),  # by opponents, to its paralysis, sleep or freeze
     Column("revealed", JSON, nullable=False),  # move, item, ability or Tera type -> turn
     # The exact Set it brought. None for a replay, which only shows what was revealed.
     Column("set", JSON(none_as_null=True)),

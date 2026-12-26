@@ -128,12 +128,15 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
 - **Status:** open
 
-### Best defense: how to rank walls and support
+### Best defense: how to count Iron Defense, and near-knockouts
 
-- **Question:** Results ranks the season's best offense by KOs minus faints, which passes over walls and support. What should a "best defense" ranking measure? Candidates: damage taken without fainting, damage absorbed on switching in, healing, 1v1s it stopped, and KOs it set up for others.
-- **Decided (Zach, voice call 2026-12-26):** what was called the MVP race is "Best offense", ranked as before. Metrics for best defense come later.
-- **What we have:** damage taken, switches in and faints are saved for every **Battle**. Healing and damage saved by a switch aren't, but the saved logs of our own **Battles** allow working them out.
-- **Relates to:** "What each Pokémon contributes to a Match". A defense number also depends on how well the **Coach** switches, so it runs into "Player skill from battle decisions".
+- **Question:** How does flipping a matchup add to a ranking measured in % of HP? And should a frail Pokémon that barely survives a hit get full credit for the damage it absorbed?
+- **Decided (Zach, voice call 2026-12-26):** best defense is damage absorbed on switching in plus healing. Moves like Iron Defense also count there, by whether they change the matchup against the Pokémon currently in front, not by how many matchups they change. Setup moves like Swords Dance count for neither defense nor support.
+- **Decided, best support (same call):** each number is its own column that **Coaches** can sort by, and it opens on the average of a Pokémon's places in them.
+- **Built:** absorbed plus healed, and support by statuses, status damage, hazard damage and turns lost. A hit that knocks the Pokémon out isn't absorbed, so a sack earns nothing. Iron Defense waits for the 1v1 calculation, which needs both real **Sets**, so **Matches** played on main Showdown can't have it.
+- **First look (2,208 public gen9draft replays, 2026-12-26):** averaged per **Battle** over Pokémon seen 30 times or more, the top five are Alomomola, Altaria, Umbreon, Toxapex and Arboliva, so the measure finds walls. In a single **Battle**, a Dodrio that lived through a 99% hit still came third.
+- **Not counted in support yet:** what a burn cuts from attacks, 1v1s flipped by a status, screens, hazard removal and Taunt.
+- **Relates to:** "What each Pokémon contributes to a Match".
 - **Status:** open
 
 ### Importing stats from past Seasons' sheets

@@ -2,16 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { NotYet } from "@/components/not-yet";
-import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
 import { leagueSeason, seasonMons, seasonPokemon, seasonSchedule } from "@/lib/season/load";
 import { coachNames, outcome, signed } from "@/lib/season/schedule";
-import { allKos, bestOffense, coachStats, type CoachStats } from "@/lib/season/stats";
-import type { DraftMon, Season, SeasonPokemon, Week } from "@/lib/season/types";
+import {
+  allKos,
+  bestDefense,
+  bestOffense,
+  bestSupport,
+  coachStats,
+  type CoachStats,
+} from "@/lib/season/stats";
+import type { Season, SeasonPokemon, Week } from "@/lib/season/types";
+import { RankingTable, type RankingRow } from "./ranking-table";
 
 export const metadata: Metadata = { title: "Results" };
-
-const SHOWN = 10;
 
 export default async function ResultsPage({ params }: PageProps<"/leagues/[league]/results">) {
   const { league } = await params;
@@ -47,13 +52,20 @@ async function SeasonResults({ season }: { season: Season }) {
   if (played.length === 0) {
     return (
       <p className="text-sm text-muted">
-        Best offense and everyone&apos;s stats start with the season&apos;s first result.
+        The rankings and everyone&apos;s stats start with the season&apos;s first result.
       </p>
     );
   }
   const names = coachNames(season);
   const byId = new Map(mons.map((mon) => [mon.id, mon]));
   const ranked = bestOffense(pokemon);
+  const row = (p: SeasonPokemon, numbers: number[]): RankingRow => ({
+    key: `${p.slot_id} ${p.species_id}`,
+    name: byId.get(p.species_id)?.name ?? p.species_id,
+    sprite: byId.get(p.species_id)?.sprite ?? p.species_id,
+    coach: (p.slot_id !== null && names.get(p.slot_id)) || "A coach who left",
+    numbers,
+  });
   return (
     <>
       <section className="space-y-3">
@@ -64,25 +76,28 @@ async function SeasonResults({ season }: { season: Season }) {
               KOs minus faints. A KO counts for the Pokémon that caused it, also by poison or
               hazards.
             </p>
-            <PokemonTable
+            <RankingTable
               label="Best offense"
-              rows={ranked.slice(0, SHOWN)}
-              byId={byId}
-              names={names}
+              columns={[
+                { head: "Matches" },
+                { head: "KOs" },
+                { head: "Faints" },
+                { head: "KOs − faints", signed: true },
+                { head: "Dealt", percent: true },
+                { head: "Took", percent: true },
+              ]}
+              opensOn={3}
+              rows={ranked.map((p) =>
+                row(p, [
+                  p.battles,
+                  allKos(p),
+                  p.faints,
+                  allKos(p) - p.faints,
+                  p.damage_dealt,
+                  p.damage_taken,
+                ]),
+              )}
             />
-            {ranked.length > SHOWN && (
-              <details className="space-y-3 text-sm">
-                <summary className="cursor-pointer">
-                  The other {ranked.length - SHOWN} Pokémon
-                </summary>
-                <PokemonTable
-                  label="Other Pokémon"
-                  rows={ranked.slice(SHOWN)}
-                  byId={byId}
-                  names={names}
-                />
-              </details>
-            )}
           </>
         ) : (
           <p className="text-sm text-muted">
@@ -90,6 +105,61 @@ async function SeasonResults({ season }: { season: Season }) {
           </p>
         )}
       </section>
+      {ranked.length > 0 && (
+        <>
+          <section className="space-y-3">
+            <h2 className="text-lg font-medium">Best defense</h2>
+            <p className="text-sm text-muted">
+              Damage absorbed plus healing, in % of a Pokémon&apos;s HP. Absorbed is what it took
+              from the opponent&apos;s move as it switched in, if it survived. Healing counts
+              teammates it healed.
+            </p>
+            <RankingTable
+              label="Best defense"
+              columns={[
+                { head: "Matches" },
+                { head: "Absorbed", percent: true },
+                { head: "Healed", percent: true },
+                { head: "Absorbed + healed", percent: true },
+              ]}
+              opensOn={3}
+              rows={bestDefense(pokemon).map((p) =>
+                row(p, [p.battles, p.absorbed, p.healed, p.absorbed + p.healed]),
+              )}
+            />
+          </section>
+          <section className="space-y-3">
+            <h2 className="text-lg font-medium">Best support</h2>
+            <p className="text-sm text-muted">
+              Average place is each Pokémon&apos;s place in the four numbers before it, averaged, so
+              lower is better. Turns lost are the ones opponents skipped to its paralysis, sleep or
+              freeze.
+            </p>
+            <RankingTable
+              label="Best support"
+              columns={[
+                { head: "Matches" },
+                { head: "Statuses" },
+                { head: "Status damage", percent: true },
+                { head: "Hazard damage", percent: true },
+                { head: "Turns lost" },
+                { head: "Average place", lowFirst: true },
+              ]}
+              opensOn={5}
+              rows={bestSupport(pokemon).map((p) =>
+                row(p, [
+                  p.battles,
+                  p.statuses,
+                  p.status_damage,
+                  p.hazard_damage,
+                  p.turns_lost,
+                  p.averagePlace,
+                ]),
+              )}
+            />
+          </section>
+        </>
+      )}
       <section className="space-y-3">
         <h2 className="text-lg font-medium">Coaches</h2>
         <CoachTable rows={coachStats(standings, pokemon)} mySlot={season.my_slot_id} />
@@ -106,59 +176,6 @@ async function SeasonResults({ season }: { season: Season }) {
 
 const CELL = "py-1.5 pl-4 text-right tabular-nums";
 const HEAD = "py-1 pl-4 text-right font-normal";
-
-function PokemonTable({
-  label,
-  rows,
-  byId,
-  names,
-}: {
-  label: string;
-  rows: SeasonPokemon[];
-  byId: Map<string, DraftMon>;
-  names: Map<number, string>;
-}) {
-  return (
-    <div className="overflow-x-auto">
-      <table aria-label={label} className="w-full text-left text-sm">
-        <thead className="text-muted">
-          <tr>
-            <th scope="col" className="py-1 font-normal">
-              Pokémon
-            </th>
-            <th scope="col" className="py-1 pl-4 font-normal">
-              Coach
-            </th>
-            {["Matches", "KOs", "Faints", "KOs − faints", "Dealt", "Took"].map((head) => (
-              <th key={head} scope="col" className={HEAD}>
-                {head}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((p) => (
-            <tr key={`${p.slot_id} ${p.species_id}`} className="border-t border-border">
-              <th scope="row" className="flex items-center gap-2 py-1 font-medium">
-                <Sprite id={byId.get(p.species_id)?.sprite ?? p.species_id} size={34} />
-                {byId.get(p.species_id)?.name ?? p.species_id}
-              </th>
-              <td className="py-1.5 pl-4">
-                {(p.slot_id !== null && names.get(p.slot_id)) || "A coach who left"}
-              </td>
-              <td className={CELL}>{p.battles}</td>
-              <td className={CELL}>{allKos(p)}</td>
-              <td className={CELL}>{p.faints}</td>
-              <td className={CELL}>{signed(allKos(p) - p.faints)}</td>
-              <td className={CELL}>{p.damage_dealt}%</td>
-              <td className={CELL}>{p.damage_taken}%</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 
 function CoachTable({ rows, mySlot }: { rows: CoachStats[]; mySlot: number }) {
   return (

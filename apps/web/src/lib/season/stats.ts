@@ -3,8 +3,7 @@ import type { BattlePokemon, PlayedSet, PoolStandings, SeasonPokemon } from "./t
 /** Knockouts a Pokémon caused, whether by a move or by something it left behind. */
 export const allKos = (p: { kos: number; indirect_kos: number }): number => p.kos + p.indirect_kos;
 
-/** Best offense first: KOs minus faints, as the League's sheets rank it, then most KOs. How to
- * measure the best defense is still open (docs/research-questions.md). */
+/** Best offense first: KOs minus faints, as the League's sheets rank it, then most KOs. */
 export function bestOffense(pokemon: readonly SeasonPokemon[]): SeasonPokemon[] {
   return pokemon.toSorted(
     (a, b) =>
@@ -12,6 +11,34 @@ export function bestOffense(pokemon: readonly SeasonPokemon[]): SeasonPokemon[] 
       allKos(b) - allKos(a) ||
       a.species_id.localeCompare(b.species_id),
   );
+}
+
+/** Best defense first: damage absorbed on switching in plus healing. Leaves out Pokémon with neither. */
+export function bestDefense(pokemon: readonly SeasonPokemon[]): SeasonPokemon[] {
+  const total = (p: SeasonPokemon) => p.absorbed + p.healed;
+  return pokemon
+    .filter((p) => total(p) > 0)
+    .toSorted((a, b) => total(b) - total(a) || a.species_id.localeCompare(b.species_id));
+}
+
+const SUPPORT = ["statuses", "status_damage", "hazard_damage", "turns_lost"] as const;
+
+export type Supporter = SeasonPokemon & { averagePlace: number };
+
+/** Best support first, by average place over each number on its own, because they're never added
+ * together. Level Pokémon share the better place. Leaves out Pokémon with none of it. */
+export function bestSupport(pokemon: readonly SeasonPokemon[]): Supporter[] {
+  const some = pokemon.filter((p) => SUPPORT.some((stat) => p[stat] > 0));
+  const place = (p: SeasonPokemon, stat: (typeof SUPPORT)[number]) =>
+    1 + some.filter((other) => other[stat] > p[stat]).length;
+  return some
+    .map((p) => ({
+      ...p,
+      averagePlace: SUPPORT.reduce((sum, stat) => sum + place(p, stat), 0) / SUPPORT.length,
+    }))
+    .toSorted(
+      (a, b) => a.averagePlace - b.averagePlace || a.species_id.localeCompare(b.species_id),
+    );
 }
 
 export interface CoachStats {

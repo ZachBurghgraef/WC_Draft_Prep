@@ -65,6 +65,8 @@ def test_adds_up_the_season(playing: Room) -> None:
     mon3 = totals[playing.zach_slot, "mon3"]
     assert (mon3["battles"], mon3["kos"], mon3["faints"]) == (2, 2, 0)
     assert totals[playing.misty_slot, "mon1"]["indirect_kos"] == 2
+    toxic = totals[playing.misty_slot, "mon1"]
+    assert (toxic["statuses"], toxic["status_damage"], toxic["hazard_damage"]) == (2, 200, 0)
 
     with playing.league.engine.begin() as db:  # an Admin calls the first one a Forfeit
         db.execute(update(matches).where(matches.c.id == 1).values(result="forfeit"))

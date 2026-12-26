@@ -220,6 +220,17 @@ export interface BattlePokemon {
   damage_dealt: number;
   damage_taken: number;
   switches_in: number;
+  /** % of max HP lost to the opponent's move as it switched in. */
+  absorbed: number;
+  /** % of max HP, teammates it healed included. */
+  healed: number;
+  /** Times it gave an opponent one. */
+  statuses: number;
+  /** From its poison, burns, Leech Seed and Curse. */
+  status_damage: number;
+  hazard_damage: number;
+  /** By opponents, to its paralysis, sleep or freeze. */
+  turns_lost: number;
   /** "move: Knock Off" to the turn it was first shown. */
   revealed: Record<string, number>;
   /** null for a Match played on the main Showdown site. */
@@ -248,4 +259,15 @@ export interface SeasonPokemon {
   damage_dealt: number;
   damage_taken: number;
   switches_in: number;
+  /** % of max HP lost to the opponent's move as it switched in. */
+  absorbed: number;
+  /** % of max HP, teammates it healed included. */
+  healed: number;
+  /** Times it gave an opponent one. */
+  statuses: number;
+  /** From its poison, burns, Leech Seed and Curse. */
+  status_damage: number;
+  hazard_damage: number;
+  /** By opponents, to its paralysis, sleep or freeze. */
+  turns_lost: number;
 }
