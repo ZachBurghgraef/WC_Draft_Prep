@@ -156,6 +156,12 @@ class BattlePokemon(BaseModel):
     damage_dealt: int  # % of max HP
     damage_taken: int
     switches_in: int
+    absorbed: int
+    healed: int
+    statuses: int
+    status_damage: int
+    hazard_damage: int
+    turns_lost: int
     revealed: dict[str, int]  # "move: Knock Off" -> the turn it was first shown
     set: PokemonSet | None  # none for a replay
 
@@ -180,6 +186,12 @@ class PokemonStatsOut(BaseModel):
     damage_dealt: int
     damage_taken: int
     switches_in: int
+    absorbed: int
+    healed: int
+    statuses: int
+    status_damage: int
+    hazard_damage: int
+    turns_lost: int
 
 
 @router.post("/battle-server/team-check", dependencies=[Depends(require_battle_server)])

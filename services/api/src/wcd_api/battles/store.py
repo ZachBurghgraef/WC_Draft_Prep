@@ -90,6 +90,12 @@ class SavedPokemon:
     damage_dealt: int
     damage_taken: int
     switches_in: int
+    absorbed: int
+    healed: int
+    statuses: int
+    status_damage: int
+    hazard_damage: int
+    turns_lost: int
     revealed: dict[str, int]
     set: dict[str, Any] | None
 
@@ -118,6 +124,12 @@ class SeasonTotals:
     damage_dealt: int
     damage_taken: int
     switches_in: int
+    absorbed: int
+    healed: int
+    statuses: int
+    status_damage: int
+    hazard_damage: int
+    turns_lost: int
 
 
 class BattleStore:
@@ -366,6 +378,12 @@ class BattleStore:
                     damage_dealt=r.damage_dealt,
                     damage_taken=r.damage_taken,
                     switches_in=r.switches_in,
+                    absorbed=r.absorbed,
+                    healed=r.healed,
+                    statuses=r.statuses,
+                    status_damage=r.status_damage,
+                    hazard_damage=r.hazard_damage,
+                    turns_lost=r.turns_lost,
                     revealed=r.revealed,
                     set=r.set,
                 )
@@ -407,6 +425,12 @@ class BattleStore:
                 damage_dealt=sum(r.damage_dealt for r in all_),
                 damage_taken=sum(r.damage_taken for r in all_),
                 switches_in=sum(r.switches_in for r in all_),
+                absorbed=sum(r.absorbed for r in all_),
+                healed=sum(r.healed for r in all_),
+                statuses=sum(r.statuses for r in all_),
+                status_damage=sum(r.status_damage for r in all_),
+                hazard_damage=sum(r.hazard_damage for r in all_),
+                turns_lost=sum(r.turns_lost for r in all_),
             )
             for (slot, species), all_ in together.items()
         ]
@@ -537,6 +561,12 @@ class BattleStore:
                     "damage_dealt": p.damage_dealt,
                     "damage_taken": p.damage_taken,
                     "switches_in": p.switches_in,
+                    "absorbed": p.absorbed,
+                    "healed": p.healed,
+                    "statuses": p.statuses,
+                    "status_damage": p.status_damage,
+                    "hazard_damage": p.hazard_damage,
+                    "turns_lost": p.turns_lost,
                     "revealed": p.revealed,
                     "set": sets.get((p.side, species[p.side, p.species])),
                 }
