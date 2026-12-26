@@ -41,6 +41,11 @@ export async function dropOffer(leagueId: number, seasonId: number, matchId: num
   return change("DELETE", leagueId, `/seasons/${seasonId}/matches/${matchId}/offer`);
 }
 
+/** Says the signed-in Coach will be late or can't make it. */
+export async function runningLate(leagueId: number, seasonId: number, matchId: number) {
+  return change("POST", leagueId, `/seasons/${seasonId}/matches/${matchId}/late`);
+}
+
 /** An Admin postpones without the Coaches. */
 export async function postpone(leagueId: number, seasonId: number, matchId: number) {
   return change("POST", leagueId, `/admin/seasons/${seasonId}/matches/${matchId}/postpone`);

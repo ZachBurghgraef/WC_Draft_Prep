@@ -35,10 +35,12 @@ from wcd_api.schedule.rules import (
     week_end,
 )
 from wcd_api.schedule.tables import (
+    arrivals,
     availabilities,
     late_notices,
     match_offers,
     matches,
+    no_shows,
     postponements,
     weeks,
 )
@@ -101,7 +103,17 @@ class Match:
     result: Result | None
     battle_id: int | None
     offer: Offer | None  # only for the two Coaches
+    late: tuple[int, ...]  # who said they'll be late or can't make it; not for other Coaches
     may_forfeit: bool
+
+
+@dataclass(frozen=True)
+class Alert:
+    """A Match nobody has decided that an Admin should look at."""
+
+    match_id: int
+    kind: str  # "no-show" | "may-force-forfeit" | "unplayed-after-catch-up"
+    slot_ids: tuple[int, ...]
 
 
 @dataclass(frozen=True)
@@ -144,6 +156,9 @@ class ScheduleStore:
                 o.match_id: Offer(o.slot_id, o.plays_at)
                 for o in db.execute(select(match_offers).where(match_offers.c.match_id.in_(ids)))
             }
+            late: dict[int, list[int]] = {}
+            for n in db.execute(select(late_notices).where(late_notices.c.match_id.in_(ids))):
+                late.setdefault(n.match_id, []).append(n.slot_id)
             # A Forfeit entered after a Battle was played doesn't count it.
             battle = _pairs(
                 db.execute(
@@ -180,6 +195,10 @@ class ScheduleStore:
                             offer=offers.get(m.id)
                             if m.result is None and slot_id in (m.slot_a_id, m.slot_b_id)
                             else None,
+                            late=tuple(late.get(m.id, ()))
+                            if m.result is None
+                            and (see_hidden or slot_id in (m.slot_a_id, m.slot_b_id))
+                            else (),
                             may_forfeit=m.result is not None
                             or may_forfeit(
                                 moved.get(m.id, 0),
@@ -219,7 +238,19 @@ class ScheduleStore:
             if at <= self._now():
                 raise ScheduleError("time-passed", "Choose a time that hasn't passed yet.")
             if self._offer(db, m, slot_id, at):
-                db.execute(update(matches).where(matches.c.id == match_id).values(plays_at=at))
+                self._play_at(db, match_id, at)
+
+    def running_late(self, season: Season, match_id: int, slot_id: int) -> None:
+        """Say you'll be late or can't make it, so missing the Match isn't a No-show."""
+        with self._engine.begin() as db:
+            m = self._to_play(db, season, match_id, slot_id)
+            if m.plays_at is None:
+                raise ScheduleError("no-time", "That match has no agreed time.")
+            this = (late_notices.c.match_id == match_id) & (late_notices.c.slot_id == slot_id)
+            db.execute(delete(late_notices).where(this))
+            db.execute(
+                insert(late_notices).values(match_id=match_id, slot_id=slot_id, at=self._now())
+            )
 
     def suggest_postponing(self, season: Season, match_id: int, slot_id: int) -> None:
         """Postpone the Match if the other Coach suggested it, or else suggest it to them."""
@@ -239,6 +270,13 @@ class ScheduleStore:
         with self._engine.begin() as db:
             self._to_play(db, season, match_id, slot_id)
             db.execute(delete(match_offers).where(match_offers.c.match_id == match_id))
+
+    @staticmethod
+    def _play_at(db: Connection, match_id: int, at: datetime | None) -> None:
+        """Set the agreed time. Who came or gave notice was about the old one."""
+        db.execute(update(matches).where(matches.c.id == match_id).values(plays_at=at))
+        for table in (match_offers, late_notices, arrivals):
+            db.execute(delete(table).where(table.c.match_id == match_id))
 
     def _to_play(self, db: Connection, season: Season, match_id: int, slot_id: int) -> Row[Any]:
         m = self._open_match(db, season, match_id, as_admin=False)
@@ -377,8 +415,7 @@ class ScheduleStore:
             this = matches.c.id == m.id
             match settled:
                 case PlayAt(at):
-                    db.execute(update(matches).where(this).values(plays_at=at))
-                    db.execute(delete(match_offers).where(match_offers.c.match_id == m.id))
+                    self._play_at(db, m.id, at)
                     agreed += [(slot, at) for slot in pair]
                 case Forfeited(absent):
                     present = [slot for slot in pair if slot not in absent]
@@ -399,8 +436,8 @@ class ScheduleStore:
     # --- Postponing -----------------------------------------------------------------------------
 
     def postpone_missed(self, season_of: Callable[[int], Season]) -> None:
-        """Postpone every Match that wasn't played in its Match Window. One with no week left to go
-        to stays where it is, for an Admin to decide."""
+        """Postpone every Match that wasn't played in its Match Window, and note who didn't come.
+        One with no week left to go to stays where it is, for an Admin to decide."""
         missed = (
             select(matches, weeks.c.season_id, weeks.c.number, weeks.c.starts_on)
             .join(weeks, weeks.c.id == matches.c.week_id)
@@ -413,6 +450,7 @@ class ScheduleStore:
             with self._engine.begin() as db:
                 self._lock(db, season)  # so a Battle that just ended isn't overlooked
                 for m in db.execute(missed.where(weeks.c.season_id == season.id)).all():
+                    self._note_no_shows(db, m)
                     with suppress(ScheduleError):
                         self._postpone(db, season, m, "window-missed")
 
@@ -423,11 +461,25 @@ class ScheduleStore:
                 match_id=match.id, from_week_id=match.week_id, reason=reason, at=self._now()
             )
         )
-        db.execute(
-            update(matches).where(matches.c.id == match.id).values(week_id=to, plays_at=None)
+        db.execute(update(matches).where(matches.c.id == match.id).values(week_id=to))
+        self._play_at(db, match.id, None)
+
+    @staticmethod
+    def _note_no_shows(db: Connection, match: Row[Any]) -> None:
+        absent = {match.slot_a_id, match.slot_b_id}
+        for table in (arrivals, late_notices):
+            came = select(table.c.slot_id).where(table.c.match_id == match.id)
+            absent -= set(db.execute(came).scalars())
+        known = (
+            select(no_shows.c.slot_id)
+            .where(no_shows.c.match_id == match.id)
+            .where(no_shows.c.plays_at == match.plays_at)
         )
-        for table in (match_offers, late_notices):
-            db.execute(delete(table).where(table.c.match_id == match.id))
+        # One with no week to go to is seen again every minute.
+        for slot in absent - set(db.execute(known).scalars()):
+            db.execute(
+                insert(no_shows).values(match_id=match.id, slot_id=slot, plays_at=match.plays_at)
+            )
 
     def _week_after(self, db: Connection, season: Season, match: Row[Any]) -> int:
         """The next week that isn't over."""
@@ -569,15 +621,35 @@ class ScheduleStore:
         """The Match is still to be played. A Battle that decided it is kept, but for no Match."""
         with self._engine.begin() as db:
             self._open_match(db, season, match_id)
-            db.execute(delete(match_offers).where(match_offers.c.match_id == match_id))
+            self._play_at(db, match_id, None)
             db.execute(update(battles).where(battles.c.match_id == match_id).values(match_id=None))
             db.execute(
                 update(matches)
                 .where(matches.c.id == match_id)
-                .values(
-                    result=None, winner_slot_id=None, margin=None, decided_at=None, plays_at=None
-                )
+                .values(result=None, winner_slot_id=None, margin=None, decided_at=None)
             )
+
+    def alerts(self, season: Season) -> list[Alert]:
+        """What an Admin should look at, in the Schedule's order. Deciding the Match ends them."""
+        with self._engine.connect() as db:
+            missed: dict[int, set[int]] = {}
+            for n in db.execute(select(no_shows)):
+                missed.setdefault(n.match_id, set()).add(n.slot_id)
+        schedule = self.weeks(season, 0, see_hidden=True)
+        found = []
+        for week in schedule:
+            over = week is schedule[-1] and week.ends_at <= self._now()
+            for m in week.matches:
+                if m.result is not None:
+                    continue
+                pair = (m.slot_a_id, m.slot_b_id)
+                if absent := tuple(slot for slot in pair if slot in missed.get(m.id, ())):
+                    found.append(Alert(m.id, "no-show", absent))
+                if over:
+                    found.append(Alert(m.id, "unplayed-after-catch-up", pair))
+                elif m.may_forfeit:
+                    found.append(Alert(m.id, "may-force-forfeit", pair))
+        return found
 
     def postpone(self, season: Season, match_id: int) -> None:
         """Postpone a Match for its Coaches, also after the Weekly Deadline."""
@@ -646,7 +718,7 @@ def _check_weeks(planned: Sequence[PlannedWeek]) -> None:
 
 def _delete_matches(db: Connection, ids: Iterable[int]) -> None:
     ids = list(ids)
-    for table in (postponements, late_notices, match_offers):
+    for table in (postponements, late_notices, match_offers, arrivals, no_shows):
         db.execute(delete(table).where(table.c.match_id.in_(ids)))
     db.execute(delete(matches).where(matches.c.id.in_(ids)))
 

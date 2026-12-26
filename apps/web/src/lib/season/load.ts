@@ -10,6 +10,7 @@ import type {
   DraftMon,
   DraftRoom,
   DraftStatus,
+  MatchAlert,
   PoolStandings,
   SavedBattle,
   Season,
@@ -95,6 +96,19 @@ export async function myAvailability(
   } catch (error) {
     // The site can be deployed before the server has this.
     if (error instanceof ApiError && error.status === 501) return undefined;
+    throw error;
+  }
+}
+
+/** Every Match an Admin should look at. */
+export async function matchAlerts(season: Season): Promise<MatchAlert[]> {
+  try {
+    return await api<MatchAlert[]>(`/admin/seasons/${season.id}/match-alerts`, {
+      token: await sessionToken(),
+    });
+  } catch (error) {
+    // The site can be deployed before the server has these.
+    if (error instanceof ApiError && error.status === 501) return [];
     throw error;
   }
 }

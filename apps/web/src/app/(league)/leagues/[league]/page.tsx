@@ -18,6 +18,7 @@ import { opponentsOf, type Team } from "@/lib/season/teams";
 import { dayText, tradesLeft } from "@/lib/season/trades";
 import type { DraftMon, Pool, Season, Trades, Week } from "@/lib/season/types";
 import { MonFace, TILE_GRID } from "../../draft/mon-tile";
+import { MatchAlerts } from "../../match-alerts";
 import { SeasonSoFar } from "./season-so-far";
 
 export const metadata: Metadata = { title: "League" };
@@ -48,7 +49,7 @@ export default async function LeaguePage({ params }: PageProps<"/leagues/[league
         )}
       </header>
       {season ? (
-        <Rosters season={season} pool={pool} />
+        <Rosters season={season} pool={pool} isAdmin={slot.is_admin} />
       ) : (
         <p className="text-sm text-muted">
           There&apos;s no season yet.{" "}
@@ -65,7 +66,15 @@ export default async function LeaguePage({ params }: PageProps<"/leagues/[league
   );
 }
 
-async function Rosters({ season, pool }: { season: Season; pool?: Pool }) {
+async function Rosters({
+  season,
+  pool,
+  isAdmin,
+}: {
+  season: Season;
+  pool?: Pool;
+  isAdmin: boolean;
+}) {
   const [teams, mons, trades, { weeks, standings }] = await Promise.all([
     seasonTeams(season),
     seasonMons(season),
@@ -78,6 +87,7 @@ async function Rosters({ season, pool }: { season: Season; pool?: Pool }) {
   const others = mine ? opponentsOf(teams, mine) : teams;
   return (
     <>
+      {isAdmin && <MatchAlerts season={season} weeks={weeks} />}
       {toAnswer && <WhenYoureFree season={season} week={toAnswer} />}
       {weeks.length > 0 && <SeasonSoFar season={season} weeks={weeks} standings={standings} />}
       <section className="space-y-4">
