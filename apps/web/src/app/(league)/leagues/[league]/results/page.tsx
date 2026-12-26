@@ -3,7 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { NotYet } from "@/components/not-yet";
 import { requireCoach } from "@/lib/access/session";
-import { leagueSeason, seasonMons, seasonPokemon, seasonSchedule } from "@/lib/season/load";
+import { getFormat } from "@/lib/format";
+import { flipsMatchup } from "@/lib/one-on-one/defense-boosts";
+import {
+  defenseBoosts,
+  leagueSeason,
+  seasonMons,
+  seasonPokemon,
+  seasonSchedule,
+} from "@/lib/season/load";
 import { coachNames, outcome, signed } from "@/lib/season/schedule";
 import {
   allKos,
@@ -46,8 +54,9 @@ export default async function ResultsPage({ params }: PageProps<"/leagues/[leagu
 }
 
 async function SeasonResults({ season }: { season: Season }) {
-  const [pokemon, mons, { weeks, standings }] = await Promise.all([
+  const [pokemon, boosts, mons, { weeks, standings }] = await Promise.all([
     seasonPokemon(season),
+    defenseBoosts(season),
     seasonMons(season),
     seasonSchedule(season),
   ]);
@@ -62,6 +71,8 @@ async function SeasonResults({ season }: { season: Season }) {
   const names = coachNames(season);
   const byId = new Map(mons.map((mon) => [mon.id, mon]));
   const ranked = bestOffense(pokemon);
+  const format = getFormat(season.format_id);
+  const flips = boosts.filter((boost) => flipsMatchup(format, boost));
   const row = (p: SeasonPokemon, numbers: number[]): RankingRow => ({
     key: `${p.slot_id} ${p.species_id}`,
     name: byId.get(p.species_id)?.name ?? p.species_id,
@@ -113,9 +124,11 @@ async function SeasonResults({ season }: { season: Season }) {
           <section className="space-y-3">
             <h2 className="text-lg font-medium">Best defense</h2>
             <p className="text-sm text-muted">
-              Damage absorbed plus healing, in % of a Pokémon&apos;s HP. Absorbed is what it took
-              from the opponent&apos;s move as it switched in, if it survived. Healing counts
-              teammates it healed.
+              Average place is each Pokémon&apos;s place in the three numbers before it, averaged,
+              so lower is better. Absorbed is what it took from the opponent&apos;s move as it
+              switched in, if it survived. Healed counts teammates too. Matchups flipped are the
+              times a move like Iron Defense won it the 1v1 in front of it, in matches on our own
+              server.
             </p>
             <RankingTable
               label="Best defense"
@@ -123,11 +136,12 @@ async function SeasonResults({ season }: { season: Season }) {
                 { head: "Matches" },
                 { head: "Absorbed", percent: true },
                 { head: "Healed", percent: true },
-                { head: "Absorbed + healed", percent: true },
+                { head: "Matchups flipped" },
+                { head: "Average place", lowFirst: true },
               ]}
-              opensOn={3}
-              rows={bestDefense(pokemon).map((p) =>
-                row(p, [p.battles, p.absorbed, p.healed, p.absorbed + p.healed]),
+              opensOn={4}
+              rows={bestDefense(pokemon, flips).map((p) =>
+                row(p, [p.battles, p.absorbed, p.healed, p.flipped, p.averagePlace]),
               )}
             />
           </section>

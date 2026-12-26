@@ -55,6 +55,8 @@ export type FormatMove = {
   traits: readonly MoveTrait[];
   /** What it hits with, or null for a status move. */
   attack: FormatAttack | null;
+  /** Share of its full health it can restore to its user each turn. Undefined for none. */
+  heals?: number;
 };
 
 export type FormatAttack = {
@@ -89,6 +91,10 @@ export type Fighter = {
   boosts?: Boosts;
   /** The type it has Terastallized into. */
   tera?: string;
+  /** Share of its health left. Full without it. */
+  hp?: number;
+  /** As Showdown writes it: "brn", "par", "psn" or "tox". */
+  status?: string;
 };
 
 export type GameFormat = {
@@ -139,6 +145,11 @@ export type GameFormat = {
    * assumes no weather, terrain or critical hit, and the fewest hits the attacker can roll.
    */
   damage(attacker: Fighter, target: Fighter, move: string): { low: number; high: number };
+  /** Its Speed right now, with its item, boosts and status counted. */
+  speed(fighter: Fighter): number;
+  /** The share of its health it gains (or loses, below 0) at the end of a turn from its item and
+   * status. */
+  endOfTurn(fighter: Fighter): number;
   /** A stat as this generation works it out, at level 100 with the best IVs. */
   calcStat(stat: StatId, base: number, evs: number, nature?: string): number;
 };
