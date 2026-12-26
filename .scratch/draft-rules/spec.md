@@ -10,6 +10,8 @@ final say.
   2026-12-26). The pick panel and trade form do too.
 - A planner board marks its **Tera Captains** and saves them. The planner holds them to the
   **Season's** limits: how many, and their points together (Zach, 2026-12-26).
+- The planner refuses a Pokémon that leaves too few points to fill the **Roster**, by the **Draft's**
+  rule (Zach, 2026-12-26).
 
 ## Next, as its own change
 
@@ -20,6 +22,5 @@ another. What the knowledge graph could add is open: `docs/research-questions.md
 
 ## Still open
 
-- Whether the planner refuses a Pokémon that leaves too few points to fill the **Roster**.
 - What happens to a saved board that stops being allowed.
 - Whether the site and the API are tested against one shared list of example cases.
