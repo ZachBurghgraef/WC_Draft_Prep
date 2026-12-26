@@ -21,7 +21,7 @@
   knowledge to the whole **League**, revealed or not. Don't ask again or design around hiding them.
 - Keep `docs/research-questions.md` current: add any experiment or research question a spec
   leaves open, and close entries with their answer when settled. Raise its standing questions
-  (such as player skill in the recommender) whenever that area is revisited.
+  whenever that area is revisited, but not ones marked paused (such as player skill in the recommender).
 - Reviewing or walking through a PR with Zach, or writing a PR's Evidence section: follow
   `docs/pr-review.md`.
 

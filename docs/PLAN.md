@@ -393,7 +393,7 @@ needs a long-lived stateful process.
 ## Open questions
 
 The recommender design has its own open questions in `.scratch/recommender/spec.md`, including
-a standing one on player skill that should be raised every time the recommender is revisited.
+one on player skill that is paused until Zach brings it back.
 Every other product question asked so far is answered in
 `.scratch/league-platform-v1/issues/`. A few answers rest on stated assumptions (marked
 "Assumed" in each ticket) that are worth a quick confirmation.
