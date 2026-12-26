@@ -6,8 +6,8 @@ Until now the size was fixed once a Draft started, so every Draft so far used it
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0010"
-down_revision = "0009"
+revision = "0012"
+down_revision = "0011"
 
 
 def upgrade() -> None:

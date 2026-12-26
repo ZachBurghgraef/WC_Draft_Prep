@@ -67,7 +67,7 @@ def test_the_live_database_gains_the_new_tables_and_keeps_every_row(tmp_path: Pa
 
 def test_a_draft_from_before_keeps_its_seasons_roster_size(tmp_path: Path) -> None:
     engine = database(tmp_path, BEFORE_MIGRATIONS.read_text())
-    bring_up_to_date(engine, "0009")
+    bring_up_to_date(engine, "0011")
     with engine.begin() as db:
         league = db.execute(text("select min(id) from league")).scalar_one()
         for season, size in ((1, 8), (2, 6)):
