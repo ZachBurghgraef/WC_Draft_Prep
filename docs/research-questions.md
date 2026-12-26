@@ -8,10 +8,10 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ## Open
 
-### Player skill in the recommender (standing: raise every time)
+### Player skill in the recommender (paused: don't raise until Zach brings it back)
 
 - **Question:** Should the recommender, and its back-test, account for how good each **Coach** is? If so, how?
-- **Source:** `.scratch/recommender/spec.md` (Zach, 2026-12-20). Ignored for now by choice, but Zach asked that it be raised every time the recommender is revisited.
+- **Source:** `.scratch/recommender/spec.md` (Zach, 2026-12-20). Ignored for now by choice, but Zach asked that it be raised every time the recommender is revisited. Zach paused that on 2026-12-26: leave it out of conversations until Zach comes back to it.
 - **Proposed approach (Zach, voice call 2026-12-21):** our **League** is not high level and **Coach** skill varies a lot, so our own results are a noisy measure of **Roster** strength. Use teams drafted in Showdown draft formats, and their results, as the back-test's ground truth; use our own **League**'s **Match** results as a secondary check.
 - **Why skill still matters there:** confounding. Good **Coaches** both draft well and win, so a score can look predictive because it tracks who drafted the **Roster**, not how strong the **Roster** is. Public Showdown replays of *ladder* games carry each player's rating, but draft-format replays do not (see the gut check below), so in draft data skill has to be estimated from players' other ladders or fitted from results.
 - **Working assumption (Zach, voice call 2026-12-26):** player skill does not matter when judging the recommender, so results are taken at face value and no skill rating is built for it. The catch is the confounding above: a good result may come from a strong player, not a strong **Roster**. The sub-questions below only matter if this assumption is dropped. It does not cover the separate skill score in `.scratch/player-skill/spec.md`.
@@ -25,7 +25,7 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
     - Draft replays carry **no rating** (`rating: null`, no `|rated|` line) and the draft ladders are essentially empty, so skill has to come from each player's ratings on *other* ladders (`/users/<id>.json`). Those are current values, not the rating at game time, and players who mostly play randoms or doubles are rated on a different skill.
     - A replay shows only the six Pokémon brought, not the drafted **Roster**, and not the league's point values or tiers. Scoring a whole **Roster** needs the league's own sheet.
     - Only uploaded replays are searchable, so the sample is whatever players chose to save (another selection effect alongside attrition).
-- **Status:** open, with skill assumed not to matter for now (2026-12-26). On 2026-12-25 Zach left the recommender unbuilt and this question open; the back-end skeleton answers "not built yet" for recommendations.
+- **Status:** open but paused, with skill assumed not to matter for now (Zach, 2026-12-26). On 2026-12-25 Zach left the recommender unbuilt and this question open; the back-end skeleton answers "not built yet" for recommendations.
 
 ### What a lead tells you, and when
 

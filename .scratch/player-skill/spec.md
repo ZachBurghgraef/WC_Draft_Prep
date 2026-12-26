@@ -9,7 +9,7 @@ A plan, not a build ticket. Three labels keep its sources apart:
   skill score: Zach has accepted or rejected each one.
 - **Proposed**: added while writing this plan, to make an idea concrete. Zach hasn't confirmed it.
 
-> **Standing question: player skill in the recommender.** This plan is one possible way to measure
+> **Paused question: player skill in the recommender.** This plan is one possible way to measure
 > **Coach** skill. It doesn't settle whether or how the recommender and its back-test should use it.
 > See [Link to the recommender](#link-to-the-recommender).
 
