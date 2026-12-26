@@ -331,8 +331,10 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     the play-by-play, turn slider, speed and either side's view.
   - [ ] Search the finished **Battles** by **Coach**, Pokémon, week or **Pool**, and the **Live Calc** in the replay.
   - [x] Per-Pokémon stats (KOs, indirect KOs, faints, damage, switches, what was revealed) from our own
-    **Battles** and from replays: a page for each **Match** with both **Teams**, and best offense and **Coach** stats
-    on Results.
+    **Battles** and from replays: a page for each **Match** with both **Teams**, and **Coach** stats and
+    the best offense, defense and support on Results.
+  - [ ] Count moves like Iron Defense toward best defense when they flip the 1v1 against the Pokémon in front. Needs
+    the 1v1 calculation (`.scratch/player-skill/spec.md`).
 - [ ] **M7 Draft recommender v1.** One recommended pick per turn: top-point star first, then
   offensive synergy (placeholder score) unless a high-value Pokémon is still on the board, then
   low-point picks that fill weaknesses for picks 6 to 8.

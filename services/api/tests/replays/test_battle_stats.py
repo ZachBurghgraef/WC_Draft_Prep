@@ -139,3 +139,105 @@ def test_a_disguised_zoroark_gets_the_credit() -> None:
         ).pokemon
     }
     assert (seen["Zoroark"].kos, seen["Garchomp"].kos) == (1, 0)
+
+
+def test_a_wall_absorbs_the_move_it_switched_in_on() -> None:
+    seen = stats("""\
+|-damage|p1a: Chompy|90/100
+|turn|2
+|switch|p1a: Glimmora|Glimmora, M|100/100
+|-damage|p1a: Glimmora|88/100|[from] Stealth Rock
+|move|p2a: Bear|Close Combat|p1a: Glimmora
+|-damage|p1a: Glimmora|60/100
+|turn|3
+|move|p2a: Bear|Close Combat|p1a: Glimmora
+|-damage|p1a: Glimmora|30/100
+|turn|4
+|switch|p1a: Chompy|Garchomp, F|20/100
+|move|p2a: Bear|Close Combat|p1a: Chompy
+|-damage|p1a: Chompy|0 fnt
+|faint|p1a: Chompy
+|
+|upkeep
+|drag|p1a: Glimmora|Glimmora, M|30/100
+|move|p2a: Bear|Close Combat|p1a: Glimmora
+|-damage|p1a: Glimmora|10/100
+""")
+    assert seen["Glimmora"].absorbed == 28  # not the rocks, the next turn or after being dragged in
+    assert seen["Garchomp"].absorbed == 0  # a sack isn't a wall
+
+
+def test_counts_healing_for_whoever_did_it() -> None:
+    seen = stats("""\
+|move|p2a: Bear|Close Combat|p1a: Chompy
+|-damage|p1a: Chompy|20/100
+|move|p1a: Chompy|Wish|p1a: Chompy
+|turn|2
+|switch|p1a: Glimmora|Glimmora, M|100/100
+|move|p2a: Bear|Drain Punch|p1a: Glimmora
+|-damage|p1a: Glimmora|40/100
+|-damage|p2a: Bear|50/100|[from] item: Rocky Helmet|[of] p1a: Glimmora
+|-heal|p2a: Bear|80/100|[from] drain|[of] p1a: Glimmora
+|
+|-heal|p1a: Glimmora|90/100|[from] move: Wish|[wisher] Chompy
+|turn|3
+|move|p1a: Glimmora|Pain Split|p2a: Bear
+|-sethp|p2a: Bear|85/100|[from] move: Pain Split
+|-sethp|p1a: Glimmora|85/100|[from] move: Pain Split|[silent]
+|turn|4
+|switch|p1a: Chompy|Garchomp, F|53/100
+|turn|5
+|move|p1a: Chompy|Healing Wish|p1a: Chompy
+|faint|p1a: Chompy
+|switch|p1a: Glimmora|Glimmora, M|85/100
+|-heal|p1a: Glimmora|100/100|[from] move: Healing Wish
+""")
+    assert seen["Urshifu-Rapid-Strike"].healed == 30
+    assert seen["Garchomp"].healed == 50 + 33 + 15  # Wish, Regenerator, Healing Wish
+    assert seen["Glimmora"].healed == 0
+
+
+def test_a_disguise_is_not_healing() -> None:
+    log = (
+        START.replace("|poke|p1|Glimmora, M|", "|poke|p1|Zoroark, M|")
+        + """\
+|move|p2a: Bear|Close Combat|p1a: Chompy
+|-damage|p1a: Chompy|30/100
+|turn|2
+|switch|p1a: Chompy|Garchomp, F|100/100
+|replace|p1a: Zoro|Zoroark, M
+"""
+    )
+    assert {p.healed for p in read_battle(log).pokemon} == {0}
+
+
+def test_credits_statuses_hazards_and_the_turns_they_cost() -> None:
+    seen = stats("""\
+|move|p1a: Chompy|Spikes|p2a: Bear
+|-sidestart|p2: Gary K.|Spikes
+|turn|2
+|move|p1a: Chompy|Toxic|p2a: Bear
+|-status|p2a: Bear|tox
+|
+|-damage|p2a: Bear|94/100 tox|[from] psn
+|turn|3
+|switch|p2a: Weavile|Weavile, M|100/100
+|-damage|p2a: Weavile|88/100|[from] Spikes
+|move|p1a: Chompy|Spore|p2a: Weavile
+|-status|p2a: Weavile|slp|[from] move: Spore
+|turn|4
+|cant|p2a: Weavile|slp
+|turn|5
+|cant|p2a: Weavile|slp
+|move|p2a: Weavile|Sleep Talk|p2a: Weavile
+|turn|6
+|-curestatus|p2a: Weavile|slp|[msg]
+|move|p2a: Weavile|Rest|p2a: Weavile
+|-status|p2a: Weavile|slp|[from] move: Rest
+|turn|7
+|cant|p2a: Weavile|slp
+""")
+    chomp = seen["Garchomp"]
+    assert (chomp.statuses, chomp.status_damage, chomp.hazard_damage) == (2, 6, 12)
+    assert chomp.turns_lost == 1  # not the Sleep Talk turn, or its own Rest
+    assert seen["Weavile"].statuses == 0
