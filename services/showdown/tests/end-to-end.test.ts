@@ -373,7 +373,8 @@ describe("overlay end to end (M3)", () => {
     ]);
     expect(report.spectator_view).toMatch(/\|-terastallize\|p[12]a: Garchomp\|Ghost/);
     // Exact HP is only in the Full Log. The Spectator View has percentages.
-    expect(report.full_log).toMatch(/\|-damage\|p[12]a: Blissey\|\d+\/7\d\d/);
+    // Read from Blissey coming in, because a critical hit can knock it out without any HP to show.
+    expect(report.full_log).toMatch(/\|switch\|p[12]a: Blissey\|[^\n]*\|714\/714/);
     expect(report.spectator_view).not.toMatch(/\/7\d\d|\|split\|/);
 
     // The input log alone plays the same battle again.
@@ -386,7 +387,7 @@ describe("overlay end to end (M3)", () => {
     const again = new BattleStream();
     await again.write(report.input_log);
     expect(again.battle.winner).toBe("Surge");
-    const exactHp = (log: string[]) => log.filter((l) => /^\|-damage\|.*\/714/.test(l));
+    const exactHp = (log: string[]) => log.filter((l) => /\|\d+\/714/.test(l));
     expect(exactHp(again.battle.log)).toEqual(exactHp(report.full_log.split("\n")));
     misty.close();
     surge.close();
