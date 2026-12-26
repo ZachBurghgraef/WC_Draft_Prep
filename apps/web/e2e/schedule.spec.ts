@@ -113,5 +113,21 @@ test("an admin enters the schedule and results, and two coaches postpone a match
   await erika.getByRole("link", { name: "Brock vs Erika" }).click();
   await erika.getByRole("button", { name: "Agree", exact: true }).click();
   await expect(erika.getByText("Week 3 · Not played yet · postponed 2 times")).toBeVisible();
+
+  // Week 2 is next. She doesn't know if she plays in it, but is asked when she's free.
+  await erika.goto("/leagues");
+  await erika.getByRole("link", { name: /Schedule Test League/ }).click();
+  await expect(erika.getByText(/Say when you can play in week 2 by/)).toBeVisible();
+  await erika.getByRole("link", { name: "Say when you're free" }).click();
+  const saturday = erika.getByRole("group", { name: "Saturday, January 7" });
+  await saturday.getByText("7 PM", { exact: true }).click();
+  await saturday.getByText("8 PM", { exact: true }).click();
+  await erika.getByRole("button", { name: "Save these times" }).click();
+  await expect(erika.getByRole("status")).toHaveText("Your times are saved.");
+  await erika.reload();
+  await expect(saturday.getByRole("checkbox", { name: "8 PM" })).toBeChecked();
+  await expect(erika.getByRole("checkbox", { checked: true })).toHaveCount(2);
+  await erika.getByRole("link", { name: "← Schedule Test League" }).click();
+  await expect(erika.getByText(/You've said when you can play in week 2/)).toBeVisible();
   await context.close();
 });

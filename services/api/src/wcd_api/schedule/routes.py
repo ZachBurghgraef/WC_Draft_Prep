@@ -1,10 +1,10 @@
-"""HTTP routes for the Schedule, Matches and standings (M4). Availability, late
-notices and match alerts still answer 501.
+"""HTTP routes for the Schedule, Matches and standings (M4). Late notices
+and match alerts still answer 501.
 
 Any Coach in the League:
 - `GET  /seasons/{id}/schedule`       weeks and Matches, with agreed times
 - `GET  /seasons/{id}/standings`      each Pool's table
-- `GET/PUT /seasons/{id}/weeks/{number}/availability`   the signed-in Coach's own
+- `GET/PUT /seasons/{id}/weeks/{number}/availability`   the signed-in Coach's own, and only theirs
 
 The two Coaches in a Match:
 - `PUT  /seasons/{id}/matches/{match}/time`       suggest a time, or agree to the other's
@@ -37,7 +37,7 @@ from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from wcd_api.access.routes import get_engine
 from wcd_api.membership import InSeason, SeasonAdmin
 from wcd_api.not_built import NotBuiltYet
-from wcd_api.schedule.rules import Pairing, round_robin, standings
+from wcd_api.schedule.rules import Pairing, TimeRange, round_robin, standings
 from wcd_api.schedule.store import PlannedMatch, PlannedWeek, ScheduleError, ScheduleStore
 
 router = APIRouter()
@@ -93,6 +93,7 @@ class WeekOut(BaseModel):
     kind: WeekKind
     starts_on: date
     deadline: datetime
+    ends_at: datetime  # Availability is for between the deadline and this
     current: bool  # the week we're in; before the Season, none is
     # A Rivalry Week that hasn't begun: only Admins see more than the Matches postponed into it.
     hidden: bool
@@ -188,15 +189,23 @@ def season_standings(season_id: int, member: InSeason, store: Schedules) -> list
 
 
 @router.get("/seasons/{season_id}/weeks/{number}/availability")
-def my_availability(season_id: int, number: int, member: InSeason) -> AvailabilityBody | None:
-    raise NotBuiltYet("Availability", "M4")
+def my_availability(
+    season_id: int, number: int, member: InSeason, store: Schedules
+) -> AvailabilityBody | None:
+    with refusing():
+        times = store.availability(member.season, number, member.slot_id)
+    if times is None:
+        return None
+    return AvailabilityBody(times=[TimeRangeBody(start=t.start, end=t.end) for t in times])
 
 
 @router.put("/seasons/{season_id}/weeks/{number}/availability", status_code=204)
 def enter_availability(
-    season_id: int, number: int, body: AvailabilityBody, member: InSeason
+    season_id: int, number: int, body: AvailabilityBody, member: InSeason, store: Schedules
 ) -> None:
-    raise NotBuiltYet("Availability", "M4")
+    times = [TimeRange(t.start, t.end) for t in body.times]
+    with refusing():
+        store.enter_availability(member.season, number, member.slot_id, times)
 
 
 @router.put("/seasons/{season_id}/matches/{match_id}/time", status_code=204)

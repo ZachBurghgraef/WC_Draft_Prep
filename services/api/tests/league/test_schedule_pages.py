@@ -55,8 +55,9 @@ def test_the_schedule_has_every_week_with_its_deadline_and_results(
     season_id, _, misty = season
     first, second, third = get(league, f"/seasons/{season_id}/schedule", league.admin())
     assert [w["current"] for w in (first, second, third)] == [True, False, False]
-    # Sunday 11:59 PM Eastern, the default Weekly Deadline.
-    assert datetime.fromisoformat(first["deadline"]) == datetime(2027, 1, 11, 4, 59, tzinfo=UTC)
+    # It starts on a Monday, so Thursday 11:59 PM Eastern, the default Weekly Deadline.
+    assert datetime.fromisoformat(first["deadline"]) == datetime(2027, 1, 8, 4, 59, tzinfo=UTC)
+    assert datetime.fromisoformat(first["ends_at"]) == datetime(2027, 1, 11, 5, tzinfo=UTC)
     assert first["matches"][0]["result"] == {
         "result": "battle",
         "winner_slot_id": misty,

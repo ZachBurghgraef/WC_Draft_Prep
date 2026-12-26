@@ -142,11 +142,11 @@ A **Coach** who misses the **Match Window** without warning their opponent or fl
 _Avoid_: No-call no-show, absence, ghosting
 
 **Weekly Deadline**:
-The fixed day and time each week by which **Coaches** must enter **Availability** or agree a **Postponement**; set by **Admins**. Not a deadline for playing the **Match**.
+The day of each week, counted from the day it starts, and the time by which **Coaches** must enter **Availability** or agree a **Match** time or a **Postponement**; set by **Admins**, and 11:59 PM Eastern on the fourth day unless they change it. Not a deadline for playing the **Match**: that happens in what's left of the week.
 _Avoid_: Cutoff, due date
 
 **Availability**:
-The times in a week a **Coach** says they can play their **Match**.
+The times after a week's **Weekly Deadline** at which a **Coach** says they can play their **Match**. Only that **Coach** sees them, and they're deleted when the week is over.
 _Avoid_: Schedule (means the season's pairings), free times
 
 **Postponement**:
@@ -154,7 +154,7 @@ Moving a **Match** to the next week, agreed before the **Weekly Deadline**, or a
 _Avoid_: Extension, reschedule, delay
 
 **Forfeit**:
-Losing a **Match** without playing, by missing the **Weekly Deadline** for **Availability** or by an **Admin** forcing it after more than two **Postponements**; it counts as a loss and −3 **Differential** for them, and a win and +3 for the opponent. Giving up during the **Battle** isn't one: that loses by the winner's Pokémon left.
+Losing a **Match** without playing, by missing the **Weekly Deadline** without a **Match** time, or by an **Admin** forcing it after more than two **Postponements**; it counts as a loss and −3 **Differential** for them, and a win and +3 for the opponent. Giving up during the **Battle** isn't one: that loses by the winner's Pokémon left.
 _Avoid_: DQ, default
 
 **Double Forfeit**:

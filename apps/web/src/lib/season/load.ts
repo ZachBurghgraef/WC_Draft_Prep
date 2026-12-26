@@ -15,6 +15,7 @@ import type {
   Season,
   SeasonPokemon,
   TierEntry,
+  TimeRange,
   Trades,
   Week,
 } from "./types";
@@ -75,6 +76,25 @@ export async function seasonSchedule(
   } catch (error) {
     // The site can be deployed before the server has these.
     if (error instanceof ApiError && error.status === 501) return { weeks: [], standings: [] };
+    throw error;
+  }
+}
+
+/** When the signed-in Coach said they're free that week, or null if they haven't. undefined: the
+ * server can't take it yet. */
+export async function myAvailability(
+  season: Season,
+  week: number,
+): Promise<TimeRange[] | null | undefined> {
+  try {
+    const answer = await api<{ times: TimeRange[] } | null>(
+      `/seasons/${season.id}/weeks/${week}/availability`,
+      { token: await sessionToken() },
+    );
+    return answer && answer.times;
+  } catch (error) {
+    // The site can be deployed before the server has this.
+    if (error instanceof ApiError && error.status === 501) return undefined;
     throw error;
   }
 }

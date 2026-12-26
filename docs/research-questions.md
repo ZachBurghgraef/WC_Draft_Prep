@@ -159,13 +159,6 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** playable Learn lessons, `apps/web/src/lib/learn/` (2026-12-23)
 - **Status:** open
 
-### Which week's Availability is the Weekly Deadline for?
-
-- **Question:** the default **Weekly Deadline**, Sunday 11:59 PM, comes at the end of a week that starts on Monday. Is a week's **Availability** due then, or on the Sunday before the week starts, while it can still be played?
-- **Going with, for Postponements only:** the end of the **Match's** own week, which is what the site already shows. **Coaches** can agree to postpone until then.
-- **Source:** `deadline` in `services/api/src/wcd_api/schedule/rules.py`; needed before **Availability** is built.
-- **Status:** open, ask Zach
-
 ### Playoffs
 
 - **Question:** How do playoffs work, and do they bring **Pools** together? Not designed yet.
@@ -266,6 +259,13 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Status:** open
 
 ## Closed
+
+### Which week's Availability is the Weekly Deadline for?
+
+- **Question:** the default **Weekly Deadline**, Sunday 11:59 PM, comes at the end of a week that starts on Monday. Is a week's **Availability** due then, or on the Sunday before the week starts, while it can still be played?
+- **Answer:** neither. It's halfway through the **Match's** own week, counted from the day the week starts: 11:59 PM Eastern on the fourth day, so Thursday for a week that starts on a Monday (Zach, 2026-12-26). **Matches** are played in what's left. An **Admin** can change the day and time.
+- **Source:** `deadline` in `services/api/src/wcd_api/schedule/rules.py`
+- **Status:** closed
 
 ### MVP race formula for Pokémon
 

@@ -3,17 +3,17 @@ played, and the standings. `tests/league/` holds the planned tests for each."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from datetime import time as clock_time
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from wcd_api.not_built import NotBuiltYet
-
 FORFEIT_DIFFERENTIAL = 3
 MATCH_WINDOW = timedelta(hours=5)  # either side of the agreed time
+MATCH_LENGTH = timedelta(hours=1)  # how long both Coaches have to be free
+NOTICE = timedelta(hours=12)  # before a time the site picked, when there's a choice
 POSTPONEMENTS_BEFORE_FORCED_FORFEIT = 2  # an Admin may force one after more than this many
 
 
@@ -59,11 +59,51 @@ class Forfeited:
 
 
 def settle_time(
-    pairing: Pairing, times_a: Sequence[TimeRange] | None, times_b: Sequence[TimeRange] | None
+    pairing: Pairing,
+    times_a: Sequence[TimeRange] | None,
+    times_b: Sequence[TimeRange] | None,
+    *,
+    now: datetime,
+    busy: Sequence[datetime] = (),
 ) -> PlayAt | Postpone | Forfeited:
     """What happens to a Match at the Weekly Deadline. None means that Coach never entered
-    Availability, which is a Forfeit; an empty list means they entered it and are never free."""
-    raise NotBuiltYet("Match times", "M4")
+    Availability, which is a Forfeit; an empty list means they entered it and are never free.
+    `busy` is when either Coach already plays someone else."""
+    absent = [
+        slot
+        for slot, times in ((pairing.slot_a_id, times_a), (pairing.slot_b_id, times_b))
+        if times is None
+    ]
+    if absent:
+        return Forfeited(tuple(absent))
+    possible = [
+        at
+        for a in times_a or ()
+        for b in times_b or ()
+        for at in _starts(max(a.start, b.start), min(a.end, b.end))
+        if at >= now and all(abs(at - other) >= MATCH_LENGTH for other in busy)
+    ]
+    if not possible:
+        return Postpone()
+    return PlayAt(min((at for at in possible if at >= now + NOTICE), default=min(possible)))
+
+
+def _starts(start: datetime, end: datetime) -> Iterator[datetime]:
+    """Every hour from `start` at which a Match would be over by `end`."""
+    while start + MATCH_LENGTH <= end:
+        yield start
+        start += timedelta(hours=1)
+
+
+def joined(times: Sequence[TimeRange]) -> list[TimeRange]:
+    """The same times in order, with those that touch or overlap as one."""
+    found: list[TimeRange] = []
+    for t in sorted(times, key=lambda t: t.start):
+        if found and t.start <= found[-1].end:
+            found[-1] = TimeRange(found[-1].start, max(found[-1].end, t.end))
+        else:
+            found.append(t)
+    return found
 
 
 @dataclass(frozen=True)
@@ -139,6 +179,15 @@ def is_secret(kind: str, starts_on: date, zone: str, now: datetime, *, postponem
 
 
 def deadline(starts_on: date, day: int, time: str, zone: str) -> datetime:
-    """A week's Weekly Deadline: the first `day` (0 is Monday) on or after the week starts."""
-    on = starts_on + timedelta(days=(day - starts_on.weekday()) % 7)
+    """A week's Weekly Deadline. `day` counts from the day the week starts, which is 0, so the
+    deadline moves along when a week starts on another day."""
+    on = starts_on + timedelta(days=day)
     return datetime.combine(on, clock_time.fromisoformat(time), ZoneInfo(zone))
+
+
+def week_end(starts_on: date, next_starts_on: date | None, zone: str) -> datetime:
+    """When a week is over: after seven days, or when the next one starts if that's sooner."""
+    after = starts_on + timedelta(days=7)
+    if next_starts_on is not None:
+        after = min(after, next_starts_on)
+    return datetime.combine(after, clock_time(), ZoneInfo(zone))
