@@ -114,11 +114,18 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
 - **Status:** open
 
-### MVP race formula for Pokémon
+### Best defense: how to rank walls and support
 
-- **Question:** How should the season MVP race rank Pokémon? KOs minus faints is the placeholder, but it favours attackers over walls and support. Should indirect KOs credit the Pokémon that caused them, and does a second race (damage taken, healing) cover support? How did the league's old Excel sheets rank it, and which past stats can be imported?
-- **First look at a past Season's sheets (2026-12-25):** they rank by KOs minus faints, so our placeholder matches them. The KO entries are typed by hand and some don't add up (swapped columns, missing faints), and no replay links are kept, so imported stats need checking first.
-- **Built for now (2026-12-25):** KOs minus faints, then most KOs, with indirect KOs credited to the Pokémon that caused them. Damage dealt and taken are shown beside it but don't count. Nobody is credited when a Pokémon knocks itself out (recoil, Life Orb, Explosion).
+- **Question:** Results ranks the season's best offense by KOs minus faints, which passes over walls and support. What should a "best defense" ranking measure? Candidates: damage taken without fainting, damage absorbed on switching in, healing, 1v1s it stopped, and KOs it set up for others.
+- **Decided (Zach, voice call 2026-12-26):** what was called the MVP race is "Best offense", ranked as before. Metrics for best defense come later.
+- **What we have:** damage taken, switches in and faints are saved for every **Battle**. Healing and damage saved by a switch aren't, but the saved logs of our own **Battles** allow working them out.
+- **Relates to:** "What each Pokémon contributes to a Match". A defense number also depends on how well the **Coach** switches, so it runs into "Player skill from battle decisions".
+- **Status:** open
+
+### Importing stats from past Seasons' sheets
+
+- **Question:** Which past stats can be imported from the league's old Excel sheets?
+- **First look (2026-12-25):** they rank by KOs minus faints, as we do. The KO entries are typed by hand and some don't add up (swapped columns, missing faints), and no replay links are kept, so imported stats need checking first.
 - **Source:** `.scratch/site-structure/spec.md` (Zach, 2026-12-23).
 - **Status:** open
 
@@ -137,6 +144,13 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Relates to:** "Player skill from battle decisions", since a **Coach** who improves for other reasons looks the same.
 - **Source:** playable Learn lessons, `apps/web/src/lib/learn/` (2026-12-23)
 - **Status:** open
+
+### Which week's Availability is the Weekly Deadline for?
+
+- **Question:** the default **Weekly Deadline**, Sunday 11:59 PM, comes at the end of a week that starts on Monday. Is a week's **Availability** due then, or on the Sunday before the week starts, while it can still be played?
+- **Going with, for Postponements only:** the end of the **Match's** own week, which is what the site already shows. **Coaches** can agree to postpone until then.
+- **Source:** `deadline` in `services/api/src/wcd_api/schedule/rules.py`; needed before **Availability** is built.
+- **Status:** open, ask Zach
 
 ### Playoffs
 
@@ -238,6 +252,11 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Status:** open
 
 ## Closed
+
+### MVP race formula for Pokémon
+
+- **Question:** how should the season's MVP race rank Pokémon, when KOs minus faints favours attackers?
+- **Answer (Zach, voice call 2026-12-26):** call it "Best offense" and keep the ranking: KOs minus faints, then most KOs. Indirect KOs go to the Pokémon that caused them, and nobody gets one when a Pokémon knocks itself out. Defense gets its own metrics later (above).
 
 ### How much is a Match won by when someone gives up?
 

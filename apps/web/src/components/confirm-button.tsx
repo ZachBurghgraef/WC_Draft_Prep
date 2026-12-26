@@ -41,7 +41,14 @@ export function ConfirmButton({
         <button
           type="button"
           disabled={pending}
-          onClick={() => start(async () => setError(await action()))}
+          onClick={() =>
+            start(async () => {
+              const refused = await action();
+              setError(refused);
+              // The page may stay, and a second press would do it again.
+              if (!refused) setAsking(false);
+            })
+          }
           className="text-red-400 underline disabled:opacity-50"
         >
           Yes, {label.charAt(0).toLowerCase() + label.slice(1)}

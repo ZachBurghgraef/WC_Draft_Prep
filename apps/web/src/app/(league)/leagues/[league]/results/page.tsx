@@ -6,12 +6,12 @@ import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
 import { leagueSeason, seasonMons, seasonPokemon, seasonSchedule } from "@/lib/season/load";
 import { coachNames, outcome, signed } from "@/lib/season/schedule";
-import { allKos, coachStats, mvpRace, type CoachStats } from "@/lib/season/stats";
+import { allKos, bestOffense, coachStats, type CoachStats } from "@/lib/season/stats";
 import type { DraftMon, Season, SeasonPokemon, Week } from "@/lib/season/types";
 
 export const metadata: Metadata = { title: "Results" };
 
-const MVPS = 10;
+const SHOWN = 10;
 
 export default async function ResultsPage({ params }: PageProps<"/leagues/[league]/results">) {
   const { league } = await params;
@@ -47,30 +47,37 @@ async function SeasonResults({ season }: { season: Season }) {
   if (played.length === 0) {
     return (
       <p className="text-sm text-muted">
-        The MVP race and everyone&apos;s stats start with the season&apos;s first result.
+        Best offense and everyone&apos;s stats start with the season&apos;s first result.
       </p>
     );
   }
   const names = coachNames(season);
   const byId = new Map(mons.map((mon) => [mon.id, mon]));
-  const race = mvpRace(pokemon);
+  const ranked = bestOffense(pokemon);
   return (
     <>
       <section className="space-y-3">
-        <h2 className="text-lg font-medium">MVP race</h2>
-        {race.length > 0 ? (
+        <h2 className="text-lg font-medium">Best offense</h2>
+        {ranked.length > 0 ? (
           <>
             <p className="text-sm text-muted">
               KOs minus faints. A KO counts for the Pokémon that caused it, also by poison or
               hazards.
             </p>
-            <PokemonTable label="MVP race" rows={race.slice(0, MVPS)} byId={byId} names={names} />
-            {race.length > MVPS && (
+            <PokemonTable
+              label="Best offense"
+              rows={ranked.slice(0, SHOWN)}
+              byId={byId}
+              names={names}
+            />
+            {ranked.length > SHOWN && (
               <details className="space-y-3 text-sm">
-                <summary className="cursor-pointer">The other {race.length - MVPS} Pokémon</summary>
+                <summary className="cursor-pointer">
+                  The other {ranked.length - SHOWN} Pokémon
+                </summary>
                 <PokemonTable
                   label="Other Pokémon"
-                  rows={race.slice(MVPS)}
+                  rows={ranked.slice(SHOWN)}
                   byId={byId}
                   names={names}
                 />

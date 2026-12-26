@@ -3,9 +3,9 @@ import type { BattlePokemon, PlayedSet, PoolStandings, SeasonPokemon } from "./t
 /** Knockouts a Pokémon caused, whether by a move or by something it left behind. */
 export const allKos = (p: { kos: number; indirect_kos: number }): number => p.kos + p.indirect_kos;
 
-/** The MVP race: KOs minus faints, as the League's sheets rank it, then most KOs. How to credit
- * walls and support is still open (docs/research-questions.md). */
-export function mvpRace(pokemon: readonly SeasonPokemon[]): SeasonPokemon[] {
+/** Best offense first: KOs minus faints, as the League's sheets rank it, then most KOs. How to
+ * measure the best defense is still open (docs/research-questions.md). */
+export function bestOffense(pokemon: readonly SeasonPokemon[]): SeasonPokemon[] {
   return pokemon.toSorted(
     (a, b) =>
       allKos(b) - b.faints - (allKos(a) - a.faints) ||

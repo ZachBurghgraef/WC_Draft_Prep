@@ -51,8 +51,6 @@ MATCH, PREP = S + "/matches/{match_id}", S + "/prep/{opponent_slot_id}"
 PLANNED = [
     Planned("GET", S + "/weeks/{number}/availability", "M4"),
     Planned("PUT", S + "/weeks/{number}/availability", "M4", {"times": []}),
-    Planned("PUT", MATCH + "/time", "M4", {"plays_at": AT}),
-    Planned("POST", MATCH + "/postpone", "M4"),
     Planned("POST", MATCH + "/late", "M4"),
     Planned("GET", "/admin" + S + "/match-alerts", "M4"),
     Planned("GET", L + "/battles", "M6"),
@@ -165,6 +163,7 @@ GO_WITH_THE_COACH = {
     "prep_note",
     "availability",
     "late_notice",
+    "match_offer",
 }
 STAY_WITH_THE_SLOT = {
     "invite",

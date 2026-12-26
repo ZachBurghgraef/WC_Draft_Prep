@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from wcd_api.not_built import NotBuiltYet
 
 FORFEIT_DIFFERENTIAL = 3
+MATCH_WINDOW = timedelta(hours=5)  # either side of the agreed time
 POSTPONEMENTS_BEFORE_FORCED_FORFEIT = 2  # an Admin may force one after more than this many
 
 
@@ -120,9 +121,21 @@ def standings(slot_ids: Sequence[int], results: Sequence[MatchResult]) -> list[S
     ]
 
 
+def may_forfeit(postponements: int, *, has_time: bool, deadline_passed: bool) -> bool:
+    """Whether an Admin may forfeit a Match nobody has decided: after more than two Postponements,
+    or when the Coaches let the Weekly Deadline pass without a time."""
+    return postponements > POSTPONEMENTS_BEFORE_FORCED_FORFEIT or (deadline_passed and not has_time)
+
+
 def is_hidden(kind: str, starts_on: date, zone: str, now: datetime) -> bool:
     """A Rivalry Week's Matches are a secret until it begins."""
     return kind == "rivalry" and now.astimezone(ZoneInfo(zone)).date() < starts_on
+
+
+def is_secret(kind: str, starts_on: date, zone: str, now: datetime, *, postponements: int) -> bool:
+    """Whether Coaches may not know of a Match yet. One that was postponed into a hidden week isn't
+    a secret: everyone saw it in the week it came from."""
+    return postponements == 0 and is_hidden(kind, starts_on, zone, now)
 
 
 def deadline(starts_on: date, day: int, time: str, zone: str) -> datetime:

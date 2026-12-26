@@ -6,7 +6,11 @@ import { createLeague, signInWithDiscord } from "./stack";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test("an admin enters the schedule, a forfeit and a correction", async ({ page, browser }) => {
+test("an admin enters the schedule and results, and two coaches postpone a match", async ({
+  test.setTimeout(60_000);
+  page,
+  browser,
+}) => {
   await page.goto(createLeague("Schedule Test League"));
   await signInWithDiscord(page, "Brock");
   await page.getByRole("link", { name: "Admin" }).click();
@@ -80,5 +84,34 @@ test("an admin enters the schedule, a forfeit and a correction", async ({ page, 
   await page.getByRole("button", { name: "Clear the result" }).click();
   await page.getByRole("button", { name: "Yes, clear the result" }).click();
   await expect(page.getByText("Week 1 · Not played yet")).toBeVisible();
+
+  // Its deadline is long gone, so only the admin can postpone it. It lands in the secret week,
+  // where everyone can still see this one.
+  await erika.reload();
+  await expect(erika.getByRole("heading", { name: "Agree when to play" })).toBeVisible();
+  await expect(erika.getByRole("button", { name: /Suggest postponing/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Postpone it for them" }).click();
+  await page.getByRole("button", { name: "Yes, postpone it for them" }).click();
+  await expect(page.getByText("Week 2 · Not played yet · postponed once")).toBeVisible();
+  await expect(page.getByRole("option", { name: "Both forfeited" })).toBeDisabled();
+
+  // They agree a time, then postpone it themselves.
+  await erika.reload();
+  await erika.getByLabel("Suggest a time").fill("2090-01-03T19:00");
+  await erika.getByRole("button", { name: "Suggest it" }).click();
+  await expect(erika.getByText(/You suggested playing on .*Waiting for Brock/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Erika suggested playing on/)).toBeVisible();
+  await page.getByRole("button", { name: "Agree", exact: true }).click();
+  await expect(page.getByText(/agreed for Tue, Jan 3, 7:00 PM/)).toBeVisible();
+  await page.getByRole("button", { name: "Suggest postponing to the next week" }).click();
+  await expect(page.getByText(/You suggested postponing/)).toBeVisible();
+  await erika.goto("/leagues");
+  await erika.getByRole("link", { name: /Schedule Test League/ }).click();
+  await erika.getByText(/Week 2/).click();
+  await expect(erika.getByText("Waiting for your answer")).toBeVisible();
+  await erika.getByRole("link", { name: "Brock vs Erika" }).click();
+  await erika.getByRole("button", { name: "Agree", exact: true }).click();
+  await expect(erika.getByText("Week 3 · Not played yet · postponed 2 times")).toBeVisible();
   await context.close();
 });

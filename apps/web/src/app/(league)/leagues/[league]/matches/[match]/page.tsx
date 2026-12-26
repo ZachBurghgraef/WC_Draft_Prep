@@ -5,11 +5,13 @@ import { LocalTime } from "@/components/local-time";
 import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
 import { battleStats, leagueSeason, seasonMons, seasonSchedule } from "@/lib/season/load";
-import { coachNames, outcome } from "@/lib/season/schedule";
+import { canPostpone, coachNames, isOpen, outcome } from "@/lib/season/schedule";
 import { allKos, evText, shown } from "@/lib/season/stats";
 import type { BattlePokemon, DraftMon, PlayedSet } from "@/lib/season/types";
 import { ReplayForm } from "./replay-form";
+import { PostponeButton } from "./postpone-button";
 import { ResultForm } from "./result-form";
+import { TimeForm } from "./time-form";
 
 export const metadata: Metadata = { title: "Match" };
 
@@ -33,8 +35,10 @@ export default async function MatchPage({
     ? await Promise.all([battleStats(season.league_id, match.battle_id), seasonMons(season)])
     : [null, []];
   const byId = new Map(mons.map((mon) => [mon.id, mon]));
-  const mayAddReplay =
-    !week.hidden && (slot.is_admin || (!match.result && sides.includes(season.my_slot_id)));
+  const open = isOpen(week, match);
+  const playing = sides.includes(season.my_slot_id);
+  const mayAddReplay = open && (slot.is_admin || (!match.result && playing));
+  const later = weeks.some((w) => w.number > week.number);
   return (
     <section className="space-y-8">
       <header className="space-y-1">
@@ -54,6 +58,14 @@ export default async function MatchPage({
               <LocalTime iso={battle.played_at} />
             </>
           )}
+          {!match.result && match.plays_at && (
+            <>
+              {" · agreed for "}
+              <LocalTime iso={match.plays_at} />
+            </>
+          )}
+          {match.postponements > 0 &&
+            ` · postponed ${match.postponements === 1 ? "once" : `${match.postponements} times`}`}
           {battle?.replay_id && (
             <>
               {" · "}
@@ -94,7 +106,28 @@ export default async function MatchPage({
           </p>
         </>
       )}
-      {!match.result && !week.hidden && (
+      {!match.result && open && playing && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-medium">
+            {match.plays_at ? "Change when you play" : "Agree when to play"}
+          </h2>
+          <p className="max-w-xl text-sm text-muted">
+            {match.plays_at
+              ? "The agreed time stands until you both agree to something else. If the match isn't played within 5 hours of it, it moves to the next week by itself."
+              : "One of you suggests a time and the other agrees. The whole league sees the time once you both have."}
+          </p>
+          <TimeForm
+            leagueId={season.league_id}
+            seasonId={season.id}
+            matchId={match.id}
+            opponent={name(sides.find((s) => s !== season.my_slot_id) ?? 0)}
+            offer={match.offer}
+            mine={match.offer?.slot_id === season.my_slot_id}
+            mayPostpone={canPostpone(weeks, week, new Date())}
+          />
+        </section>
+      )}
+      {!match.result && open && (
         <section className="space-y-3">
           <h2 className="text-lg font-medium">Play it</h2>
           <p className="max-w-xl text-sm text-muted">
@@ -116,7 +149,7 @@ export default async function MatchPage({
           <ReplayForm leagueId={season.league_id} seasonId={season.id} matchId={match.id} />
         </section>
       )}
-      {slot.is_admin && !week.hidden && (
+      {slot.is_admin && open && (
         <section className="space-y-3">
           <h2 className="text-lg font-medium">
             {match.result ? "Correct the result" : "Enter the result by hand"}
@@ -130,7 +163,11 @@ export default async function MatchPage({
               { slot: match.slot_b_id, name: name(match.slot_b_id) },
             ]}
             result={match.result}
+            mayForfeit={match.may_forfeit}
           />
+          {!match.result && later && (
+            <PostponeButton leagueId={season.league_id} seasonId={season.id} matchId={match.id} />
+          )}
         </section>
       )}
     </section>

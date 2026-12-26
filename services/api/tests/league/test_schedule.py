@@ -168,6 +168,7 @@ def test_weeks_go_in_order_and_the_catch_up_week_is_last(room: Room) -> None:
 
 
 def test_a_forfeit_counts_as_three(playing: Room) -> None:
+    playing.league.clock.now = datetime(2027, 1, 11, 5, tzinfo=UTC)  # after the deadline
     body = {"result": "forfeit", "winner_slot_id": playing.misty_slot, "margin": 6}
     assert ask(playing, "PUT", "/matches/1/result", body) == "ok"
     assert the_match(playing)["result"] == {
@@ -179,6 +180,7 @@ def test_a_forfeit_counts_as_three(playing: Room) -> None:
 
 
 def test_both_can_forfeit(playing: Room) -> None:
+    playing.league.clock.now = datetime(2027, 1, 11, 5, tzinfo=UTC)  # after the deadline
     assert ask(playing, "PUT", "/matches/1/result", {"result": "double-forfeit"}) == "ok"
     assert set(standing(playing).values()) == {(0, 1, -3)}
 
