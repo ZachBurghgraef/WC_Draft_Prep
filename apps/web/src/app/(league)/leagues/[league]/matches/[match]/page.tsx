@@ -9,6 +9,7 @@ import { coachNames, outcome } from "@/lib/season/schedule";
 import { allKos, evText, shown } from "@/lib/season/stats";
 import type { BattlePokemon, DraftMon, PlayedSet } from "@/lib/season/types";
 import { ReplayForm } from "./replay-form";
+import { ResultForm } from "./result-form";
 
 export const metadata: Metadata = { title: "Match" };
 
@@ -32,7 +33,8 @@ export default async function MatchPage({
     ? await Promise.all([battleStats(season.league_id, match.battle_id), seasonMons(season)])
     : [null, []];
   const byId = new Map(mons.map((mon) => [mon.id, mon]));
-  const mayDecide = !week.hidden && !match.result && sides.includes(season.my_slot_id);
+  const mayAddReplay =
+    !week.hidden && (slot.is_admin || (!match.result && sides.includes(season.my_slot_id)));
   return (
     <section className="space-y-8">
       <header className="space-y-1">
@@ -105,10 +107,30 @@ export default async function MatchPage({
           </p>
         </section>
       )}
-      {mayDecide && (
+      {mayAddReplay && (
         <section className="space-y-3">
           <h2 className="text-lg font-medium">Played on the main Showdown site?</h2>
+          {match.result && (
+            <p className="text-sm text-muted">A replay you add here replaces the result above.</p>
+          )}
           <ReplayForm leagueId={season.league_id} seasonId={season.id} matchId={match.id} />
+        </section>
+      )}
+      {slot.is_admin && !week.hidden && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-medium">
+            {match.result ? "Correct the result" : "Enter the result by hand"}
+          </h2>
+          <ResultForm
+            leagueId={season.league_id}
+            seasonId={season.id}
+            matchId={match.id}
+            players={[
+              { slot: match.slot_a_id, name: name(match.slot_a_id) },
+              { slot: match.slot_b_id, name: name(match.slot_b_id) },
+            ]}
+            result={match.result}
+          />
         </section>
       )}
     </section>

@@ -295,8 +295,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   - [x] Show the **Schedule** and standings on the league page: this week's **Matches** first, every
     **Pool's** table beside them, and a **Rivalry Week** hidden until it begins.
   - [x] A **Battle** on our server, or a replay link from the main Showdown site, decides its **Match**.
-  - [ ] Let an **Admin** enter the **Schedule** (with a round robin to start from) and correct results.
-    Until then only a script can add **Matches**.
+  - [x] Let an **Admin** enter the **Schedule** at `/admin/schedule` (with a round robin to start from), and
+    a **Forfeit** or a corrected result on the **Match's** page.
   - [ ] Work out the last day for trades (the first half of the weeks) from the **Schedule**.
 - [ ] **M5 Prep sheet.** Pick an opponent, see their roster, threats,
   speed comparison (no likely or earlier sets), calcs prefilled from both rosters via `@smogon/calc`,

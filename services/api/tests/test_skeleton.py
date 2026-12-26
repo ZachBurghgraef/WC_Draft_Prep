@@ -32,7 +32,6 @@ from wcd_api.schedule.routes import router as schedule_router
 from wcd_api.schedule.tables import availabilities, late_notices, matches, weeks
 
 AT = "2027-01-10T18:00:00Z"
-WEEK = {"starts_on": "2027-01-11", "matches": [{"slot_a_id": 1, "slot_b_id": 2}]}
 
 
 @dataclass(frozen=True)
@@ -55,10 +54,7 @@ PLANNED = [
     Planned("PUT", MATCH + "/time", "M4", {"plays_at": AT}),
     Planned("POST", MATCH + "/postpone", "M4"),
     Planned("POST", MATCH + "/late", "M4"),
-    Planned("GET", "/admin" + S + "/round-robin", "M4"),
-    Planned("PUT", "/admin" + S + "/schedule", "M4", {"weeks": [WEEK]}),
     Planned("GET", "/admin" + S + "/match-alerts", "M4"),
-    Planned("PUT", "/admin" + MATCH + "/result", "M4", {"result": "forfeit", "winner_slot_id": 1}),
     Planned("GET", L + "/battles", "M6"),
     Planned("GET", L + "/battles/{battle_id}", "M6"),
     Planned("GET", PREP, "M5"),
@@ -147,7 +143,6 @@ STATE = score.DraftState(roster=(), roster_size=8, points_left=90, available={"s
 @pytest.mark.parametrize(
     "call",
     [
-        lambda: rules.round_robin([1, 2]),
         lambda: rules.settle_time(PAIR, [], None),
         lambda: sparring.sparring_species({"star": 19}),
         lambda: sparring.choose_move([sparring.MoveOption("tackle", 10)]),

@@ -25,7 +25,15 @@ class Pairing:
 def round_robin(slot_ids: Sequence[int]) -> list[list[Pairing]]:
     """Weeks of Pairings where every Coach meets every other once. With an odd number of Coaches,
     one sits out each week. An Admin edits this; it isn't a Schedule until they save it."""
-    raise NotBuiltYet("Round robin", "M4")
+    # The circle method: the first stays put while everyone else moves one seat round each week.
+    first, *others = [*slot_ids, *([None] if len(slot_ids) % 2 else [])] or [None]
+    schedule = []
+    for week in range(len(others)):
+        seats = [first, *others[week:], *others[:week]]
+        half = len(seats) // 2
+        pairs = zip(seats[:half], reversed(seats[half:]), strict=True)
+        schedule.append([Pairing(a, b) for a, b in pairs if a is not None and b is not None])
+    return schedule
 
 
 @dataclass(frozen=True)
