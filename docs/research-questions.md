@@ -13,20 +13,33 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Question:** Should the recommender, and its back-test, account for how good each **Coach** is? If so, how?
 - **Source:** `.scratch/recommender/spec.md` (Zach, 2026-12-20). Ignored for now by choice, but Zach asked that it be raised every time the recommender is revisited.
 - **Proposed approach (Zach, voice call 2026-12-21):** our **League** is not high level and **Coach** skill varies a lot, so our own results are a noisy measure of **Roster** strength. Use teams drafted in Showdown draft formats, and their results, as the back-test's ground truth; use our own **League**'s **Match** results as a secondary check.
-- **Why skill still matters there:** confounding. Good **Coaches** both draft well and win, so a score can look predictive because it tracks who drafted the **Roster**, not how strong the **Roster** is. Public Showdown replays carry each player's ladder rating, so skill can be controlled for directly in that data.
+- **Why skill still matters there:** confounding. Good **Coaches** both draft well and win, so a score can look predictive because it tracks who drafted the **Roster**, not how strong the **Roster** is. Public Showdown replays of *ladder* games carry each player's rating, but draft-format replays do not (see the gut check below), so in draft data skill has to be estimated from players' other ladders or fitted from results.
 - **Open sub-questions:**
   - Which skill control to use: the ladder rating in each replay, a rating we fit ourselves (Elo or Glicko) per **Coach**, or comparing the same **Coach** across **Seasons**? These can be combined.
   - Do results transfer? Showdown draft formats and point rules may differ from our **League**'s (ADR 0008), so check that a score that predicts Showdown results also predicts ours before trusting it.
   - How much of our own **League**'s results to hold out for that check, given how few **Matches** a **Season** has.
   - Where the Showdown draft teams and results come from, and whether enough replays carry ratings (overlaps with "Back-test method" below).
+  - Attrition / survivorship bias. Zach (voice call 2026-12-21): lower-skill players "may not return as many times". If weaker players play a few games and leave, the data over-represents strong, persistent players: low rating bands are thin and noisy, and a player's later games are a filtered sample (those who kept losing have stopped). Ideas to check: count games per player by rating band; compare first-N-games results of players who stayed vs. left; weight per player rather than per game; and in a mixed-effects model, a per-player random effect helps with uneven game counts but not with *why* players drop out. First look (public replays, 2026-12-21): in `gen9draft`, 571 players appear in 765 replays over six weeks and 227 of them only once; in `gen9natdexdraft`, 945 players in 765 replays over eight days, 590 only once. One replay in a window is not proof of leaving, but the long tail is real.
+  - Gut check on one strong player (2026-12-21, `Run2344`, Gen 9 OU 1721 over 2,081 ladder games; write-up with charts kept in the project files, `research/showdown-gut-check/`): 35 public draft replays since August (25 `gen9draft`, 17-8; 10 `gen9natdexdraft`, 6-4), the same six reused for 2 to 6 games in Gen 9 Draft, repeat opponents, so these look like league matches played on Showdown. What this shows about the data:
+    - Draft replays carry **no rating** (`rating: null`, no `|rated|` line) and the draft ladders are essentially empty, so skill has to come from each player's ratings on *other* ladders (`/users/<id>.json`). Those are current values, not the rating at game time, and players who mostly play randoms or doubles are rated on a different skill.
+    - A replay shows only the six Pokémon brought, not the drafted **Roster**, and not the league's point values or tiers. Scoring a whole **Roster** needs the league's own sheet.
+    - Only uploaded replays are searchable, so the sample is whatever players chose to save (another selection effect alongside attrition).
 - **Status:** open (approach proposed; sub-questions not settled). On 2026-12-25 Zach left the recommender unbuilt and this question open; the back-end skeleton answers "not built yet" for recommendations.
 
 ### What a lead tells you, and when
 
 - **Question:** At which turn does being ahead start to predict the winner, does Pokémon left say more than total HP, and does that hold for players of different strength? The answer is a check on the **Win Bar**, which plans to use total health and 1v1s won.
-- **How to look:** `uv run python -m wcd_api.replays <player>` (in `services/api`) graphs any player's public draft replays and counts how often they won after each event. It covers one player at a time; pooling many players isn't built.
+- **How to look:** `uv run python -m wcd_api.replays <player>` (in `services/api`) graphs any player's public draft replays and counts how often they won after each event. For many players, `wcd_api.replays.collect` saves their replays once, and `ReplayCache` reads them back (README).
 - **First look (2026-12-25, two players, 55 games):** for one, HP at turn 10 said nothing (10 of 16 won when ahead, 13 of 19 when not) and Pokémon left at turn 20 said a lot (10 of 10 when ahead, 4 of 12 when behind). For the other, HP at turn 10 already mattered (6 of 9 against 4 of 11). Far too few games to settle it.
+- **Second look (2026-12-25, 40 semi-regular players, 5,096 games):** a lead at turn 10 does matter: they won 65% when ahead on HP (1,411 of 2,166) and 33% when not (725 of 2,215). Pokémon left at turn 20 says more: 78% when ahead (919 of 1,179), 49% when level, 21% when behind (258 of 1,252). Gen 9 Draft alone (2,208 games) looks the same. Still open: comparing HP and Pokémon left at the same turn, and splitting players by strength with something other than these same games, such as ladder rating.
 - **Relates to:** "Game-state score" and "Player skill in the recommender": a strong player comes back more often, so a lead means less against them.
+- **Status:** open
+
+### Who the cached draft players stand for
+
+- **Question:** Findings from the replay cache come from 40 players picked at random among those with 10 to 30 public Gen 9 Draft games in 150 days, over at least 8 weeks. How far do they hold for our **Coaches**? The cache leaves out people who play once and stop (likely weaker players, as Zach pointed out on 2026-12-21) and every battle nobody uploaded. Are 40 players enough, or should some be picked by ladder rating so weak and strong are both well covered?
+- **Relates to:** "Player skill in the recommender". The cache also holds each player's and opponent's ladder ratings on the day they were saved, which is one way to allow for skill.
+- **Source:** `services/api/src/wcd_api/replays/collect.py` (2026-12-25)
 - **Status:** open
 
 ### Loop scoring

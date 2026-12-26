@@ -8,7 +8,7 @@ import httpx
 import pytest
 
 from wcd_api.replays.__main__ import main
-from wcd_api.replays.showdown import PAGE, Showdown
+from wcd_api.replays.showdown import PAGE, Showdown, best_rating
 
 DAY = 86_400
 START = 1_785_000_000  # 2026-07-25
@@ -44,7 +44,13 @@ class FakeSite:
         replay_id = f"{format_id}-{n}"
         self.replays.insert(
             0,
-            {"id": replay_id, "format": "[Gen 9] Draft", "uploadtime": START + n * DAY, "log": log},
+            {
+                "id": replay_id,
+                "format": "[Gen 9] Draft",
+                "players": ["$Red_", "Blue"],
+                "uploadtime": START + n * DAY,
+                "log": log,
+            },
         )
         return replay_id
 
@@ -75,7 +81,10 @@ def site() -> FakeSite:
 
 @pytest.fixture
 def run(site: FakeSite, tmp_path: Path) -> Callable[..., int]:
-    return lambda *args: main(["$Red_", "--out", str(tmp_path), *args], site.client())
+    return lambda *args: main(
+        ["$Red_", "--out", str(tmp_path), "--cache", str(tmp_path / "cache.sqlite3"), *args],
+        site.client(),
+    )
 
 
 def test_draws_all_six_graphs(site: FakeSite, run: Callable[..., int], tmp_path: Path) -> None:
@@ -137,12 +146,13 @@ def test_downloads_each_replay_once(site: FakeSite, run: Callable[..., int]) -> 
     run()
     run()
     assert site.requests.count(f"/{replay}.json") == 1
+    assert site.requests.count("/users/blue.json") == 1
 
 
 def test_rating_ignores_ladders_with_few_games_and_missing_accounts(site: FakeSite) -> None:
     showdown = site.client()
-    assert showdown.best_rating("Blue") == 1512
-    assert showdown.best_rating("Nobody") is None
+    assert best_rating(showdown.ladders("Blue")) == 1512
+    assert best_rating(showdown.ladders("Nobody")) is None
 
 
 def test_skips_a_battle_saved_before_it_ended(
