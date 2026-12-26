@@ -136,13 +136,14 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
 - **Status:** open
 
-### Best defense: how to count Iron Defense, and near-knockouts
+### Best defense: near-knockouts and the 1v1 rules
 
-- **Question:** How does flipping a matchup add to a ranking measured in % of HP? And should a frail Pokémon that barely survives a hit get full credit for the damage it absorbed?
-- **Decided (Zach, voice call 2026-12-26):** best defense is damage absorbed on switching in plus healing. Moves like Iron Defense also count there, by whether they change the matchup against the Pokémon currently in front, not by how many matchups they change. Setup moves like Swords Dance count for neither defense nor support.
-- **Decided, best support (same call):** each number is its own column that **Coaches** can sort by, and it opens on the average of a Pokémon's places in them.
-- **Built:** absorbed plus healed, and support by statuses, status damage, hazard damage and turns lost. A hit that knocks the Pokémon out isn't absorbed, so a sack earns nothing. Iron Defense waits for the 1v1 calculation, which needs both real **Sets**, so **Matches** played on main Showdown can't have it.
-- **First look (2,208 public gen9draft replays, 2026-12-26):** averaged per **Battle** over Pokémon seen 30 times or more, the top five are Alomomola, Altaria, Umbreon, Toxapex and Arboliva, so the measure finds walls. In a single **Battle**, a Dodrio that lived through a 99% hit still came third.
+- **Question:** Should a frail Pokémon that barely survives a hit get full credit for the damage it absorbed? And are the 1v1 rules behind "matchups flipped" right?
+- **Decided (Zach, voice call 2026-12-26):** best defense uses damage absorbed on switching in and healing. Moves like Iron Defense also count there, by whether they change the matchup against the Pokémon currently in front, not by how many matchups they change. Setup moves like Swords Dance count for neither defense nor support. In best support each number is its own column that **Coaches** can sort by, and it opens on the average of a Pokémon's places in them.
+- **Proposed (Claude's pick, easy to change):** best defense opens on average place too, over absorbed, healed and matchups flipped.
+- **Built 1v1 rules:** the proposed ones in `.scratch/player-skill/spec.md`: each side's lowest rolls against the other's highest, strongest move, priority, recovery, and Leftovers and status damage each turn. A flip has to end in a win. The turn spent boosting isn't counted against the user. Only moves that raise nothing but Defense or Special Defense count, so Bulk Up doesn't. Drain, recoil, weather, terrain, hazards, and sleeping or frozen Pokémon are left out.
+- **Limits:** it needs both real **Sets**, so **Matches** played on main Showdown never have flips.
+- **First look (2,208 public gen9draft replays, 2026-12-26):** on absorbed plus healed per **Battle**, over Pokémon seen 30 times or more, the top five are Alomomola, Altaria, Umbreon, Toxapex and Arboliva, so the measure finds walls. In a single **Battle**, a Dodrio that lived through a 99% hit still came third.
 - **Not counted in support yet:** what a burn cuts from attacks, 1v1s flipped by a status, screens, hazard removal and Taunt.
 - **Relates to:** "What each Pokémon contributes to a Match".
 - **Status:** open

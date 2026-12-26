@@ -37,6 +37,29 @@ SELF_INFLICTED = {"recoil", "item: Life Orb", "item: Black Sludge", "item: Stick
 
 
 @dataclass(frozen=True)
+class Condition:
+    """How a Pokémon stood at one moment."""
+
+    species: str
+    hp: float  # from 0 to 1
+    boosts: dict[str, int]  # stages, by stat
+    status: str | None  # as the log writes it: "brn"
+    tera: str | None
+    item_gone: bool  # knocked off, used up or swapped
+
+
+@dataclass(frozen=True)
+class DefenseBoost:
+    """A move raised its user's Defense or Special Defense. Both sides are as they were before it,
+    so the site can work out whether it changed their 1v1."""
+
+    turn: int
+    move: str
+    user: Condition
+    foe: Condition
+
+
+@dataclass(frozen=True)
 class PokemonStats:
     side: Side
     species: str  # as Showdown names it: "Rotom-Wash", or "Urshifu-*" if it never came in
@@ -57,6 +80,7 @@ class PokemonStats:
     # "move: Knock Off", "item: Leftovers", "ability: Levitate" or "tera: Fire" -> the turn the
     # battle first showed it.
     revealed: dict[str, int]
+    defense_boosts: tuple[DefenseBoost, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -110,6 +134,8 @@ class _Stint:
     hazard_damage: float = 0
     turns_lost: int = 0
     revealed: dict[str, int] = field(default_factory=dict)
+    boosts: dict[str, int] = field(default_factory=dict)
+    defense_boosts: list[DefenseBoost] = field(default_factory=list)
 
 
 @dataclass
@@ -118,6 +144,9 @@ class _Known:
 
     hp: float = 1
     status_from: _Stint | None = None
+    status: str | None = None
+    tera: str | None = None
+    item_gone: bool = False
 
 
 def _named(effect: str) -> str:
@@ -133,6 +162,8 @@ class _Reader:
         self.known: dict[tuple[Side, str], _Known] = {}
         self.turn = 0
         self.mover: _Stint | None = None  # whose move is being carried out
+        self.move = ""
+        self.boosted = False  # whether that move has raised one of its user's defenses yet
         self.reacted: _Stint | None = None  # who last blocked or answered that move
         self.effects: dict[tuple[_Stint, str], _Stint] = {}  # on one Pokémon -> who caused it
         self.hazards: dict[tuple[Side, str], _Stint] = {}  # on one side -> who set it
@@ -157,12 +188,16 @@ class _Reader:
             case (("" | "upkeep"), _):
                 self.mover = None
             case (("switch" | "drag"), [ident, details, condition, *_]):
+                before = self._at(ident)
                 self._switch(ident, details, condition)
+                if before and _named(cause) == "Baton Pass":
+                    self.active[ident.partition(":")[0]].boosts = dict(before.boosts)
                 self.active[ident.partition(":")[0]].switching = kind == "switch"
             case "replace", [ident, details, *_]:
                 self._unmask(ident, details)
             case "move", [ident, move, *_]:
                 self.mover, self.reacted = self._at(ident), None
+                self.move, self.boosted = move, False
                 if self.mover and move in HEALS_NEXT:
                     self.heals_next[self.mover.side, move] = self.mover
                 if self.slept and self.slept[0] is self.mover:  # Sleep Talk: it moved after all
@@ -186,6 +221,7 @@ class _Reader:
                 if by is None and not cause:  # it came in on Toxic Spikes
                     by = self.hazards.get((side_of(ident), "Toxic Spikes"))
                 self._know(ident).status_from = by
+                self._know(ident).status = plain[1] if len(plain) > 1 else None
                 if by and by.side != side_of(ident):
                     by.statuses += 1
             case (("-start" | "-activate"), [ident, effect, *_]) if ident:
@@ -205,8 +241,21 @@ class _Reader:
                     self.hazards = {(other(s), h): self.mover for s, h in self.hazards}
             case "-weather", [_, *_] if "upkeep" not in tags and "[upkeep]" not in args:
                 self.weather = source or self.mover
+            case "-curestatus", [ident, *_]:
+                self._know(ident).status = None
+            case "-cureteam", [ident, *_]:
+                for (side, _), known in self.known.items():
+                    if side == side_of(ident):
+                        known.status = None
+            case (("-item" | "-enditem"), [ident, *_]):
+                # An item shown on entry or by Frisk is still the one it brought.
+                if kind == "-enditem" or "move: " in cause:
+                    self._know(ident).item_gone = True
             case "-terastallize", [ident, type_, *_]:
+                self._know(ident).tera = type_
                 self._reveal(self._at(ident), f"tera: {type_}")
+            case _ if "boost" in kind:
+                self._boost(kind, plain, cause)
         self._reveal_item_or_ability(kind, plain, cause, source)
 
     # --- Who's who ------------------------------------------------------------------------------
@@ -311,6 +360,55 @@ class _Reader:
         if by:
             by.healed += gained
 
+    def _boost(self, kind: str, args: list[str], cause: str) -> None:
+        if kind == "-clearallboost":  # Haze
+            for one in self.active.values():
+                one.boosts.clear()
+            return
+        stint = self._at(args[0]) if args else None
+        if stint is None:
+            return
+        boosts = stint.boosts
+        match kind, args[1:]:
+            case (("-boost" | "-unboost"), [stat, stages, *_]):
+                if kind == "-boost" and stat in ("def", "spd") and stint is self.mover:
+                    self._raise_defense(stint, cause)
+                change = int(stages) if kind == "-boost" else -int(stages)
+                boosts[stat] = max(-6, min(6, boosts.get(stat, 0) + change))
+            case "-setboost", [stat, stages, *_]:
+                boosts[stat] = int(stages)
+            case "-invertboost", _:
+                stint.boosts = {stat: -n for stat, n in boosts.items()}
+            case "-clearboost", _:
+                boosts.clear()
+            case "-clearnegativeboost", _:
+                stint.boosts = {stat: n for stat, n in boosts.items() if n > 0}
+            case "-clearpositiveboost", _:
+                stint.boosts = {stat: n for stat, n in boosts.items() if n < 0}
+            case "-copyboost", [ident, *_] if from_ := self._at(ident):  # Psych Up
+                stint.boosts = dict(from_.boosts)
+            case "-swapboost", [ident, *which] if with_ := self._at(ident):
+                stats = which[0].split(", ") if which and which[0] else {*boosts, *with_.boosts}
+                for stat in stats:
+                    boosts[stat], with_.boosts[stat] = (
+                        with_.boosts.get(stat, 0),
+                        boosts.get(stat, 0),
+                    )
+
+    def _raise_defense(self, user: _Stint, cause: str) -> None:
+        foe = next((s for s in self.active.values() if s.side != user.side), None)
+        if cause or self.boosted or foe is None:
+            return
+        self.boosted = True  # Cosmic Power raises both, one line each
+        now = self._condition(user), self._condition(foe)
+        if all(c.hp > 0 for c in now):
+            user.defense_boosts.append(DefenseBoost(self.turn, self.move, *now))
+
+    def _condition(self, stint: _Stint) -> Condition:
+        known = self.known[stint.side, stint.nickname]
+        boosts = {stat: n for stat, n in stint.boosts.items() if n}
+        return Condition(stint.species, known.hp, boosts, known.status, known.tera, known.item_gone)
+
     def _skip_turn(self, ident: str, reason: str) -> None:
         target, by = self._at(ident), self._know(ident).status_from
         if target and by and reason in SKIPS_TURNS and by.side != target.side:
@@ -400,6 +498,7 @@ class _Reader:
                     hazard_damage=round(100 * sum(s.hazard_damage for s in stints)),
                     turns_lost=sum(s.turns_lost for s in stints),
                     revealed=revealed,
+                    defense_boosts=tuple(b for s in stints for b in s.defense_boosts),
                 )
             )
         stayed = [
