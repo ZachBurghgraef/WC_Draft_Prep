@@ -20,7 +20,7 @@ export function SettingsForm({ season }: { season: Season }) {
   const { run, pending, problem } = useAct();
   const [saved, setSaved] = useState(false);
   const s = season.settings;
-  const fixed = season.drafting_started;
+  const fixed = season.rules_fixed;
 
   const submit = (form: FormData) => {
     // Disabled fields aren't in the form, so what the draft has fixed keeps its value.
@@ -58,7 +58,11 @@ export function SettingsForm({ season }: { season: Season }) {
       <h2 className="text-lg font-medium">Rules</h2>
       <p className="text-sm text-muted">
         {season.format_name}.
-        {fixed && " The roster, budget and Tera rules are fixed because a draft has started."}
+        {fixed &&
+          " The roster, budget and Tera rules are fixed until every pool's draft is finished."}
+        {season.drafting_started &&
+          !fixed &&
+          " The drafts are finished, so you can correct any rule. Rosters stay as they are, and any that no longer fit are labelled."}
       </p>
       <form
         // onSubmit, not action: React empties a form after its action, and a refused change should

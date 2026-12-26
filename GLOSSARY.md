@@ -72,7 +72,7 @@ A **Skipped Pick** made later, on the **Coach's** next turn alongside their curr
 _Avoid_: Make-up pick, deferred pick
 
 **Tier List**:
-The list giving every draftable Pokémon its **Point Value** and its price as a **Tera Captain**, shared by all of a **Season's** **Pools**; starts from Smogon's Gen 9 draft values or the last **Season's** list, and **Admins** can edit it until a **Draft** starts.
+The list giving every draftable Pokémon its **Point Value** and its price as a **Tera Captain**, shared by all of a **Season's** **Pools**; starts from Smogon's Gen 9 draft values or the last **Season's** list, and **Admins** can edit it until a **Draft** starts, and correct it once every **Pool's Draft** is finished.
 _Avoid_: Point list, price list
 
 **Point Value**:

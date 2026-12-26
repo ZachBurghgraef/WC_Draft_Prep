@@ -15,7 +15,7 @@ const input = "rounded border border-border bg-surface px-3 py-1.5 disabled:opac
 export function PointList({ season, mons }: { season: Season; mons: DraftMon[] }) {
   const [query, setQuery] = useState("");
   const [show, setShow] = useState<"priced" | "unpriced" | "banned">("priced");
-  const fixed = season.drafting_started;
+  const fixed = season.rules_fixed;
   const groups = {
     priced: mons.filter((m) => m.points !== null && !m.banned),
     unpriced: mons.filter((m) => m.points === null && !m.banned),
@@ -33,7 +33,10 @@ export function PointList({ season, mons }: { season: Season; mons: DraftMon[] }
         A Pokémon without a point value can&apos;t be drafted. The second number is what it costs
         instead as a Tera Captain; leave it empty for one that can&apos;t be a captain.{" "}
         {season.tier_list_source && `Values from: ${season.tier_list_source}.`}
-        {fixed && " The list is fixed because a draft has started."}
+        {fixed && " The list is fixed until every pool's draft is finished."}
+        {season.drafting_started &&
+          !fixed &&
+          " Pokémon already drafted keep the points paid for them. Tera Captains cost what this list says now, so changing that changes what their rosters cost."}
       </p>
       <div className="flex flex-wrap gap-3 text-sm">
         <input

@@ -12,6 +12,7 @@ const team = (poolId: number, ...ids: string[]): Team => ({
   drafting: false,
   picks: ids.map((speciesId) => ({ speciesId, points: 1 })),
   teraCaptains: [],
+  problems: [],
 });
 
 describe("Pokémon taken in a Pool", () => {

@@ -274,6 +274,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     edited one by one or pasted from a spreadsheet. Schema migrations (`docs/migrations.md`).
   - [x] Smogon's latest Gen 9 draft point values (Autumn Seasonal 2026) as the default
     **Tier List**. `wcd_api.dev.smogon_tier_list` makes a new snapshot from a newer sheet.
+  - [x] **Admins** can open a past **Season** at `/admin/season` and correct its rules and **Tier List** once every
+    **Draft** in it is finished. A **Roster** that no longer fits is labelled, never changed (ADR 0015).
 - [x] **M2 Draft planner and live draft.** Planner with point budget, type coverage and saved
   boards. Live snake draft room with the pick timer, skipped and catch-up picks, admin pause and
   undo, Tera Captains chosen with the pick or after the draft (ADR 0015). Planner, draft and trades
