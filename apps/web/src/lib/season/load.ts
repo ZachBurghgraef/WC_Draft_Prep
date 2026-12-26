@@ -13,6 +13,7 @@ import type {
   PoolStandings,
   SavedBattle,
   Season,
+  SeasonName,
   SeasonPokemon,
   TierEntry,
   TimeRange,
@@ -30,12 +31,44 @@ export async function currentSeason(): Promise<Season | null> {
 
 /** A League's current Season, or null before there is one. */
 export async function leagueSeason(leagueId: number): Promise<Season | null> {
-  // The site can be deployed before the server has sign_ups.
-  type Answer = Omit<Season, "sign_ups"> & Partial<Season>;
-  const season = await api<Answer | null>(`/leagues/${leagueId}/season`, {
+  const season = await api<SeasonAnswer | null>(`/leagues/${leagueId}/season`, {
     token: await sessionToken(),
   });
-  return season && { ...season, sign_ups: season.sign_ups ?? [] };
+  return season && filledIn(season);
+}
+
+/** One of a League's Seasons by its id, or null if the League has no such Season. */
+export async function pastSeason(leagueId: number, seasonId: number): Promise<Season | null> {
+  if (!Number.isInteger(seasonId)) return null;
+  try {
+    const season = await api<SeasonAnswer>(`/seasons/${seasonId}`, { token: await sessionToken() });
+    return season.league_id === leagueId ? filledIn(season) : null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** Every Season of a League, newest first. */
+export async function leagueSeasons(leagueId: number): Promise<SeasonName[]> {
+  try {
+    return await api<SeasonName[]>(`/leagues/${leagueId}/seasons`, { token: await sessionToken() });
+  } catch (error) {
+    // The site can be deployed before the server has this.
+    if (error instanceof ApiError && error.status === 404) return [];
+    throw error;
+  }
+}
+
+// The site can be deployed before the server has these.
+type SeasonAnswer = Omit<Season, "sign_ups" | "rules_fixed"> & Partial<Season>;
+
+function filledIn(season: SeasonAnswer): Season {
+  return {
+    ...season,
+    sign_ups: season.sign_ups ?? [],
+    rules_fixed: season.rules_fixed ?? season.drafting_started,
+  };
 }
 
 /** Every finished Roster in the Season, from all of its Pools. */

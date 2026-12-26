@@ -263,9 +263,11 @@ class Draft:
 def points_spent(
     roster: Iterable[Pick], captains: Collection[str], captain_prices: Mapping[str, int]
 ) -> int:
-    """What a Roster costs: a Tera Captain costs its captain price instead of its Point Value."""
+    """What a Roster costs: a Tera Captain costs its captain price instead of its Point Value. One
+    whose captain price an Admin has since taken away costs what it was drafted for."""
     return sum(
-        captain_prices[p.species_id] if p.species_id in captains else p.points for p in roster
+        captain_prices.get(p.species_id, p.points) if p.species_id in captains else p.points
+        for p in roster
     )
 
 

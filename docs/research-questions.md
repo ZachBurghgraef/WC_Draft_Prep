@@ -228,6 +228,7 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 ### Rules a past Season used that the site can't express
 
 - **Question:** the last **Season's** sheets allow **Rosters** of 8 to 10 Pokémon, but the site has one fixed size: should it take a range, and how does the **Snake Draft** end when **Coaches** stop at different sizes? Five of its twelve **Coaches** had a third **Tera Captain** though its written rules say two: which is right?
+- **Since then (2026-12-26):** an **Admin** can correct a finished **Season's** rules, so a limit of three can be entered if that was the rule. A range of sizes still can't be, so a **Roster** of another size is labelled as not fitting.
 - **Source:** loading a past **Season's** **Draft** into the site as a test (2026-12-25)
 - **Status:** open
 

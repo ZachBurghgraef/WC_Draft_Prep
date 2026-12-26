@@ -65,6 +65,38 @@ def test_the_live_database_gains_the_new_tables_and_keeps_every_row(tmp_path: Pa
         assert compare_metadata(MigrationContext.configure(db), metadata) == []
 
 
+def test_a_draft_from_before_keeps_its_seasons_roster_size(tmp_path: Path) -> None:
+    engine = database(tmp_path, BEFORE_MIGRATIONS.read_text())
+    bring_up_to_date(engine, "0009")
+    with engine.begin() as db:
+        league = db.execute(text("select min(id) from league")).scalar_one()
+        for season, size in ((1, 8), (2, 6)):
+            db.execute(
+                text(
+                    "insert into season (id, league_id, name, created_at, format_id, roster_size,"
+                    " point_budget, pick_timer_seconds, tera_captains, tera_budget, battle_bans,"
+                    " deadline_day, deadline_time, deadline_zone, tier_list_source)"
+                    " values (:id, :league, 'S', '2026-01-01', 'gen9', :size, 90, 300, 2, 28,"
+                    " '[]', 3, '23:59', 'UTC', '')"
+                ),
+                {"id": season, "league": league, "size": size},
+            )
+            db.execute(
+                text("insert into pool (id, season_id, name) values (:p, :s, 'A')"),
+                {"p": season + 10, "s": season},
+            )
+            db.execute(
+                text("insert into draft (pool_id, status, version) values (:p, 'done', 5)"),
+                {"p": season + 10},
+            )
+
+    bring_up_to_date(engine)
+
+    with engine.connect() as db:
+        kept = db.execute(text("select pool_id, status, version, roster_size from draft")).all()
+    assert [tuple(r) for r in kept] == [(11, "done", 5, 8), (12, "done", 5, 6)]
+
+
 def test_a_second_start_changes_nothing(tmp_path: Path) -> None:
     engine = database(tmp_path, BEFORE_MIGRATIONS.read_text())
     bring_up_to_date(engine)

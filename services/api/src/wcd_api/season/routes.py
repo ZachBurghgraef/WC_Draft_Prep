@@ -2,6 +2,8 @@
 
 Any Coach in the League:
 - `GET  /leagues/{id}/season`          the current Season, or null
+- `GET  /leagues/{id}/seasons`         the names of all its Seasons, newest first
+- `GET  /seasons/{id}`                any one of them
 - `GET  /seasons/{id}/tier-list`       every Pokémon and its Point Value
 - `GET  /pools/{id}/draft?after=V`     the draft room. With `after`, waits until something has
   changed since version V, or for a while, so the page can keep asking without hammering us
@@ -159,6 +161,7 @@ class SeasonOut(BaseModel):
     settings: SettingsBody
     tier_list_source: str
     drafting_started: bool
+    rules_fixed: bool  # while its Drafts are running
     pools: list[PoolOut]
     sign_ups: list[PoolSlotOut]  # everyone's for an Admin, otherwise only your own
     my_slot_id: int
@@ -177,6 +180,7 @@ class SeasonOut(BaseModel):
             settings=SettingsBody.of(s.settings),
             tier_list_source=s.tier_list_source,
             drafting_started=s.drafting_started,
+            rules_fixed=s.rules_fixed,
             pools=[PoolOut.of(p) for p in s.pools],
             sign_ups=[
                 PoolSlotOut.model_validate(c, from_attributes=True)
@@ -186,6 +190,11 @@ class SeasonOut(BaseModel):
             my_slot_id=slot_id,
             my_pool_id=next(mine, None),
         )
+
+
+class SeasonName(BaseModel):
+    id: int
+    name: str
 
 
 class TierEntryOut(BaseModel):
@@ -277,6 +286,7 @@ class DraftCoach(BaseModel):
     roster: list[RosterPick]  # as drafted
     current: list[RosterMon]  # after Free Agent Trades
     tera_captains: list[str]
+    problems: list[str]  # why a finished Roster doesn't fit the Season's rules as they are now
 
 
 class TradeOut(BaseModel):
@@ -357,6 +367,7 @@ class RoomOut(BaseModel):
                         for p in room.rosters.get(s.slot_id, [])
                     ],
                     tera_captains=room.tera_captains.get(s.slot_id, []),
+                    problems=room.problems.get(s.slot_id, []),
                 )
                 for s in room.pool.order
             ],
@@ -387,6 +398,18 @@ def current_season(league_id: int, coach: CurrentCoach, store: Seasons) -> Seaso
     slot = _member(coach, league_id)
     season = store.current_season(league_id)
     return SeasonOut.of(season, coach, slot) if season else None
+
+
+@router.get("/leagues/{league_id}/seasons")
+def list_seasons(league_id: int, coach: CurrentCoach, store: Seasons) -> list[SeasonName]:
+    _member(coach, league_id)
+    return [SeasonName(id=i, name=name) for i, name in store.season_names(league_id)]
+
+
+@router.get("/seasons/{season_id}")
+def one_season(season_id: int, coach: CurrentCoach, store: Seasons) -> SeasonOut:
+    season, slot = _season_for(coach, season_id, store)
+    return SeasonOut.of(season, coach, slot)
 
 
 @router.get("/seasons/{season_id}/tier-list")
