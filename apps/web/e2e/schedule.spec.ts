@@ -7,10 +7,10 @@ import { createLeague, signInWithDiscord } from "./stack";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test("an admin enters the schedule and results, and two coaches postpone a match", async ({
-  test.setTimeout(60_000);
   page,
   browser,
 }) => {
+  test.setTimeout(60_000);
   await page.goto(createLeague("Schedule Test League"));
   await signInWithDiscord(page, "Brock");
   await page.getByRole("link", { name: "Admin" }).click();
