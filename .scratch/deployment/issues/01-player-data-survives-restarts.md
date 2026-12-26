@@ -18,7 +18,8 @@ Everything the stack keeps about players, by where it lives once PR 13 is in:
 | Data | Where |
 | --- | --- |
 | **Coach Slots**, **Invite Links**, Coach accounts, sessions, linked Showdown names | API database (`api_data` volume; SQLite now, Postgres later) |
-| Battle logs (and later the **Full Log** and **Spectator View** recordings) | `showdown_logs` volume |
+| Finished **Matches** (logs, **Sets**, stats) | API database |
+| Finished **Matches** the API doesn't have yet, chat logs | `showdown_logs` volume |
 | HTTPS certificates (not player data, but losing them breaks sign-in for everyone) | `caddy_data` volume |
 
 Add any new store of player data to this table, and to the test, when it lands (Postgres, the

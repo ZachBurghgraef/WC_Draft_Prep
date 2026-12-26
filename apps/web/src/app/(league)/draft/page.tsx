@@ -1,19 +1,37 @@
-import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import type { Metadata } from "next";
+import { DraftCard, DraftCardLink } from "@/components/draft-card";
 import { currentSeason } from "@/lib/season/load";
+import { poolsByTime } from "@/lib/season/pools";
 
-// Draft opens on what is happening now for this Coach (.scratch/site-structure/spec.md): the
-// planner before their Pool drafts, then the draft room, which stays as the finished board.
-export default function DraftPage() {
-  return (
-    <Suspense>
-      <Now />
-    </Suspense>
-  );
-}
+export const metadata: Metadata = { title: "Drafting Time" };
 
-async function Now(): Promise<never> {
+export default async function DraftingTimePage() {
   const season = await currentSeason();
-  const mine = season?.pools.find((p) => p.id === season.my_pool_id);
-  redirect(mine && mine.draft_status !== "waiting" ? "/draft/room" : "/planner");
+  return (
+    <section className="space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold">Drafting Time</h1>
+        <p className="text-sm text-muted">When each pool drafts, in your own time zone.</p>
+      </header>
+      {season && season.pools.length > 0 ? (
+        <ul aria-label="Drafts" className="grid gap-4 sm:grid-cols-2">
+          {poolsByTime(season).map((pool) => {
+            const mine = pool.id === season.my_pool_id;
+            return (
+              <DraftCard key={pool.id} pool={pool} mine={mine}>
+                <DraftCardLink href={`/draft/room?pool=${pool.id}`}>
+                  {pool.name} Draft Board
+                </DraftCardLink>
+                {mine && pool.draft_status === "waiting" && (
+                  <DraftCardLink href="/planner">Plan your draft</DraftCardLink>
+                )}
+              </DraftCard>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted">There&apos;s no draft yet.</p>
+      )}
+    </section>
+  );
 }

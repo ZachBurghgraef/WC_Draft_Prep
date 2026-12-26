@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { coachNames, outcome, signed, weekToShow, yourPoolFirst, yoursFirst } from "./schedule";
+import type { MatchResult, PoolStandings, ScheduledMatch, Season, Week } from "./types";
+
+const week = (number: number, current = false) => ({ number, current }) as Week;
+const match = (a: number, b: number, result: MatchResult | null = null): ScheduledMatch => ({
+  id: a * 10 + b,
+  slot_a_id: a,
+  slot_b_id: b,
+  plays_at: null,
+  postponements: 0,
+  result,
+  battle_id: null,
+});
+const coach = (slot_id: number, coach_name: string | null) => ({
+  slot_id,
+  coach_name,
+  label: `Slot ${slot_id}`,
+});
+const season = {
+  my_slot_id: 1,
+  my_pool_id: 20,
+  pools: [
+    { id: 10, order: [coach(3, "Misty"), coach(4, "Gary")] },
+    { id: 20, order: [coach(1, "Ash"), coach(2, null), coach(5, "Brock")] },
+  ],
+} as Season;
+
+describe("the week to show", () => {
+  it("is the one we're in", () => {
+    expect(weekToShow([week(1), week(2, true), week(3)])?.number).toBe(2);
+  });
+  it("is the first before the Season begins", () => {
+    expect(weekToShow([week(1), week(2)])?.number).toBe(1);
+    expect(weekToShow([])).toBeUndefined();
+  });
+});
+
+describe("order on the league page", () => {
+  it("puts your own Match first, then your Pool's", () => {
+    const ordered = yoursFirst(season, [match(3, 4), match(2, 5), match(4, 1)]);
+    expect(ordered.map((m) => m.id)).toEqual([41, 25, 34]);
+  });
+  it("puts your own Pool's standings first", () => {
+    const tables = [{ pool_id: 10 }, { pool_id: 20 }] as PoolStandings[];
+    expect(yourPoolFirst(season, tables).map((t) => t.pool_id)).toEqual([20, 10]);
+  });
+});
+
+describe("how a Match went", () => {
+  const names = coachNames(season);
+  const name = (slot: number) => names.get(slot) ?? "?";
+
+  it("names the winner first, whichever side they were on", () => {
+    const won = { result: "battle", winner_slot_id: 4, margin: 3 } as const;
+    expect(outcome(match(1, 4, won), name)).toBe("Gary beat Ash by 3");
+  });
+  it("says who forfeited", () => {
+    const forfeit = { result: "forfeit", winner_slot_id: 1, margin: 3 } as const;
+    expect(outcome(match(1, 2, forfeit), name)).toBe("Ash won, Slot 2 forfeited");
+    const both = { result: "double-forfeit", winner_slot_id: null, margin: 3 } as const;
+    expect(outcome(match(1, 2, both), name)).toBe("Ash and Slot 2 both forfeited");
+  });
+  it("says nothing until it's decided", () => {
+    expect(outcome(match(1, 2), name)).toBeNull();
+  });
+});
+
+it("shows a Differential with its sign", () => {
+  expect([4, 0, -3].map(signed)).toEqual(["+4", "0", "−3"]);
+});

@@ -154,7 +154,9 @@ test("hovering a yellow move shows who it is for", async ({ page }) => {
   await expect(async () => {
     await page.mouse.move(0, 0);
     await blast.hover();
-    await expect(page.getByRole("tooltip")).toContainText("Tyranitar resists", { timeout: 500 });
+    await expect(page.getByRole("tooltip")).toContainText("super effective against Tyranitar", {
+      timeout: 500,
+    });
   }).toPass();
 });
 

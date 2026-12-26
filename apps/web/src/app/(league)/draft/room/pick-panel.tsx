@@ -4,7 +4,8 @@ import { useMemo, useState, useTransition } from "react";
 import { Sprite } from "@/components/sprite";
 import { TypeBadge } from "@/components/type-badge";
 import { boardMons } from "@/lib/planner/board";
-import type { Board, DraftCoach, DraftMon, DraftRoom } from "@/lib/season/types";
+import { captainPoints, whyNotCaptain } from "@/lib/season/captains";
+import type { Board, DraftCoach, DraftMon, DraftRoom, SeasonSettings } from "@/lib/season/types";
 import { DraftBoard, type MonState } from "../draft-board";
 import { MonButton, TILE_GRID } from "../mon-tile";
 
@@ -14,6 +15,8 @@ export function PickPanel({
   myTurn,
   mons,
   boards,
+  byId,
+  settings,
   pick,
 }: {
   room: DraftRoom;
@@ -21,9 +24,12 @@ export function PickPanel({
   myTurn: boolean;
   mons: DraftMon[];
   boards: Board[];
-  pick: (speciesId: string) => Promise<string | null>;
+  byId: Map<string, DraftMon>;
+  settings: SeasonSettings;
+  pick: (speciesId: string, teraCaptain: boolean) => Promise<string | null>;
 }) {
   const [chosenId, setChosenId] = useState<string | null>(null);
+  const [wantsTera, setWantsTera] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -36,7 +42,13 @@ export function PickPanel({
   // Someone else may have taken it while this Coach was deciding.
   const chosen = mons.find((m) => m.id === chosenId && !takenBy.has(m.id));
 
+  const noCaptain = chosen && me ? whyNotCaptain(chosen, me, settings, byId) : null;
+  const captain = wantsTera && noCaptain === null;
+  const cost = captain ? chosen?.teraPoints : chosen?.points;
+
   const choose = (m: DraftMon) => {
+    // The Tera choice belongs to the Pokémon it was made for.
+    if (m.id !== chosenId) setWantsTera(false);
     setChosenId(m.id);
     setError(null);
   };
@@ -104,7 +116,7 @@ export function PickPanel({
             onClick={() => {
               if (!chosen) return;
               start(async () => {
-                const refused = await pick(chosen.id);
+                const refused = await pick(chosen.id, captain);
                 setError(refused);
                 // They may have chosen their next one while this was on its way.
                 if (!refused) setChosenId((now) => (now === chosen.id ? null : now));
@@ -112,13 +124,28 @@ export function PickPanel({
             }}
             className="rounded bg-accent px-4 py-1.5 font-medium text-background disabled:opacity-50"
           >
-            {chosen ? `Draft ${chosen.name} for ${chosen.points}` : "Choose a Pokémon"}
+            {chosen ? `Draft ${chosen.name} for ${cost}` : "Choose a Pokémon"}
           </button>
-          <span className="text-muted">
+          {chosen && settings.tera_captains > 0 && (
+            <label className={`flex items-center gap-2 ${noCaptain ? "text-muted" : ""}`}>
+              <input
+                type="checkbox"
+                checked={captain}
+                disabled={noCaptain !== null || pending}
+                onChange={(e) => setWantsTera(e.target.checked)}
+              />
+              {noCaptain
+                ? `Not as a Tera Captain: ${noCaptain}`
+                : `As a Tera Captain, for ${chosen.teraPoints}`}
+            </label>
+          )}
+          <p className="w-full text-muted">
             {me.points_left} points left. You can spend up to {Math.max(0, most)} on your next pick
-            and still fill your roster.{chosen && ` ${captainNote(chosen, most)}`}
+            and still fill your roster.
+            {settings.tera_captains > 0 &&
+              ` You have ${me.tera_captains.length} of ${settings.tera_captains} Tera Captains, using ${captainPoints(me, byId)} of ${settings.tera_budget} captain points.`}
             {!myTurn && " The button works on your turn."}
-          </span>
+          </p>
           {error && (
             <p role="alert" className="w-full text-red-400">
               {error}
@@ -128,15 +155,4 @@ export function PickPanel({
       )}
     </div>
   );
-}
-
-/** Tera Captains are named after the draft, but the extra they cost comes out of the same points. */
-function captainNote({ name, points, teraPoints }: DraftMon, most: number): string {
-  const spare = `After this pick you can still save up to ${most - (points ?? 0)} points for what captains cost extra.`;
-  if (teraPoints === null) return `${name} can't be a Tera Captain. ${spare}`;
-  const extra = teraPoints - (points ?? 0);
-  if (extra === 0) return `${name} costs nothing extra as a Tera Captain. ${spare}`;
-  return `As a Tera Captain ${name} costs ${teraPoints}, ${Math.abs(extra)} ${
-    extra > 0 ? "more" : "less"
-  }. ${spare}`;
 }

@@ -25,6 +25,10 @@ _Avoid_: Player (reserve for the two sides of a single **Battle**), user, manage
 A **Coach** who can change **League** settings, the **Tier List**, the **Schedule** and invites.
 _Avoid_: Commissioner, mod, host
 
+**Sign-up**:
+A **Coach** asking to play in a **Season**. It names no **Pool**: an **Admin** accepts it by putting them in one, or declines it. It ends then, or when the **Coach** takes it back.
+_Avoid_: Registration, application, join request
+
 **Coach Slot**:
 A place for one **Coach** in a **League**, created by an **Admin**. Claimed by whoever signs in with Discord through its **Invite Link**; an Admin slot makes its holder an **Admin**.
 _Avoid_: Seat, roster slot (a **Roster** holds Pokémon, not people), spot
@@ -84,7 +88,7 @@ All the Pokémon a **Coach** drafted for a **Season**, typically 8 or 9.
 _Avoid_: Team (a **Team** is the 6 brought to one **Battle**), draft board, box
 
 **Tera Captain**:
-One of the two **Roster** Pokémon a **Coach** names after the **Draft** as the only ones allowed to Terastallize. Each costs its captain price, from the **Tier List**, instead of its **Point Value**; a Pokémon without one can't be a Tera Captain.
+One of the two **Roster** Pokémon a **Coach** chooses as the only ones allowed to Terastallize, when making the **Pick** or after the **Draft**. Each costs its captain price, from the **Tier List**, instead of its **Point Value**; a Pokémon without one can't be a Tera Captain.
 _Avoid_: Tera user, captain
 
 **Free Agent**:
@@ -111,14 +115,14 @@ _Avoid_: Suggestion, auto-pick
 
 **Schedule**:
 Which **Coaches** play each other in which week of a **Season**; entered by an **Admin**, who can start from a round robin.
-_Avoid_: Fixtures, calendar (the calendar on Home shows **Events**)
+_Avoid_: Fixtures, calendar (the calendar on the Event Board shows **Events**)
 
 **Rivalry Week**:
 A week whose matchups stay hidden from **Coaches** until that week begins.
 _Avoid_: Mystery week, secret week
 
 **Event**:
-Something with a date on the Home calendar: a post by an **Admin**, a **Draft**, a deadline or an agreed **Match** time.
+Something with a date on the Event Board: a post by an **Admin**, a **Draft**, a deadline or an agreed **Match** time.
 _Avoid_: Announcement, reminder
 
 **Catch-up Week**:
@@ -150,7 +154,7 @@ Moving a **Match** to the next week, agreed before the **Weekly Deadline**, or a
 _Avoid_: Extension, reschedule, delay
 
 **Forfeit**:
-Losing a **Match** without playing, by missing the **Weekly Deadline** for **Availability** or by an **Admin** forcing it after more than two **Postponements**; it counts as a loss and −3 **Differential** for them, and a win and +3 for the opponent.
+Losing a **Match** without playing, by missing the **Weekly Deadline** for **Availability** or by an **Admin** forcing it after more than two **Postponements**; it counts as a loss and −3 **Differential** for them, and a win and +3 for the opponent. Giving up during the **Battle** isn't one: that loses by the winner's Pokémon left.
 _Avoid_: DQ, default
 
 **Double Forfeit**:

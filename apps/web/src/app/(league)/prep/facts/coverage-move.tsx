@@ -11,8 +11,8 @@ const AND = new Intl.ListFormat("en");
 const OTHER: Record<Side, Side> = { you: "opponent", opponent: "you" };
 
 /**
- * A Pokémon's best move of a type. It is yellow if it answers something that resists the Pokémon's
- * STAB types, and hovering over it shows what.
+ * A Pokémon's best move of a type. It is yellow if it is super effective against something that
+ * resists the Pokémon's STAB types, and hovering over it shows what.
  */
 export function CoverageMove({
   side,
@@ -27,7 +27,7 @@ export function CoverageMove({
   const { name, type, category, accuracy, answers, safer } = move;
   const useful = answers.length > 0;
   const about = `${type}, ${category.toLowerCase()}, ${accuracy === 100 ? "always hits" : `hits ${accuracy}% of the time`}.`;
-  const reason = `${AND.format(answers.map((a) => a.name))} ${answers.length === 1 ? "resists" : "resist"} ${pokemon}'s own types, but not ${name}.`;
+  const reason = `${name} is super effective against ${AND.format(answers.map((a) => a.name))}, which ${answers.length === 1 ? "resists" : "resist"} ${pokemon}'s own types.`;
   const show = (event: React.SyntheticEvent<HTMLElement>) => {
     const { left, bottom } = event.currentTarget.getBoundingClientRect();
     setHover({ left: Math.min(left, window.innerWidth - 270), top: bottom + 4 });

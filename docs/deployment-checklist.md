@@ -97,8 +97,8 @@ if league data or the job queue moves to Postgres (`docs/research-questions.md`)
 These are what's missing from the repo today. Most belong to milestones M1 and M3 in
 `docs/PLAN.md`; the rest is deployment plumbing.
 
-- [ ] 🛠️ **Battle Server** (M3): `services/showdown` overlay on the pinned `pokemon-showdown`
-  package, with the `[Gen 9] WC Draft` format and recording plugin (ADR 0003). The roster-only
+- [x] 🛠️ **Battle Server** (M3): `services/showdown` overlay on the pinned `pokemon-showdown`
+  package, with the `[Gen 9] WC Draft Match` format and recording plugin (ADR 0003). The roster-only
   login filter is done (ADR 0007, ADR 0010).
 - [x] 🛠️ **Sign-in and invite links** (M1): Discord sign-in, one-time invite links tied to a
   **Coach Slot**, every feature page behind sign-in, and the battle server's roster login filter

@@ -14,23 +14,41 @@ or two clicks, and always see the part of the league that is theirs.
 
 ## Sections
 
-| Section | Opens on | Also holds |
-| --- | --- | --- |
-| **Home** | Event posters, a month calendar | The coach's next step |
-| **League** | This week's **Matches**, standings beside them | **Schedule**, MVP race, coach pages, **Availability**, **Free Agent Trades** |
-| **Draft** | Whatever is happening for that **Coach** now | Planner, point list, draft room, finished board |
-| **Prep** | This week's opponent | The matchup screen, team builder (`../matchup-prep/spec.md`, PR 17) |
-| **Battles** | The coach's own **Match** this week | Live **Battles**, replays |
-| **History** | Past **Seasons** | Players across seasons, all-time records |
-| **Learn** | Bite-sized scenarios by topic | Draft terms, knowledge graph explorer |
+**Decided (Zach's sketch, 2026-12-25):** the pages nest under a main page with four sections. Where this differs from the
+rest of the spec, this wins.
 
-**Admin** stays a separate link that only **Admins** see.
+```text
+Main page
+├─ Event Board
+│  └─ Drafting Time
+│     └─ Draft Board
+├─ Leagues
+│  ├─ Sign up for the league → Drafting Time
+│  ├─ Draft planner
+│  ├─ Teams, schedule and standings
+│  ├─ Prep sheet            → Practice ("Try it out")
+│  ├─ Free agent trades     only for a Coach in a Draft
+│  └─ Results: MVPs, stats, Replays
+├─ Practice: Dumb AI, Experimental AI (to come)
+└─ Learn
+```
+
+- **Decided (2026-12-25):** the draft planner and prep sheet go under Leagues. "Try it out" on the prep sheet takes the
+  matchup to Practice.
+- **Proposed:** the battle server link is under Leagues, and the knowledge graph under Learn. Neither is on the sketch.
+- The header shows the four sections and, under it, the open section's pages. Both come from
+  `apps/web/src/lib/site-map/sections.ts`, as does the main page.
+- **Admin** stays a separate link that only **Admins** see, next to the account link.
+
+What still waits for its data, and says so on the page: **Schedule**, standings, all of Results, posted **Events** and **Match** times, the calendar, and both practice opponents.
 
 ## Home
 
 - **Decided:** anyone who isn't signed in sees only a sign-in page, with no **Events** or sections.
-- **Decided:** the first page a signed-in **Coach** sees is a poster board of upcoming **Events** with a calendar,
-  not a dashboard. **Admins** post **Events**.
+- **Decided (2026-12-25):** the first page a signed-in **Coach** sees is the main page: the four sections and the pages in
+  them.
+- **Decided:** the poster board of upcoming **Events** with a calendar is its own page, the Event Board, one click away.
+  **Admins** post **Events**. The points below about posters apply there.
 - **Decided:** one line at the top shows the coach's next step, such as entering **Availability**.
 - **Decided:** selecting a **Match** offers a button straight to the spectator screen.
 - **Proposed:** draft times, deadlines and agreed **Match** times appear on their own, so an
@@ -47,9 +65,11 @@ or two clicks, and always see the part of the league that is theirs.
   have drafted, their **Roster** is already there, and the prep sheet uses it without any setup.
 - **Proposed (built 2026-12-24):** the league page shows the coach's **Roster** with its **Tera Captains**, then every
   other finished **Roster**, with a link to prepare for each. Before the **Draft** it says what comes next. The
-  weekly **Matches** and standings below go on this page once they exist.
+  weekly **Matches** and standings below come first once the **Season** has a **Schedule**.
 - **Decided:** opens on this week's **Matches**, with standings beside them. Shows the coach's own
   **Pool** by default.
+- **Proposed (built 2026-12-25):** the coach's own **Match** and **Pool** come first, and the other **Pools** follow on the same
+  page. The other weeks are a click away. **Coaches** level on wins, **Differential** and head to head share a place.
 - **Decided:** an MVP race tracks how each Pokémon does over the **Season**, as the league's old
   Excel sheets did.
 - **Proposed:** rank by KOs minus faints, ties to more KOs. Show coach, **Matches** played, KOs, faints
@@ -58,8 +78,10 @@ or two clicks, and always see the part of the league that is theirs.
 
 ## Draft
 
-- **Decided:** opens on what is happening now for that **Coach**: the planner before their **Draft**,
-  the draft room during it, the finished board after. Tabs switch between the three at any time.
+- **Decided (2026-12-25):** Drafting Time shows when each **Pool** drafts and leads to its Draft Board, which is the live
+  draft and then the finished board. Tabs switch between the planner and the Draft Board at any time.
+- **Decided:** what is happening now for that **Coach** comes first. The line on the main page does this: the planner before
+  their **Draft**, the Draft Board during it, the prep sheet after.
 - **Proposed:** planner boards are private to their **Coach**.
 
 ## Pools
@@ -73,8 +95,17 @@ or two clicks, and always see the part of the league that is theirs.
 
 - **Decided:** **Coaches** from different **Pools** can play each other. It depends on the **Season** and the
   **Schedule** the **Admin** enters.
-- **Proposed:** a **Match** between **Pools** counts in each coach's own **Pool** standings. Both coaches can
+- **Proposed (built 2026-12-25):** a **Match** between **Pools** counts in each coach's own **Pool** standings. Both coaches can
   have the same Pokémon, since each **Pool** drafts separately.
+
+## Signing up for the League
+
+- **Decided (Zach, 2026-12-25):** **Coaches** sign up to play in the league, and an **Admin** puts them in a **Pool**.
+  (First asked as "approve who gets into a **Pool**"; Zach changed it the same day so that **Coaches** don't choose one.)
+- **Proposed (built):** a **Sign-up** is for the current **Season**. A new **Season** starts with an empty Pool A. An **Admin** can
+  also add someone who hasn't signed up. A **Coach** can take a **Sign-up** back, and a declined **Coach** can sign up again.
+- **Proposed (built):** only **Admins** see who has signed up. Home tells them when someone is waiting.
+- **Proposed:** an account still needs an **Invite Link**. Signing up without one would open the site to strangers.
 
 ## Season setup and matchups
 
@@ -125,6 +156,12 @@ or two clicks, and always see the part of the league that is theirs.
 - **Proposed:** other pages link to the scenario that fits, such as the planner's weakness table.
 - **Proposed:** also holds plain explanations of draft terms and the knowledge graph explorer.
 
+## Practice
+
+- **Decided:** a Dumb AI first (**CPU Sparring** v1, `../auxiliary-v1/spec.md`) and an Experimental AI later.
+- **Built:** Practice shows the matchup from the prep sheet: both **Rosters** and the moves chosen this week. Battles can't
+  start until M8.
+
 ## Testing Decisions
 
 - A hidden matchup is never in an API response to a non-**Admin** before its reveal.
@@ -132,7 +169,7 @@ or two clicks, and always see the part of the league that is theirs.
 - A **Coach** can't pick in another **Pool's** **Draft**.
 - A **Set** is never sent to anyone but its **Coach** before the **Match** ends, and is sent to any
   signed-in **Coach** after it.
-- Draft opens on the right tab before, during and after the coach's own **Pool** drafts.
+- The next step on the main page is right before, during and after the coach's own **Pool** drafts.
 
 ## Open Questions
 

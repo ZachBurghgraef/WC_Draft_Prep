@@ -18,7 +18,7 @@ export type OtherMove = {
   type: string;
   category: "Physical" | "Special";
   accuracy: number;
-  /** Pokémon that resist the STAB types but take at least normal damage from this. */
+  /** Pokémon that resist the STAB types but are weak to this, whichever ability they have. */
   answers: { name: string; sprite: string }[];
   /** If it can miss, the strongest more accurate move of its type. */
   safer: { name: string; accuracy: number } | null;
@@ -33,6 +33,12 @@ export type StabCoverage = {
   /** The hardest hitting move of each other type, strongest first. */
   others: OtherMove[];
 };
+
+/**
+ * Abilities that don't count here. Tera Shell only works from full health, and counting it would
+ * make Terapagos resist every STAB type.
+ */
+const IGNORED_ABILITIES = ["Tera Shell"];
 
 /** How well a Pokémon's STAB types cover a team, and the moves that fill the gaps. */
 export function stabCoverage(
@@ -53,7 +59,8 @@ export function stabCoverage(
   const taken = (types: readonly string[], target: FormatSpecies) => {
     const best = (change: (type: string, multiplier: number) => number) =>
       Math.max(...types.map((t) => change(t, damageMultiplier(chart, t, defending(target)))));
-    return formOf(target).abilities.reduce<{ multiplier: number; ability: string | null }>(
+    const abilities = formOf(target).abilities.filter((a) => !IGNORED_ABILITIES.includes(a));
+    return abilities.reduce<{ multiplier: number; ability: string | null }>(
       (least, ability) => {
         const multiplier = best((type, m) => format.withAbility(ability, type, m));
         return multiplier < least.multiplier ? { multiplier, ability } : least;
@@ -98,7 +105,7 @@ export function stabCoverage(
           category,
           accuracy,
           answers: resisters
-            .filter(({ target }) => taken([type], target).multiplier >= 1)
+            .filter(({ target }) => taken([type], target).multiplier > 1)
             .map(({ target: { name, sprite } }) => ({ name, sprite })),
           safer: safer && { name: safer.name, accuracy: safer.attack.accuracy },
         };

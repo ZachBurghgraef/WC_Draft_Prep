@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { draftedTeams, opponentsOf } from "./teams";
+import { draftedTeams, opponentsOf, teamsSoFar } from "./teams";
 import type { DraftCoach, DraftRoom, DraftStatus } from "./types";
 
-const coach = (slot: number, species: string[], captains: string[] = []): DraftCoach => ({
+const coach = (
+  slot: number,
+  species: string[],
+  captains: string[] = [],
+  current = species.map((species_id) => ({ species_id, points: 10 })),
+): DraftCoach => ({
   slot_id: slot,
   name: `Coach ${slot}`,
   points_left: 5,
@@ -14,6 +19,7 @@ const coach = (slot: number, species: string[], captains: string[] = []): DraftC
     round: i + 1,
     catch_up: false,
   })),
+  current,
   tera_captains: captains,
 });
 
@@ -45,6 +51,34 @@ describe("drafted Rosters", () => {
     expect(teams[0]).toMatchObject({
       slotId: 1,
       picks: [{ speciesId: "garchomp" }, { speciesId: "clefable" }],
+      teraCaptains: ["clefable"],
+    });
+  });
+
+  it("can be seen while the Draft is still going", () => {
+    const teams = teamsSoFar([
+      room(1, "done", [coach(1, ["garchomp"])]),
+      room(2, "live", [coach(2, ["heatran"]), coach(3, [])]),
+      room(3, "paused", [coach(4, ["clefable"])]),
+    ]);
+    expect(teams.map((team) => [team.slotId, team.drafting])).toEqual([
+      [1, false],
+      [2, true],
+      [4, true],
+    ]);
+  });
+
+  it("are what a Coach has after their Free Agent Trades", () => {
+    const traded = [
+      { species_id: "heatran", points: 12 },
+      { species_id: "clefable", points: 10 },
+    ];
+    const [team] = draftedTeams([
+      room(1, "done", [coach(1, ["garchomp", "clefable"], ["clefable"], traded)]),
+    ]);
+    expect(team).toMatchObject({
+      pointsLeft: 5,
+      picks: [{ speciesId: "heatran", points: 12 }, { speciesId: "clefable" }],
       teraCaptains: ["clefable"],
     });
   });

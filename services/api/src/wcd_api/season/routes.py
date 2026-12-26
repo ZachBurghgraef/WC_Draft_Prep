@@ -7,6 +7,9 @@ Any Coach in the League:
   changed since version V, or for a while, so the page can keep asking without hammering us
 - `POST /pools/{id}/draft/picks`       a Pick, for the Coach whose turn it is
 - `PUT  /pools/{id}/tera-captains`     the signed-in Coach's own, after the Draft
+- `POST /pools/{id}/trades`           a Free Agent Trade, for the signed-in Coach
+- `GET  /seasons/{id}/trades`         everyone's, newest first
+- `PUT/DELETE /seasons/{id}/sign-up`  ask to play in the Season, or take it back
 - `GET/POST /seasons/{id}/boards`, `PUT/DELETE /seasons/{id}/boards/{board}`   private boards
 
 Admins only:
@@ -15,6 +18,7 @@ Admins only:
   `POST /admin/seasons/{id}/tier-list/reset`
 - `POST /admin/seasons/{id}/pools`, `PUT/DELETE /admin/pools/{id}`,
   `PUT /admin/pools/{id}/order`, `POST /admin/pools/{id}/shuffle`
+- `DELETE /admin/seasons/{id}/sign-ups/{slot}`   decline; putting the Coach in a Pool accepts
 - `POST /admin/pools/{id}/draft/{start|pause|resume|undo|finish}`
 """
 
@@ -24,7 +28,7 @@ import asyncio
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import date, datetime
 from functools import lru_cache
 from typing import Annotated, Literal
 
@@ -117,6 +121,8 @@ class SettingsBody(BaseModel):
     tera_captains: int = Field(ge=0, le=20)
     tera_budget: int = Field(ge=0, le=999)
     battle_bans: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(max_length=100)
+    free_agent_trades: int = Field(ge=0, le=99)
+    last_trade_day: date | None
     deadline_day: int = Field(ge=0, le=6)
     deadline_time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     deadline_zone: str = Field(min_length=1, max_length=64)
@@ -154,11 +160,13 @@ class SeasonOut(BaseModel):
     tier_list_source: str
     drafting_started: bool
     pools: list[PoolOut]
+    sign_ups: list[PoolSlotOut]  # everyone's for an Admin, otherwise only your own
     my_slot_id: int
     my_pool_id: int | None
 
     @classmethod
-    def of(cls, s: Season, slot_id: int) -> SeasonOut:
+    def of(cls, s: Season, coach: Coach, slot_id: int) -> SeasonOut:
+        sees_all = coach.is_admin_of(s.league_id)
         mine = (p.id for p in s.pools if slot_id in {m.slot_id for m in p.order})
         return cls(
             id=s.id,
@@ -170,6 +178,11 @@ class SeasonOut(BaseModel):
             tier_list_source=s.tier_list_source,
             drafting_started=s.drafting_started,
             pools=[PoolOut.of(p) for p in s.pools],
+            sign_ups=[
+                PoolSlotOut.model_validate(c, from_attributes=True)
+                for c in s.sign_ups
+                if sees_all or c.slot_id == slot_id
+            ],
             my_slot_id=slot_id,
             my_pool_id=next(mine, None),
         )
@@ -216,6 +229,12 @@ class PoolOrder(BaseModel):
 
 class PickBody(BaseModel):
     species_id: str = Field(max_length=64)
+    tera_captain: bool = False
+
+
+class TradeBody(BaseModel):
+    drop: str = Field(max_length=64)
+    add: str = Field(max_length=64)
 
 
 class CaptainsBody(BaseModel):
@@ -244,14 +263,33 @@ class RosterPick(BaseModel):
     catch_up: bool
 
 
+class RosterMon(BaseModel):
+    species_id: str
+    points: int
+
+
 class DraftCoach(BaseModel):
     slot_id: int
     name: str
-    points_left: int  # with Tera Captains at their captain price once they're named
+    points_left: int  # now, with Tera Captains at their captain price
     most_for_next_pick: int
     owed: int
-    roster: list[RosterPick]
+    roster: list[RosterPick]  # as drafted
+    current: list[RosterMon]  # after Free Agent Trades
     tera_captains: list[str]
+
+
+class TradeOut(BaseModel):
+    slot_id: int
+    coach_name: str
+    dropped: str
+    added: str
+    at: datetime
+
+
+class TradesOut(BaseModel):
+    open: bool
+    trades: list[TradeOut]
 
 
 class TurnOut(BaseModel):
@@ -314,6 +352,10 @@ class RoomOut(BaseModel):
                     most_for_next_pick=draft.most_for_next_pick(s.slot_id) if draft else budget,
                     owed=draft.owed(s.slot_id) if draft else 0,
                     roster=rosters.get(s.slot_id, []),
+                    current=[
+                        RosterMon(species_id=p.species_id, points=p.points)
+                        for p in room.rosters.get(s.slot_id, [])
+                    ],
                     tera_captains=room.tera_captains.get(s.slot_id, []),
                 )
                 for s in room.pool.order
@@ -327,10 +369,11 @@ class RoomOut(BaseModel):
 
 
 def _spent(room: DraftRoom, slot_id: int) -> int:
+    """What this Coach's Roster costs now, after any Free Agent Trades."""
     if room.draft is None:
         return 0
     return points_spent(
-        room.draft.rosters[slot_id],
+        room.rosters[slot_id],
         room.tera_captains.get(slot_id, []),
         room.draft.rules.captain_prices,
     )
@@ -343,7 +386,7 @@ def _spent(room: DraftRoom, slot_id: int) -> int:
 def current_season(league_id: int, coach: CurrentCoach, store: Seasons) -> SeasonOut | None:
     slot = _member(coach, league_id)
     season = store.current_season(league_id)
-    return SeasonOut.of(season, slot) if season else None
+    return SeasonOut.of(season, coach, slot) if season else None
 
 
 @router.get("/seasons/{season_id}/tier-list")
@@ -352,6 +395,19 @@ def tier_list(season_id: int, coach: CurrentCoach, store: Seasons) -> list[TierE
     return [
         TierEntryOut.model_validate(e, from_attributes=True) for e in store.tier_list(season_id)
     ]
+
+
+@router.put("/seasons/{season_id}/sign-up", status_code=204)
+def sign_up(season_id: int, coach: CurrentCoach, store: Seasons) -> None:
+    _, slot = _season_for(coach, season_id, store)
+    with refusing():
+        store.sign_up(season_id, slot)
+
+
+@router.delete("/seasons/{season_id}/sign-up", status_code=204)
+def withdraw_sign_up(season_id: int, coach: CurrentCoach, store: Seasons) -> None:
+    _, slot = _season_for(coach, season_id, store)
+    store.drop_sign_up(season_id, slot)
 
 
 # --- The draft room --------------------------------------------------------------------------
@@ -378,7 +434,7 @@ async def draft_room(
 def make_pick(pool_id: int, body: PickBody, coach: CurrentCoach, store: Seasons) -> None:
     _, slot = _pool_for(coach, pool_id, store)
     with refusing():
-        store.pick(pool_id, slot, body.species_id)
+        store.pick(pool_id, slot, body.species_id, captain=body.tera_captain)
 
 
 @router.put("/pools/{pool_id}/tera-captains", status_code=204)
@@ -386,6 +442,34 @@ def name_captains(pool_id: int, body: CaptainsBody, coach: CurrentCoach, store: 
     _, slot = _pool_for(coach, pool_id, store)
     with refusing():
         store.name_tera_captains(pool_id, slot, body.species_ids)
+
+
+# --- Free Agent Trades -----------------------------------------------------------------------
+
+
+@router.post("/pools/{pool_id}/trades", status_code=204)
+def make_trade(pool_id: int, body: TradeBody, coach: CurrentCoach, store: Seasons) -> None:
+    _, slot = _pool_for(coach, pool_id, store)
+    with refusing():
+        store.trade(pool_id, slot, body.drop, body.add)
+
+
+@router.get("/seasons/{season_id}/trades")
+def list_trades(season_id: int, coach: CurrentCoach, store: Seasons) -> TradesOut:
+    season, _ = _season_for(coach, season_id, store)
+    return TradesOut(
+        open=store.trading_open(season),
+        trades=[
+            TradeOut(
+                slot_id=t.trade.slot_id,
+                coach_name=t.coach_name,
+                dropped=t.trade.dropped,
+                added=t.trade.added,
+                at=t.at,
+            )
+            for t in store.trades(season)
+        ],
+    )
 
 
 # --- Planner boards: always the signed-in Coach's own ----------------------------------------
@@ -427,7 +511,8 @@ def create_season(
     league_id: int, body: NewSeason, coach: CurrentCoach, store: Seasons
 ) -> SeasonOut:
     require_admin(coach, league_id)
-    return SeasonOut.of(store.create_season(league_id, body.name), _member(coach, league_id))
+    slot = _member(coach, league_id)
+    return SeasonOut.of(store.create_season(league_id, body.name), coach, slot)
 
 
 @router.put("/admin/seasons/{season_id}", status_code=204)
@@ -487,6 +572,11 @@ def set_order(pool_id: AdminPool, body: PoolOrder, store: Seasons) -> PoolOut:
 def shuffle_order(pool_id: AdminPool, store: Seasons) -> PoolOut:
     with refusing():
         return PoolOut.of(store.shuffle_order(pool_id))
+
+
+@router.delete("/admin/seasons/{season_id}/sign-ups/{slot_id}", status_code=204)
+def decline_sign_up(season_id: AdminSeason, slot_id: int, store: Seasons) -> None:
+    store.drop_sign_up(season_id, slot_id)
 
 
 # --- Admin: running a Draft ------------------------------------------------------------------

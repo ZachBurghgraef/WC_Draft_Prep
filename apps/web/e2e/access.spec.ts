@@ -16,7 +16,7 @@ test.describe("signed out", () => {
     const response = await page.goto("/");
     expect(response?.ok()).toBe(true);
     await expect(page.getByRole("link", { name: "Sign in with Discord" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Draft", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Leagues", exact: true })).toHaveCount(0);
   });
 
   test("a Discord account without an invite gets no account", async ({ page }) => {

@@ -1,6 +1,6 @@
 # WC Draft League: plan
 
-_Last updated 2026-12-21._
+_Last updated 2026-12-25._
 
 This is the overview. The detail lives in the files the repo's Matt Pocock skills use:
 
@@ -66,7 +66,7 @@ and the site makes that advantage easy to use. One website runs the league end t
             └──────────────┬───────────────┘                        │ SockJS
                            │                         players on the official
                    Postgres (league data) ·          Showdown client
-                   object storage (battle logs)
+                   battle logs
 ```
 
 - **TypeScript front end** for everything interactive. Light computations (type coverage,
@@ -161,7 +161,7 @@ metrics come from the gap between them:
 | **Full Log** | Everything: full sets (moves, items, EVs, Tera type), exact HP, every choice each player made, and the RNG seed (Showdown's *input log*). | Our server's recording plugin writes the full log and input log when a battle ends. |
 | **Spectator View** | What an opponent or spectator could see at each turn: revealed moves, HP %, items only once revealed. | Showdown already splits each battle message into private and public lines; the plugin keeps the public stream alongside. |
 
-Both are stored per battle (raw logs in object storage, parsed turns in Postgres) and parsed by
+Both are stored per battle in the database, compressed, so its backups include them (ADR 0016), and parsed by
 the Python service. The full log opens to the whole league once the match ends.
 
 **What this enables**
@@ -203,7 +203,7 @@ the core spec, ADR 0008 and the question tickets.
   Coaches from different pools can play each other if the admin schedules it.
 - **Draft:** live snake draft on our site, 8 Pokémon, 90-point budget, Smogon's Gen 9 Draft
   rules. Point values come from the most recent Smogon Gen 9 draft pool. Two Tera Captains
-  worth at most 25 points together, each at its captain price instead of its normal one, out of
+  worth at most 28 points together, each at its captain price instead of its normal one, out of
   the same 90. League bans on Last Respects, Shed Tail and Moody, plus
   items unreleased in SV. 5-minute pick timer: if it runs out the turn is skipped and the coach
   makes a catch-up pick on their next turn, never sooner. Missed picks add up. Async drafting comes later.
@@ -232,6 +232,25 @@ Relational data (lives in Postgres, not the graph; until Postgres is wired in, t
 spectator view), `BattleStat`. The graph links to
 these by IRI when a feature needs both (e.g. "teams in this season weak to Ground").
 
+### The back end skeleton
+
+Everything below has its tables, routes and rule functions, but no behaviour. Paths are under
+`services/api/src/wcd_api/` unless they start with `apps/`. A route already checks who is asking, then answers 501 `not-built-yet` with its milestone.
+
+| Area | Where | Milestone |
+| --- | --- | --- |
+| **Schedule**, **Availability**, **Matches**, standings | `schedule/` | M4 |
+| Watching saved **Battles** again | `battles/routes.py` | M6 |
+| Saved **Sets** and notes | `prep/` | M5 |
+| Recommender and its back-test | `recommender/` | M7 |
+| **CPU Sparring** | `prep/sparring.py` | M8 |
+| **Win Bar** | `apps/web/src/lib/win-bar/` | M9 |
+| **Events** and History | `home.py` | none yet |
+
+To build one, follow `not_built.py`. Not in the skeleton, because they aren't designed: playoffs, the MVP
+formula and the player skill score. Also left out: the saved job queue (M3), which waits on Postgres,
+the recommender's edge table, which waits on its data source, and the graph explorer's queries (M10).
+
 ## Milestones
 
 Core first (M1 to M6), then auxiliary features (M7 onward).
@@ -257,24 +276,35 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     **Tier List**. `wcd_api.dev.smogon_tier_list` makes a new snapshot from a newer sheet.
 - [x] **M2 Draft planner and live draft.** Planner with point budget, type coverage and saved
   boards. Live snake draft room with the pick timer, skipped and catch-up picks, admin pause and
-  undo, Tera Captains after the draft (ADR 0015). Both show the Tier List as a draft board, one
+  undo, Tera Captains chosen with the pick or after the draft (ADR 0015). Both show the Tier List as a draft board, one
   column per Point Value with Tera Captain prices.
 - [ ] **M3 Battle server.** `services/showdown` overlay on the pinned `pokemon-showdown`
-  package (confirmed to work on 0.11.11): `[Gen 9] WC Draft` format, roster-only team validation,
-  roster-only login filter (done with M1 access, ADR 0010), recording plugin that saves the full log, input log and spectator
-  view and reports the result. `/battle` page embedding the official client with an
-  open-in-new-tab fallback. Deployed on the free VM.
+  package (confirmed to work on 0.11.11). Deployed on the free VM.
+  - [x] Roster-only login filter (done with M1 access, ADR 0010).
+  - [x] `[Gen 9] WC Draft Match` format. Before a **Match** the API checks each **Team** against the **Coach's**
+    **Roster** and the League bans, and only **Tera Captains** can Terastallize.
+  - [x] Every finished **Match** is saved with its **Full Log**, input log, **Spectator View** and both exact **Teams**,
+    and decides the result (ADR 0016).
+  - [ ] `/battle` page embedding the official client with an open-in-new-tab fallback.
 - [ ] **M4 Scheduling and results.** Admin-entered matchups with an optional
   round-robin start, hidden rivalry weeks, availability entry and time matching,
   weekly deadline, match window, postponements, forfeits, no-show alerts, league-wide match
   times, catch-up week, automatic results from the battle server, standings, free-agent trades.
+  - [x] **Free Agent Trades** from the league page, limited by the **Point Budget**, a number per
+    **Coach** and a last day, both set at `/admin/season`. The whole **League** sees every trade.
+  - [x] Show the **Schedule** and standings on the league page: this week's **Matches** first, every
+    **Pool's** table beside them, and a **Rivalry Week** hidden until it begins.
+  - [x] A **Battle** on our server, or a replay link from the main Showdown site, decides its **Match**.
+  - [x] Let an **Admin** enter the **Schedule** at `/admin/schedule` (with a round robin to start from), and
+    a **Forfeit** or a corrected result on the **Match's** page.
+  - [ ] Work out the last day for trades (the first half of the weeks) from the **Schedule**.
 - [ ] **M5 Prep sheet.** Pick an opponent, see their roster, threats,
   speed comparison (no likely or earlier sets), calcs prefilled from both rosters via `@smogon/calc`,
   and a matchup facts tab that finds pins (knockouts a certain set forces) and
   STAB coverage for both rosters, never from the opponent's real sets.
   - [x] Speed chart (`apps/web/src/components/speed-chart.tsx`, shared with Learn).
   - [x] Shows the coach's drafted **Roster** against an opponent they choose, reached from `/leagues`.
-    Sample rosters show only until their draft is finished.
+    Picks show as soon as they are made. A sample opponent stands in until another coach has one.
   - [ ] Open on this week's opponent, once M4 has a schedule.
   - [x] Main view: base Speed list, type gaps, support moves.
   - [x] Matchup facts tab: speed chart, full type charts, base stats.
@@ -286,6 +316,12 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
 - [ ] **M6 Spectating and replays.** Live spectator view with the live calc hidden from the
   players, replay viewer with live calc afterwards, per-Pokémon battle stats (KOs, damage,
   switches, reveals), import of main Showdown replays as a secondary source.
+  - [x] Command-line tool that graphs any player's public draft replays (`wcd_api.replays`, see the
+    README). Its timeline reader (`replays/timeline.py`) is separate from the graphs, for the replay
+    viewer, battle stats and win bar to build on.
+  - [x] Per-Pokémon stats (KOs, indirect KOs, faints, damage, switches, what was revealed) from our own
+    **Battles** and from replays: a page for each **Match** with both **Teams**, and the MVP race and **Coach** stats
+    on Results.
 - [ ] **M7 Draft recommender v1.** One recommended pick per turn: top-point star first, then
   offensive synergy (placeholder score) unless a high-value Pokémon is still on the board, then
   low-point picks that fill weaknesses for picks 6 to 8.
@@ -302,6 +338,11 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     Showdown's own battle scene animates the log in a sandboxed iframe.
   - [x] The speed tiers lesson uses the prep page's speed chart instead of numbers.
   - [ ] Draft terms, drafting lessons, and links from other pages to the lesson that fits.
+- [ ] **Site layout** from Zach's sketch (`.scratch/site-structure/spec.md`): a main page with the Event Board, Leagues,
+  Practice and Learn.
+  - [x] Every page has its place, and "Try it out" takes the prep sheet's matchup to Practice.
+  - [x] Signing up: a **Coach** signs up for the **Season** and an **Admin** puts them in a **Pool**.
+  - [ ] Fill in the parts marked "to come" as their milestones land.
 - [ ] **Later:** a defined synergy metric (design in `.scratch/recommender/spec.md`) and glossary pass, several recommendation styles,
   team building from 8 or 9 picks, a model-driven battler, a trained win model, a player skill score
   (design in `.scratch/player-skill/spec.md`), bluff scoring,

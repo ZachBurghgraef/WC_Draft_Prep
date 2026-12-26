@@ -55,7 +55,7 @@ async function Planner() {
       <p className="text-sm text-muted">
         Plan {season.settings.roster_size} Pokémon within {season.settings.point_budget} points for{" "}
         {season.name}, and see how the team holds up against each attacking type. Only you can see
-        your boards. They show up in the draft room too.
+        your boards. They show up on the Draft Board too.
       </p>
       <DraftPlanner
         seasonId={season.id}

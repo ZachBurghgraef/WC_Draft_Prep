@@ -511,18 +511,11 @@ describe("Pokémon that change form in battle", () => {
     expect(ways.filter((way) => /Berry|Vest|item/.test(way))).toEqual([]);
   });
 
-  it("gives Terapagos its Terastal stats and Tera Shell, until it Terastallizes", async () => {
+  it("gives Terapagos its Terastal stats and Tera Shell, until it Terastallizes", () => {
     const format = getFormat();
     const terapagos = species(format, "Terapagos");
     expect(format.battleForm(terapagos).abilities).toEqual(["Tera Shell"]);
-    const cover = async (tera?: string) => {
-      const from = species(format, "Iron Valiant");
-      const team = tera ? [{ pokemon: "Terapagos", type: tera }] : [];
-      const attacks = await dependableAttacks(format, from);
-      return stabCoverage(format, from, attacks, [terapagos], { team });
-    };
-    expect((await cover()).resisters).toMatchObject([{ multiplier: 0.5, ability: "Tera Shell" }]);
-    expect(await cover("Stellar")).toMatchObject({ resisters: [], superEffective: 1 });
+    expect(format.battleForm(terapagos, "Stellar").abilities).not.toContain("Tera Shell");
   });
 
   it("makes Tera Starstorm Stellar once Terapagos Terastallizes", async () => {
@@ -564,6 +557,15 @@ describe("STAB coverage", () => {
     ]);
   });
 
+  it("leaves out Terapagos's Tera Shell, so only its Normal type counts", async () => {
+    const fighting = await cover("Iron Valiant", "Terapagos"); // Fairy and Fighting
+    expect(fighting).toMatchObject({ resisters: [], neutral: 1, superEffective: 1 });
+    const ground = await cover("Garchomp", "Terapagos"); // Dragon and Ground
+    expect(ground).toMatchObject({ resisters: [], neutral: 1, superEffective: 0 });
+    const ghost = await cover("Dragapult", "Terapagos"); // Dragon and Ghost
+    expect(ghost).toMatchObject({ resisters: [], neutral: 1, superEffective: 0 });
+  });
+
   it("lists the strongest move of each other type, and marks what answers a resister", async () => {
     const { others } = await cover("Hoopa-Unbound", "Tyranitar");
     expect(others.slice(0, 4).map((move) => move.name)).toEqual([
@@ -582,6 +584,16 @@ describe("STAB coverage", () => {
     expect(others[1]?.answers).toEqual([]);
     const types = others.map((move) => move.type);
     expect(new Set(types).size).toBe(types.length);
+  });
+
+  it("doesn't mark a move that only does normal damage to a resister", async () => {
+    const { others } = await cover("Hoopa-Unbound", "Tinkaton"); // Steel and Fairy
+    const answers = (name: string) => others.find((move) => move.name === name)?.answers;
+    expect(answers("Focus Blast")).toEqual([]);
+    expect(answers("Thunderbolt")).toEqual([]);
+    expect(others.find((move) => move.type === "Fire")?.answers).toMatchObject([
+      { name: "Tinkaton" },
+    ]);
   });
 });
 

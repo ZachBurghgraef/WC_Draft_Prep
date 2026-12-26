@@ -26,6 +26,14 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
     - Only uploaded replays are searchable, so the sample is whatever players chose to save (another selection effect alongside attrition).
 - **Status:** open (approach proposed; sub-questions not settled). On 2026-12-25 Zach left the recommender unbuilt and this question open; the back-end skeleton answers "not built yet" for recommendations.
 
+### What a lead tells you, and when
+
+- **Question:** At which turn does being ahead start to predict the winner, does Pokémon left say more than total HP, and does that hold for players of different strength? The answer is a check on the **Win Bar**, which plans to use total health and 1v1s won.
+- **How to look:** `uv run python -m wcd_api.replays <player>` (in `services/api`) graphs any player's public draft replays and counts how often they won after each event. It covers one player at a time; pooling many players isn't built.
+- **First look (2026-12-25, two players, 55 games):** for one, HP at turn 10 said nothing (10 of 16 won when ahead, 13 of 19 when not) and Pokémon left at turn 20 said a lot (10 of 10 when ahead, 4 of 12 when behind). For the other, HP at turn 10 already mattered (6 of 9 against 4 of 11). Far too few games to settle it.
+- **Relates to:** "Game-state score" and "Player skill in the recommender": a strong player comes back more often, so a lead means less against them.
+- **Status:** open
+
 ### Loop scoring
 
 - **Question:** Do directed loops (offensive along `covers`, defensive along `resists`) predict **Roster** strength? How should loop length map to a score, and how do loops combine with pairwise metrics? Shorter loops score higher for now.
@@ -114,7 +122,9 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 ### MVP race formula for Pokémon
 
 - **Question:** How should the season MVP race rank Pokémon? KOs minus faints is the placeholder, but it favours attackers over walls and support. Should indirect KOs credit the Pokémon that caused them, and does a second race (damage taken, healing) cover support? How did the league's old Excel sheets rank it, and which past stats can be imported?
-- **Source:** `.scratch/site-structure/spec.md` (Zach, 2026-12-23). Zach will share the sheets in a later session.
+- **First look at a past Season's sheets (2026-12-25):** they rank by KOs minus faints, so our placeholder matches them. The KO entries are typed by hand and some don't add up (swapped columns, missing faints), and no replay links are kept, so imported stats need checking first.
+- **Built for now (2026-12-25):** KOs minus faints, then most KOs, with indirect KOs credited to the Pokémon that caused them. Damage dealt and taken are shown beside it but don't count. Nobody is credited when a Pokémon knocks itself out (recoil, Life Orb, Explosion).
+- **Source:** `.scratch/site-structure/spec.md` (Zach, 2026-12-23).
 - **Status:** open
 
 ### Forcing progress against a team
@@ -149,6 +159,7 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 ### How long to keep saved Battles
 
 - **Question:** When M3 starts saving each **Battle**'s **Full Log**, how long are they kept, and what happens to a **Coach**'s name in them once the Coach has left (ADR 0013)?
+- **Settled so far (2026-12-25):** no names or chat are saved in them, so nothing has to change when a **Coach** leaves (ADR 0016). They are kept for good until someone decides otherwise.
 - **Source:** privacy check (2026-12-23)
 - **Status:** open
 
@@ -168,12 +179,6 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** League access data (slots, invites, sessions) runs on SQLite through SQLAlchemy on the API's volume. Keep it there for 12 to 30 users (backups are one file), or move it to Postgres with the job queue? This feeds the "Neon or Postgres on the VM" question above. Switching is a `WCD_DATABASE_URL` change plus a driver. Schema migrations are in place (`docs/migrations.md`, 2026-12-24).
 - **Source:** `services/api/src/wcd_api/access/` (2026-12-21)
-- **Status:** open
-
-### Which league rules live in the battle server's format file, and which are looked up live
-
-- **Question:** A custom format (for example `[Gen 9] WC Draft`) is a file in the `services/showdown` overlay, committed to git and copied into the image at build time (ADR 0003). Changing it means a rebuild and restart, which ends **Battles** in progress, or Showdown's `/hotpatch formats` on the running server (but a hotpatched file that isn't also committed is lost at the next rebuild). Which rules belong in that file (clauses, mechanics, standing bans), and which should the battle server read live from league settings so an **Admin** can change them with no deploy (**Rosters**, point values, per-league bans, a second format)? How does it read them: polling the API, or the site pushing changes?
-- **Source:** Zach, review of PR 11 (2026-12-21). Decide before M3's format and roster-only team validation.
 - **Status:** open
 
 ### Where the live view's likely Sets come from
@@ -196,14 +201,26 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 ### Follow Smogon's newer Gen 9 draft rules?
 
-- **Question:** Smogon's 2026 draft tours allow 2 or 3 **Tera Captains** worth 28 points together, where we allow 2 worth 25 (ADR 0008). Captain prices now count toward that limit, so 25 is tighter than it was: should it go up to 28, and is a third captain allowed? They also ban sleep moves other than Yawn, Shadow Tag, Quick Claw, King's Rock and Razor Claw. Which of these does the **League** want? All of them are settings already. The **League's** own spreadsheet also prices some Pokémon differently from Smogon's (Kingambit is 10, or 14 as a captain, not 9 or 13): which list does the first **Season** use?
-- **Settled so far:** a **Tera Captain** costs its captain price instead of its **Point Value**, out of the same 90 points (Zach, 2026-12-24). The **Tier List** holds both, and a Pokémon without a captain price can't be one.
+- **Question:** Smogon's 2026 draft tours allow 2 or 3 **Tera Captains**, where we allow 2 (ADR 0008): is a third captain allowed? They also ban sleep moves other than Yawn, Shadow Tag, Quick Claw, King's Rock and Razor Claw. Which of these does the **League** want? All of them are settings already. The **League's** own spreadsheet also prices some Pokémon differently from Smogon's (Kingambit is 10, or 14 as a captain, not 9 or 13): which list does the first **Season** use?
+- **Settled so far:** a **Tera Captain** costs its captain price instead of its **Point Value**, out of the same 90 points (Zach, 2026-12-24). The **Tier List** holds both, and a Pokémon without a captain price can't be one. **Tera Captains** may cost 28 points together, up from 25 (Zach, 2026-12-25).
 - **Source:** sign-up post and point sheet for Smogon's Autumn Seasonal 2026 (2026-12-24)
+- **Status:** open
+
+### Rules a past Season used that the site can't express
+
+- **Question:** the last **Season's** sheets allow **Rosters** of 8 to 10 Pokémon, but the site has one fixed size: should it take a range, and how does the **Snake Draft** end when **Coaches** stop at different sizes? Five of its twelve **Coaches** had a third **Tera Captain** though its written rules say two: which is right?
+- **Source:** loading a past **Season's** **Draft** into the site as a test (2026-12-25)
+- **Status:** open
+
+### Ties the standings can't break
+
+- **Question:** two **Coaches** can finish level on wins, **Differential** and head to head, for example because they never met. The site gives them the same place. Is there a further tiebreaker when a place decides who makes a playoff?
+- **Source:** a past **Season's** standings, where two **Coaches** finished level (2026-12-25)
 - **Status:** open
 
 ### When Tera Captains lock
 
-- **Question:** **Coaches** name their **Tera Captains** after the **Draft**. Until when may they change them: the first **Match**, a deadline, or never once saved? For now they can change them at any time.
+- **Question:** **Coaches** choose their **Tera Captains** while drafting (Zach, 2026-12-25) and can still change them afterwards. Until when may they: the first **Match**, a deadline, or never once saved? For now they can change them at any time.
 - **Source:** building the live draft (2026-12-24). Decide before M3 checks **Teams** on the **Battle Server**.
 - **Status:** open
 
@@ -226,6 +243,30 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Status:** open
 
 ## Closed
+
+### How much is a Match won by when someone gives up?
+
+- **Question:** a **Coach** gives up with Pokémon still standing. Is the **Differential** the winner's Pokémon left, or the winner's minus the loser's?
+- **Answer (Zach, 2026-12-25):** the winner's Pokémon left. A **Forfeit** before the **Match** is different: it's always 3.
+- **Where:** `ParsedBattle.margin` in `services/api/src/wcd_api/battles/parse.py`; `FORFEIT_DIFFERENTIAL` in `schedule/rules.py`.
+
+### Where Battle logs are kept
+
+- **Question:** Files on the server, or Oracle's file storage?
+- **Answer (2026-12-25):** Neither: in the database, compressed, so today's backups cover them (ADR 0016). 200 public draft replays average 1.9 KB each that way. Replaces the earlier default of files beside the database.
+- **Status:** closed
+
+### Which league rules live in the battle server's format file, and which are looked up live
+
+- **Question:** Which rules belong in the committed format file, and which should the **Battle Server** read live so an **Admin** can change them with no deploy? (Zach, 2026-12-21)
+- **Answer (2026-12-25):** Clauses are in the file. **Rosters**, League bans and **Tera Captains** are asked of the API for every **Team**, through the Battle Server's plugin (ADR 0016).
+- **Status:** closed
+
+### Signing up for the League
+
+- **Question:** When a **Coach** signs up for a **Draft** on the site, do they join a **Pool** straight away, or does an **Admin** approve it?
+- **Answer (Zach, 2026-12-25):** Neither: they sign up for the league, and an **Admin** puts them in a **Pool**.
+- **Status:** closed
 
 ### Does cancelling Discord's token make it ask for permission every time
 
@@ -273,4 +314,16 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 
 - **Question:** The prep sheet no longer shows likely **Sets**. What should its damage calcs and threat list assume about an opponent's Pokémon?
 - **Answer (Zach, 2026-12-22 and 2026-12-23):** The calc shows damage against maximum bulk and no bulk, and the **Coach** can edit any **Set**. There is no threat list, because **Pins** and STAB coverage do its job. See `.scratch/matchup-prep/spec.md`.
+- **Status:** closed
+
+### Where the game state is calculated
+
+- **Question:** The game state behind the **Win Bar** needs `@smogon/calc`, which is JavaScript. Calculate it in TypeScript or Python?
+- **Answer (Zach, 2026-12-25):** Once, in TypeScript. Live, it runs in the browser; after the **Match**, the server runs the same code. See `apps/web/src/lib/win-bar/`.
+- **Status:** closed
+
+### History when a Coach Slot changes hands
+
+- **Question:** **Seasons** belong to **Coach Slots** (ADR 0015), so if someone new claims a slot, would its old **Seasons** look like theirs?
+- **Answer (Zach, 2026-12-25):** No. Each **Season** remembers who held each slot. If that **Coach** deletes their account, History shows "former coach" instead of a name (ADR 0013).
 - **Status:** closed

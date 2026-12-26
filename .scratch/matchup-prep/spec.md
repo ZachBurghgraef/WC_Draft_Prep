@@ -302,7 +302,8 @@ checked, belong to `../player-skill/spec.md` and are not repeated here.
 - The **Coach** picks one Pokémon from either team, and the other team is stacked below it. Each row lists every attack
   that is a **Pin** there. The picked Pokémon's attacks that aren't a **Pin** on anyone are listed last.
 - An attack that can miss comes with the next more accurate one of its type, here and in STAB coverage.
-- Coverage moves that answer something resisting the STAB types stay yellow. Hovering over one shows pictures of what it
+- Coverage moves that are super effective against something resisting the STAB types are yellow; normal damage isn't
+  enough (Zach, 2026-12-25). Hovering over one shows pictures of what it
   answers; the pictures aren't on the move itself.
 - Clicking a move opens a pop-up that adds it to that Pokémon's **Set** for the week.
 
@@ -325,6 +326,9 @@ Tera adds or takes away are marked, and changed coverage counts say what they we
 Ivy Cudgel has the mask's type. Terastallizing gives Ogerpon its +1 stat and replaces its ability. Terapagos fights in its
 Terastal Form, where Tera Shell resists everything from full health, and in its Stellar Form once it Terastallizes. Both
 can only pick their own Tera type.
+
+**Decided (Zach, 2026-12-25):** STAB coverage ignores Terapagos's ability, so only its Normal type counts there. Tera
+Shell still counts for **Pins**.
 
 **Decided (Zach, 2026-12-24):** a menu in the **Pins** section boosts first, by +1 or +2, to show whether a setup move such
 as Swords Dance or Dragon Dance adds many **Pins**.

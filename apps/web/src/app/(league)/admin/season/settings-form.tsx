@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import type { Season, SeasonSettings } from "@/lib/season/types";
 import { saveSettings } from "./actions";
-import { useAct } from "./use-act";
+import { useAct } from "@/lib/season/use-act";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const ZONES: Record<string, string> = {
@@ -41,6 +41,8 @@ export function SettingsForm({ season }: { season: Season }) {
           .split(",")
           .map((ban) => ban.trim())
           .filter(Boolean),
+        free_agent_trades: number("free_agent_trades", s.free_agent_trades),
+        last_trade_day: text("last_trade_day", "") || null,
         deadline_day: number("deadline_day", s.deadline_day),
         deadline_time: text("deadline_time", s.deadline_time),
         deadline_zone: text("deadline_zone", s.deadline_zone),
@@ -118,6 +120,22 @@ export function SettingsForm({ season }: { season: Season }) {
           max={999}
           disabled={fixed}
         />
+        <NumberField
+          label="Free agent trades per coach"
+          name="free_agent_trades"
+          value={s.free_agent_trades}
+          min={0}
+          max={99}
+          disabled={false}
+        />
+        <Field label="Last day for trades (empty for no end)">
+          <input
+            name="last_trade_day"
+            type="date"
+            defaultValue={s.last_trade_day ?? ""}
+            className={field}
+          />
+        </Field>
         <Field label="Weekly deadline">
           <select name="deadline_day" defaultValue={s.deadline_day} className={field}>
             {DAYS.map((day, i) => (

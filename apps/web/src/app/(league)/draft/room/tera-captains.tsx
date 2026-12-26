@@ -5,7 +5,7 @@ import { Sprite } from "@/components/sprite";
 import type { DraftCoach, DraftMon, SeasonSettings } from "@/lib/season/types";
 import { nameTeraCaptains } from "./actions";
 
-/** After the Draft, a Coach names the only Pokémon of theirs that may Terastallize. */
+/** Coaches choose Tera Captains as they draft. Afterwards they can still change them here. */
 export function TeraCaptains({
   poolId,
   me,
@@ -22,17 +22,15 @@ export function TeraCaptains({
   const [pending, start] = useTransition();
   const price = (speciesId: string) => byId.get(speciesId)?.teraPoints ?? null;
   const total = chosen.reduce((sum, id) => sum + (price(id) ?? 0), 0);
-  // A captain costs its captain price instead of what it was drafted for.
+  // A captain costs its captain price instead of its normal one.
   const left =
     settings.point_budget -
-    me.roster.reduce(
+    me.current.reduce(
       (sum, p) => sum + (chosen.includes(p.species_id) ? (price(p.species_id) ?? 0) : p.points),
       0,
     );
   const allowed =
-    chosen.length <= settings.tera_captains &&
-    total <= settings.tera_budget &&
-    (left >= 0 || chosen.length === 0);
+    chosen.length <= settings.tera_captains && total <= settings.tera_budget && left >= 0;
   const saved =
     chosen.length > 0 && [...chosen].sort().join() === [...me.tera_captains].sort().join();
   return (
@@ -41,10 +39,11 @@ export function TeraCaptains({
       <p className="text-muted">
         Choose up to {settings.tera_captains}, worth at most {settings.tera_budget} points together.
         A captain costs its captain price instead of its normal one, out of your{" "}
-        {settings.point_budget} points. Only captains can Terastallize this season.
+        {settings.point_budget} points. Only captains can Terastallize this season. The ones you
+        chose while drafting are ticked.
       </p>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
-        {me.roster.map((p) => (
+        {me.current.map((p) => (
           <label key={p.species_id} className="flex items-center gap-2">
             <input
               type="checkbox"

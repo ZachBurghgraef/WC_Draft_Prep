@@ -78,7 +78,8 @@ services:
       WCD_API_URL: http://api:8000
       WCD_BATTLE_SERVER_KEY: ${WCD_BATTLE_SERVER_KEY:?set WCD_BATTLE_SERVER_KEY in deploy/.env}
     volumes:
-      # Battle logs and chat logs. Survives rebuilds. Not in the backups (ADR 0014).
+      # Chat logs, and finished Matches the API doesn't have yet. Survives rebuilds. Not in the
+      # backups (ADR 0014).
       - showdown_logs:/srv/wcd-showdown/node_modules/pokemon-showdown/logs
     # No ports: players connect through Caddy at /showdown/.
 

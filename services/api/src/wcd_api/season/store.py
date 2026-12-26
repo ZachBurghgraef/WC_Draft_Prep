@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import random
 from collections.abc import Sequence
-from dataclasses import dataclass, field, fields
-from datetime import datetime, timedelta
+from dataclasses import dataclass, field, fields, replace
+from datetime import date, datetime, timedelta
 from typing import Any, NamedTuple
 from zoneinfo import ZoneInfo
 
@@ -34,13 +34,16 @@ from wcd_api.season.format import FormatData, species_key
 from wcd_api.season.tables import (
     draft_events,
     drafts,
+    free_agent_trades,
     planner_boards,
     pool_slots,
     pools,
     seasons,
+    sign_ups,
     tera_captains,
     tier_entries,
 )
+from wcd_api.season.trades import Trade, after_trades, check_trade
 
 SERVER_WAS_AWAY = timedelta(minutes=1)
 MOST_BOARDS = 20
@@ -56,14 +59,17 @@ class SeasonError(Exception):
 
 @dataclass(frozen=True)
 class SeasonSettings:
-    """What an Admin may change. The defaults follow Smogon's Gen 9 Draft format (ADR 0008)."""
+    """What an Admin may change. The defaults are the League's rules in ADR 0008."""
 
     roster_size: int = 8
     point_budget: int = 90
     pick_timer_seconds: int = 300
     tera_captains: int = 2
-    tera_budget: int = 25
+    tera_budget: int = 28
     battle_bans: list[str] = field(default_factory=lambda: ["Last Respects", "Shed Tail", "Moody"])
+    free_agent_trades: int = 5
+    # "The first half of the Season" as a day, set by hand until there is a Schedule.
+    last_trade_day: date | None = None
     deadline_day: int = 6  # Sunday
     deadline_time: str = "23:59"
     deadline_zone: str = "America/New_York"
@@ -100,6 +106,7 @@ class Season:
     settings: SeasonSettings
     tier_list_source: str
     pools: tuple[Pool, ...]
+    sign_ups: tuple[PoolSlot, ...]  # oldest first; only Admins may see other Coaches'
 
     @property
     def drafting_started(self) -> bool:
@@ -135,6 +142,16 @@ class DraftRoom:
     pause_reason: str | None
     draft: Draft | None  # None until it starts
     tera_captains: dict[int, list[str]]
+    rosters: dict[int, list[Pick]]  # now, after Free Agent Trades
+
+
+@dataclass(frozen=True)
+class LoggedTrade:
+    """A Free Agent Trade as the League sees it."""
+
+    trade: Trade
+    coach_name: str
+    at: datetime
 
 
 @dataclass(frozen=True)
@@ -153,8 +170,9 @@ class SeasonStore:
     # --- Seasons -------------------------------------------------------------------------------
 
     def create_season(self, league_id: int, name: str) -> Season:
-        """Start a Season with one Pool of every Coach in the League. It copies the settings and
-        Tier List of the League's last Season, or starts from the defaults."""
+        """Start a Season with one empty Pool: Coaches sign up and an Admin puts them in. It
+        copies the settings and Tier List of the League's last Season, or starts from the
+        defaults."""
         with self._engine.begin() as db:
             last = db.execute(
                 select(seasons)
@@ -162,7 +180,7 @@ class SeasonStore:
                 .order_by(seasons.c.id.desc())
                 .limit(1)
             ).first()
-            settings = _settings(last) if last else SeasonSettings()
+            settings = replace(_settings(last), last_trade_day=None) if last else SeasonSettings()
             season_id = _inserted(
                 db,
                 insert(seasons).values(
@@ -186,18 +204,7 @@ class SeasonStore:
                     db.execute(insert(tier_entries), rows)
             else:
                 self._load_default_tier_list(db, season_id)
-            pool_id = _inserted(db, insert(pools).values(season_id=season_id, name="Pool A"))
-            members = (
-                db.execute(
-                    select(slots.c.id)
-                    .where(slots.c.league_id == league_id)
-                    .where(slots.c.coach_id.is_not(None))
-                    .order_by(slots.c.id)
-                )
-                .scalars()
-                .all()
-            )
-            self._set_order(db, season_id, pool_id, members)
+            db.execute(insert(pools).values(season_id=season_id, name="Pool A"))
         return self.season(season_id)
 
     def current_season(self, league_id: int) -> Season | None:
@@ -389,6 +396,12 @@ class SeasonStore:
             .where(pool_slots.c.season_id == season_id)
             .where(pool_slots.c.slot_id.in_(slot_ids))
         )
+        # Whoever has a Pool isn't waiting for one any more.
+        db.execute(
+            sign_ups.delete()
+            .where(sign_ups.c.season_id == season_id)
+            .where(sign_ups.c.slot_id.in_(slot_ids))
+        )
         if slot_ids:
             db.execute(
                 insert(pool_slots),
@@ -396,6 +409,31 @@ class SeasonStore:
                     {"season_id": season_id, "pool_id": pool_id, "slot_id": s, "position": i}
                     for i, s in enumerate(slot_ids)
                 ],
+            )
+
+    # --- Sign-ups --------------------------------------------------------------------------------
+
+    def sign_up(self, season_id: int, slot_id: int) -> None:
+        """Ask to play in this Season. An Admin chooses the Pool."""
+        with self._engine.begin() as db:
+            self._lock_season(db, season_id)
+            season = self._season(db, season_id)
+            for pool in season.pools:
+                if slot_id in {s.slot_id for s in pool.order}:
+                    raise SeasonError("already-in-a-pool", f"You're already in {pool.name}.")
+            if slot_id in {s.slot_id for s in season.sign_ups}:
+                return  # keep their place in the queue
+            db.execute(
+                insert(sign_ups).values(season_id=season_id, slot_id=slot_id, at=self._now())
+            )
+
+    def drop_sign_up(self, season_id: int, slot_id: int) -> None:
+        """The Coach takes it back, or an Admin declines it. They may sign up again."""
+        with self._engine.begin() as db:
+            db.execute(
+                sign_ups.delete()
+                .where(sign_ups.c.season_id == season_id)
+                .where(sign_ups.c.slot_id == slot_id)
             )
 
     # --- The Draft: what an Admin does ------------------------------------------------------------
@@ -452,13 +490,18 @@ class SeasonStore:
         stays paused until the Admin resumes it."""
         with self._engine.begin() as db:
             row, season, draft = self._open_draft(db, pool_id)
-            draft = draft.undo()
+            if self._trades(db, pool_id):
+                raise DraftError(
+                    "trades-made", "Coaches have made free agent trades, so the draft stands."
+                )
+            undone, draft = draft.events[-1:], draft.undo()
             db.execute(
                 draft_events.delete()
                 .where(draft_events.c.pool_id == pool_id)
                 .where(draft_events.c.seq == len(draft.events))
             )
-            db.execute(tera_captains.delete().where(tera_captains.c.pool_id == pool_id))
+            if undone and isinstance(undone[0], Pick):
+                self._drop_captain(db, pool_id, undone[0].slot_id, undone[0].species_id)
             if row.status == "live":
                 self._save(db, pool_id, status="live", turn_ends_at=self._now() + _timer(season))
             else:
@@ -476,7 +519,7 @@ class SeasonStore:
 
     # --- The Draft: what a Coach does -------------------------------------------------------------
 
-    def pick(self, pool_id: int, slot_id: int, species_id: str) -> None:
+    def pick(self, pool_id: int, slot_id: int, species_id: str, *, captain: bool = False) -> None:
         self.expire_turns(pool_id)  # on its own, so a Skipped Pick is kept if the pick is refused
         with self._engine.begin() as db:
             row, season, draft = self._open_draft(db, pool_id)
@@ -486,7 +529,7 @@ class SeasonStore:
                 raise DraftError("draft-over", "This draft is finished.")
             if row.turn_ends_at <= self._now():
                 raise DraftError("too-late", "Your time ran out.")
-            before, draft = draft.turn, draft.pick(slot_id, species_id)
+            before, draft = draft.turn, draft.pick(slot_id, species_id, captain=captain)
             self._append(db, pool_id, draft)
             after = draft.turn
             if after is None:
@@ -501,14 +544,15 @@ class SeasonStore:
             self._save(db, pool_id, status="live", turn_ends_at=ends)
 
     def name_tera_captains(self, pool_id: int, slot_id: int, species: Sequence[str]) -> None:
+        """Change who they are after the Draft, where Coaches first choose them."""
         with self._engine.begin() as db:
             row, season, draft = self._open_draft(db, pool_id)
             if row.status != "done":
-                raise DraftError("draft-running", "Tera Captains are named after the draft.")
+                raise DraftError("draft-running", "Tera Captains can be changed after the draft.")
             if slot_id not in draft.rosters:
                 raise DraftError("other-pool", "You aren't in this pool.")
             check_tera_captains(
-                draft.rosters[slot_id],
+                after_trades(draft.rosters, self._trades(db, pool_id))[slot_id],
                 species,
                 draft.rules.captain_prices,
                 most=season.settings.tera_captains,
@@ -527,6 +571,82 @@ class SeasonStore:
                 )
             self._save(db, pool_id, status="done")
 
+    # --- Free Agent Trades ------------------------------------------------------------------------
+
+    def trade(self, pool_id: int, slot_id: int, drop: str, add: str) -> None:
+        """Swap a Pokémon on this Coach's Roster for a Free Agent. Dropping a Tera Captain leaves
+        that place open."""
+        with self._engine.begin() as db:
+            row, season, draft = self._open_draft(db, pool_id)
+            if row.status != "done":
+                raise DraftError("draft-running", "Free agent trades start after the draft.")
+            if not self.trading_open(season):
+                raise DraftError("trades-closed", "Free agent trades are over for this season.")
+            made = self._trades(db, pool_id)
+            captains = db.scalars(
+                select(tera_captains.c.species_id)
+                .where(tera_captains.c.pool_id == pool_id)
+                .where(tera_captains.c.slot_id == slot_id)
+            ).all()
+            trade = check_trade(
+                after_trades(draft.rosters, made),
+                slot_id,
+                drop,
+                add,
+                pool=draft.rules.pool,
+                captains=captains,
+                captain_prices=draft.rules.captain_prices,
+                budget=season.settings.point_budget,
+                used=sum(t.slot_id == slot_id for t in made),
+                limit=season.settings.free_agent_trades,
+            )
+            db.execute(
+                insert(free_agent_trades).values(
+                    pool_id=pool_id,
+                    slot_id=slot_id,
+                    dropped=trade.dropped,
+                    added=trade.added,
+                    points=trade.points,
+                    at=self._now(),
+                )
+            )
+            self._drop_captain(db, pool_id, slot_id, drop)
+            self._save(db, pool_id, status="done")
+
+    @staticmethod
+    def _drop_captain(db: Connection, pool_id: int, slot_id: int, species_id: str) -> None:
+        db.execute(
+            tera_captains.delete()
+            .where(tera_captains.c.pool_id == pool_id)
+            .where(tera_captains.c.slot_id == slot_id)
+            .where(tera_captains.c.species_id == species_id)
+        )
+
+    def trading_open(self, season: Season) -> bool:
+        last = season.settings.last_trade_day
+        zone = ZoneInfo(season.settings.deadline_zone)
+        return last is None or self._now().astimezone(zone).date() <= last
+
+    def trades(self, season: Season) -> list[LoggedTrade]:
+        """Every Free Agent Trade of the Season, newest first."""
+        names = {s.slot_id: s.coach_name or s.label for p in season.pools for s in p.order}
+        with self._engine.connect() as db:
+            rows = db.execute(
+                select(free_agent_trades)
+                .where(free_agent_trades.c.pool_id.in_([p.id for p in season.pools]))
+                .order_by(free_agent_trades.c.id.desc())
+            ).all()
+        return [LoggedTrade(_trade(r), names[r.slot_id], r.at) for r in rows]
+
+    @staticmethod
+    def _trades(db: Connection, pool_id: int) -> list[Trade]:
+        rows = db.execute(
+            select(free_agent_trades)
+            .where(free_agent_trades.c.pool_id == pool_id)
+            .order_by(free_agent_trades.c.id)
+        )
+        return [_trade(r) for r in rows]
+
     # --- The Draft: the room and its clock --------------------------------------------------------
 
     def room(self, pool_id: int) -> DraftRoom:
@@ -536,13 +656,14 @@ class SeasonStore:
             season = self._season(db, pool.season_id)
             row = db.execute(select(drafts).where(drafts.c.pool_id == pool_id)).first()
             if row is None:
-                return DraftRoom(season, pool, "waiting", 0, None, None, None, {})
+                return DraftRoom(season, pool, "waiting", 0, None, None, None, {}, {})
             captains: dict[int, list[str]] = {}
             for c in db.execute(select(tera_captains).where(tera_captains.c.pool_id == pool_id)):
                 captains.setdefault(c.slot_id, []).append(c.species_id)
             left = row.seconds_left
             if row.status == "live":
                 left = max(0, round((row.turn_ends_at - self._now()).total_seconds()))
+            draft = self._draft(db, season, pool)
             return DraftRoom(
                 season=season,
                 pool=pool,
@@ -550,8 +671,9 @@ class SeasonStore:
                 version=row.version,
                 seconds_left=left,
                 pause_reason=row.pause_reason,
-                draft=self._draft(db, season, pool),
+                draft=draft,
                 tera_captains=captains,
+                rosters=after_trades(draft.rosters, self._trades(db, pool_id)),
             )
 
     def version(self, pool_id: int) -> int:
@@ -609,14 +731,22 @@ class SeasonStore:
             roster_size=season.settings.roster_size,
             point_budget=season.settings.point_budget,
             pool=self._draftable(db, season.id),
+            tera_captains=season.settings.tera_captains,
+            tera_budget=season.settings.tera_budget,
         )
+        captains = {
+            (r.slot_id, r.species_id)
+            for r in db.execute(select(tera_captains).where(tera_captains.c.pool_id == pool.id))
+        }
         rows = db.execute(
             select(draft_events)
             .where(draft_events.c.pool_id == pool.id)
             .order_by(draft_events.c.seq)
         )
         events: list[Event] = [
-            Pick(r.slot_id, r.species_id, r.points) if r.species_id else Skip(r.slot_id)
+            Pick(r.slot_id, r.species_id, r.points, (r.slot_id, r.species_id) in captains)
+            if r.species_id
+            else Skip(r.slot_id)
             for r in rows
         ]
         return Draft(rules, events)
@@ -647,6 +777,12 @@ class SeasonStore:
                 at=self._now(),
             )
         )
+        if isinstance(event, Pick) and event.captain:
+            db.execute(
+                insert(tera_captains).values(
+                    pool_id=pool_id, slot_id=event.slot_id, species_id=event.species_id
+                )
+            )
 
     def _pause(self, db: Connection, pool_id: int, season: Season, reason: str) -> None:
         self._save(
@@ -774,7 +910,19 @@ class SeasonStore:
             settings=_settings(row),
             tier_list_source=row.tier_list_source,
             pools=tuple(self._pool(db, i) for i in ids.scalars().all()),
+            sign_ups=self._sign_ups(db, season_id),
         )
+
+    @staticmethod
+    def _sign_ups(db: Connection, season_id: int) -> tuple[PoolSlot, ...]:
+        rows = db.execute(
+            select(slots.c.id, slots.c.label, coaches.c.display_name)
+            .join(sign_ups, slots.c.id == sign_ups.c.slot_id)
+            .outerjoin(coaches, coaches.c.id == slots.c.coach_id)
+            .where(sign_ups.c.season_id == season_id)
+            .order_by(sign_ups.c.at, slots.c.id)
+        )
+        return tuple(PoolSlot(r.id, r.label, r.display_name) for r in rows)
 
     @staticmethod
     def _pool(db: Connection, pool_id: int) -> Pool:
@@ -845,6 +993,10 @@ def _columns(settings: SeasonSettings) -> dict[str, Any]:
 
 def _settings(row: Row[Any]) -> SeasonSettings:
     return SeasonSettings(**{f.name: getattr(row, f.name) for f in fields(SeasonSettings)})
+
+
+def _trade(row: Row[Any]) -> Trade:
+    return Trade(row.slot_id, row.dropped, row.added, row.points)
 
 
 def _inserted(db: Connection, statement: Any) -> int:

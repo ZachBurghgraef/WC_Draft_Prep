@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 
-/** Runs a setup action and shows what the API said if it refused. */
+/** Runs an action and shows what the API said if it refused. */
 export function useAct(): {
   run: (action: () => Promise<string | null>) => void;
   pending: boolean;

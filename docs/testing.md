@@ -57,19 +57,24 @@ finds everything for a milestone.
 | --- | --- |
 | M1 Access and setup | Built: `apps/web/src/lib/access/`, `e2e/access.spec.ts`, `services/api/tests/auth/`, `tests/battles/test_login_admission.py`, `tests/league/test_league_setup.py` |
 | M2 Planner and live draft | Built: `apps/web/src/lib/planner/`, `e2e/draft.spec.ts`, `services/api/tests/league/test_draft_engine.py` (the rules), `test_draft_room.py` (the clock and the API) |
-| M3 Battle server | `services/showdown/tests/`, `e2e/milestones.spec.ts` (iframe), `services/api/tests/battles/`, `tests/jobs/` |
-| M4 Scheduling and results | `services/api/tests/league/` (schedule, match scheduler, standings, free agency), `e2e/milestones.spec.ts` |
+| M3 Battle server | Built: `services/showdown/tests/`, `services/api/tests/battles/`. Planned: `e2e/milestones.spec.ts` (iframe), `tests/jobs/` |
+| M4 Scheduling and results | `services/api/tests/league/` (schedule, match scheduler, standings), `e2e/milestones.spec.ts`. Built: free agency (`test_free_agency.py`, `apps/web/src/lib/season/trades.test.ts`, the end of `e2e/draft.spec.ts`), entering the **Schedule**, **Forfeits** and corrections (`test_schedule.py`, `apps/web/src/lib/season/schedule-draft.test.ts`, `e2e/schedule.spec.ts`), reading the **Schedule** and standings (`test_schedule_pages.py`, `test_standings.py`, `apps/web/src/lib/season/schedule.test.ts`) |
 | M5 Prep sheet | `apps/web/src/lib/prep/` |
-| M6 Spectating and replays | `apps/web/src/lib/live-calc/`, `e2e/milestones.spec.ts`, `services/api/tests/replays/` |
+| M6 Spectating and replays | Built: stats (`services/api/tests/replays/`, `tests/battles/test_replay_import.py`, `apps/web/src/lib/season/stats.test.ts`). Planned: `apps/web/src/lib/live-calc/`, `e2e/milestones.spec.ts` |
 | M7 Recommender | `services/api/tests/recommender/` |
 | M8 CPU sparring | `services/api/tests/sparring/` |
-| M9 Win bar | `services/api/tests/win_bar/` |
+| M9 Win bar | `apps/web/src/lib/win-bar/` |
 | M10 Graph explorer | `services/api/tests/kg/test_explorer_queries.py` |
+
+Saved prep is planned in `services/api/tests/prep/`, and **Events** and History in `services/api/tests/home/`.
+`services/api/tests/test_skeleton.py` lists every API route that isn't built yet. Building one means
+taking it off that list. It also fails if a new table points at a **Coach Slot** without saying what
+happens to its rows when the Coach leaves (ADR 0013).
 
 Learn isn't a milestone. `apps/web/src/lib/learn/lessons.test.ts` plays every option of every lesson over
 60 random seeds and checks its claims (who faints, who moves first, damage ranges), so a Showdown
 update can't leave a wrong lesson behind. `e2e/learn.spec.ts` replaces Showdown's scripts with a stub.
 
-League logic (draft engine, schedule, standings, free agency) is planned in the Python API,
+League logic (draft engine, schedule, standings, free agency) is in the Python API,
 since the Battle Server already asks the API for Rosters (decision of 2026-12-20). Move the
 files if that changes.

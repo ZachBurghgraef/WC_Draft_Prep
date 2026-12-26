@@ -1,8 +1,7 @@
 # services/showdown
 
 Our overlay on the pinned, MIT-licensed `pokemon-showdown` package (ADR 0003): league formats
-and chat plugins, copied into the installed server at build time. The league format and the
-recording plugin arrive in M3.
+and chat plugins, copied into the installed server at build time.
 
 What's here today:
 
@@ -22,6 +21,12 @@ What's here today:
 - `chat-plugins/wcd-privacy.js`: keeps players' information on this server (ADR 0013). Showdown
   never sees players' network addresses, sends nothing to the main Showdown server, and
   `/savereplay` is off.
+- `config/custom-formats.js`: `[Gen 9] WC Draft Match`, the format a league **Match** is played in.
+  Practice uses Showdown's own `[Gen 9] Draft`.
+- `chat-plugins/wcd-league-battles.js`: for that format, asks the API whether a **Team** may play and
+  who may Terastallize, says in the battle room which **Match** it is, and sends the finished
+  **Battle** to the API. Unsent ones wait in `logs/wcd-battles/` and are tried again every minute.
+  One the API can't read is kept there as `.refused` for two weeks (ADR 0016).
 - `Dockerfile`: installs the pinned package and copies the overlay in. `deploy/compose.yaml`
   runs it behind Caddy; see `deploy/README.md` to try it locally.
 

@@ -17,9 +17,15 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from wcd_api.access.routes import current_coach, get_store
 from wcd_api.access.routes import router as access_router
+from wcd_api.battles.routes import router as battles_router
+from wcd_api.home import router as home_router
 from wcd_api.jobs import JobRegistry
 from wcd_api.kg import build_graph, load_dex
 from wcd_api.kg.query import query_local
+from wcd_api.not_built import NotBuiltYet, answer_not_built
+from wcd_api.prep.routes import router as prep_router
+from wcd_api.recommender.routes import router as recommender_router
+from wcd_api.schedule.routes import router as schedule_router
 from wcd_api.season.routes import get_seasons
 from wcd_api.season.routes import router as season_router
 
@@ -95,6 +101,10 @@ jobs = JobRegistry()
 # Everything except /health, sign-in and invite previews needs a Coach's session (ADR 0007).
 app.include_router(access_router)
 app.include_router(season_router)
+# Planned features that only answer "not built yet" so far.
+app.add_exception_handler(NotBuiltYet, answer_not_built)
+for planned in (schedule_router, battles_router, prep_router, recommender_router, home_router):
+    app.include_router(planned)
 signed_in = APIRouter(dependencies=[Depends(current_coach)])
 
 

@@ -65,9 +65,11 @@ season_api() { # METHOD PATH [JSON]
     -H 'content-type: application/json' ${3:+-d "$3"}
 }
 seed_season_data() {
-  local league
+  local league season slot
   league="$(season_api GET /me | python3 -c 'import json, sys; print(json.load(sys.stdin)["slots"][0]["league_id"])')"
-  season_api POST "/admin/leagues/$league/seasons" '{"name":"Restart Season"}' >/dev/null
+  season="$(season_api POST "/admin/leagues/$league/seasons" '{"name":"Restart Season"}')"
+  slot="$(json_field my_slot_id <<<"$season")"
+  season_api PUT /admin/pools/1/order "{\"slot_ids\":[$slot]}" >/dev/null # a new Season's Pool is empty
   season_api POST /admin/seasons/1/tier-list/import '{"text":"Garchomp, 19\nPikachu, 1\nCorviknight, 12\nToxapex, 9\nRotom, 3\nAzumarill, 10\nGengar, 9\nBlissey, 8"}' >/dev/null
   season_api POST /admin/pools/1/draft/start >/dev/null
   season_api POST /pools/1/draft/picks '{"species_id":"garchomp"}'

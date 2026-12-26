@@ -22,6 +22,9 @@ export function monLabel(mon: DraftMon, refused?: string): string {
   return [name, types.join(" and "), ...(refused ? [refused] : prices)].filter(Boolean).join(", ");
 }
 
+const captainLabel = (mon: DraftMon) =>
+  monLabel(mon, `Tera Captain, ${pointsText({ points: mon.teraPoints })}`);
+
 /** What a Pokémon's tile shows. `note` takes the place of its points. A Tera Captain has only its
  * captain price, because that's the one its Coach pays. */
 export function MonFace({
@@ -57,12 +60,15 @@ const FACE = "flex h-full w-full flex-col items-center gap-1 rounded-lg border p
 /** A Pokémon to choose. `refused` says why it can't be, in place of its points. */
 export function MonButton({
   mon,
+  captain = false,
   refused,
   disabled = false,
   pressed,
   onClick,
 }: {
   mon: DraftMon;
+  /** One of the Coach's Tera Captains. */
+  captain?: boolean;
   refused?: string;
   disabled?: boolean;
   pressed?: boolean;
@@ -73,7 +79,7 @@ export function MonButton({
       type="button"
       disabled={disabled || refused !== undefined}
       aria-pressed={pressed}
-      aria-label={monLabel(mon, refused)}
+      aria-label={captain ? captainLabel(mon) : monLabel(mon, refused)}
       onClick={onClick}
       className={`${FACE} text-center disabled:opacity-40 ${
         pressed
@@ -81,7 +87,7 @@ export function MonButton({
           : "border-border bg-surface enabled:hover:bg-surface-2"
       }`}
     >
-      <MonFace mon={mon} note={refused} />
+      <MonFace mon={mon} captain={captain} note={refused} />
     </button>
   );
 }

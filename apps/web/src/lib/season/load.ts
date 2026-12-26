@@ -1,10 +1,22 @@
 import "server-only";
-import { api } from "@/lib/access/api";
+import { api, ApiError } from "@/lib/access/api";
 import { requireCoach, sessionToken } from "@/lib/access/session";
 import { listDraftableSpecies } from "@/lib/dex";
 import { getFormat } from "@/lib/format";
-import { draftedTeams, type Team } from "./teams";
-import type { Board, DraftMon, DraftRoom, Season, TierEntry } from "./types";
+import { draftedTeams, teamsSoFar, type Team } from "./teams";
+import type {
+  BattleStats,
+  Board,
+  DraftMon,
+  DraftRoom,
+  DraftStatus,
+  PoolStandings,
+  Season,
+  SeasonPokemon,
+  TierEntry,
+  Trades,
+  Week,
+} from "./types";
 
 /** The current Season of the signed-in Coach's League, or null before there is one. */
 export async function currentSeason(): Promise<Season | null> {
@@ -16,16 +28,73 @@ export async function currentSeason(): Promise<Season | null> {
 
 /** A League's current Season, or null before there is one. */
 export async function leagueSeason(leagueId: number): Promise<Season | null> {
-  return api<Season | null>(`/leagues/${leagueId}/season`, { token: await sessionToken() });
+  // The site can be deployed before the server has sign_ups.
+  type Answer = Omit<Season, "sign_ups"> & Partial<Season>;
+  const season = await api<Answer | null>(`/leagues/${leagueId}/season`, {
+    token: await sessionToken(),
+  });
+  return season && { ...season, sign_ups: season.sign_ups ?? [] };
 }
 
 /** Every finished Roster in the Season, from all of its Pools. */
 export async function seasonTeams(season: Season): Promise<Team[]> {
+  return draftedTeams(await draftRooms(season, ["done"]));
+}
+
+/** Every Roster in the Season with at least one Pick, finished or not. */
+export async function seasonTeamsSoFar(season: Season): Promise<Team[]> {
+  return teamsSoFar(await draftRooms(season, ["live", "paused", "done"]));
+}
+
+async function draftRooms(season: Season, statuses: readonly DraftStatus[]): Promise<DraftRoom[]> {
   const token = await sessionToken();
-  const drafted = season.pools.filter((pool) => pool.draft_status === "done");
-  return draftedTeams(
-    await Promise.all(drafted.map((pool) => api<DraftRoom>(`/pools/${pool.id}/draft`, { token }))),
+  return Promise.all(
+    season.pools
+      .filter((pool) => statuses.includes(pool.draft_status))
+      .map((pool) => api<DraftRoom>(`/pools/${pool.id}/draft`, { token })),
   );
+}
+
+/** Every Free Agent Trade in the Season, and whether there can be more. */
+export async function seasonTrades(season: Season): Promise<Trades> {
+  return api<Trades>(`/seasons/${season.id}/trades`, { token: await sessionToken() });
+}
+
+/** The Season's weeks with their Matches, and every Pool's standings. No weeks: none are entered. */
+export async function seasonSchedule(
+  season: Season,
+): Promise<{ weeks: Week[]; standings: PoolStandings[] }> {
+  const token = await sessionToken();
+  try {
+    const [weeks, standings] = await Promise.all([
+      api<Week[]>(`/seasons/${season.id}/schedule`, { token }),
+      api<PoolStandings[]>(`/seasons/${season.id}/standings`, { token }),
+    ]);
+    return { weeks, standings };
+  } catch (error) {
+    // The site can be deployed before the server has these.
+    if (error instanceof ApiError && error.status === 501) return { weeks: [], standings: [] };
+    throw error;
+  }
+}
+
+/** What each Pokémon has done for each Coach so far, in no order. */
+export async function seasonPokemon(season: Season): Promise<SeasonPokemon[]> {
+  try {
+    return await api<SeasonPokemon[]>(`/seasons/${season.id}/pokemon-stats`, {
+      token: await sessionToken(),
+    });
+  } catch (error) {
+    // The site can be deployed before the server has these.
+    if (error instanceof ApiError && error.status === 501) return [];
+    throw error;
+  }
+}
+
+export async function battleStats(leagueId: number, battleId: number): Promise<BattleStats> {
+  return api<BattleStats>(`/leagues/${leagueId}/battles/${battleId}/stats`, {
+    token: await sessionToken(),
+  });
 }
 
 /** Every Pokémon in the Season's format with its picture, types and Point Value, sorted by name. */

@@ -8,6 +8,10 @@ export interface SeasonSettings {
   tera_budget: number;
   /** Moves, abilities and items, by name. */
   battle_bans: string[];
+  /** How many each Coach may make in the Season. */
+  free_agent_trades: number;
+  /** "2027-02-14", in the deadline's time zone. null: no last day is set yet. */
+  last_trade_day: string | null;
   /** 0 is Monday. */
   deadline_day: number;
   /** "23:59" */
@@ -41,6 +45,8 @@ export interface Season {
   tier_list_source: string;
   drafting_started: boolean;
   pools: Pool[];
+  /** Coaches waiting for a Pool: all of them for an Admin, otherwise only yourself. Oldest first. */
+  sign_ups: PoolSlot[];
   my_slot_id: number;
   my_pool_id: number | null;
 }
@@ -69,11 +75,14 @@ export interface RosterPick {
 export interface DraftCoach {
   slot_id: number;
   name: string;
-  /** With Tera Captains at their captain price once they're named. */
+  /** Now, after Free Agent Trades and with Tera Captains at their captain price. */
   points_left: number;
   most_for_next_pick: number;
   owed: number;
+  /** As drafted. */
   roster: RosterPick[];
+  /** After Free Agent Trades. */
+  current: { species_id: string; points: number }[];
   tera_captains: string[];
 }
 
@@ -94,6 +103,23 @@ export interface DraftRoom {
   am_admin: boolean;
 }
 
+/** A Free Agent Trade. */
+export interface Trade {
+  slot_id: number;
+  coach_name: string;
+  /** Species ids. */
+  dropped: string;
+  added: string;
+  at: string;
+}
+
+export interface Trades {
+  /** Whether Coaches can still make them. */
+  open: boolean;
+  /** Newest first. */
+  trades: Trade[];
+}
+
 /** A Pokémon with what the planner and draft room show about it. */
 export interface DraftMon {
   id: string;
@@ -106,4 +132,109 @@ export interface DraftMon {
   /** What it costs instead as a Tera Captain. null: it can't be one. */
   teraPoints: number | null;
   banned: boolean;
+}
+
+// The Schedule and standings (services/api/src/wcd_api/schedule/routes.py).
+
+export interface MatchResult {
+  result: "battle" | "forfeit" | "double-forfeit" | "admin";
+  /** null after a Double Forfeit. */
+  winner_slot_id: number | null;
+  margin: number;
+}
+
+export interface ScheduledMatch {
+  id: number;
+  slot_a_id: number;
+  slot_b_id: number;
+  /** null until the Coaches agree a time. */
+  plays_at: string | null;
+  postponements: number;
+  result: MatchResult | null;
+  battle_id: number | null;
+}
+
+export interface Week {
+  number: number;
+  kind: "regular" | "rivalry" | "catch-up";
+  /** "2027-01-04", in the deadline's time zone. */
+  starts_on: string;
+  /** The Weekly Deadline for Availability. */
+  deadline: string;
+  /** The week we're in. Before the Season begins, none is. */
+  current: boolean;
+  /** A Rivalry Week that hasn't begun. `matches` is empty then, except for Admins. */
+  hidden: boolean;
+  matches: ScheduledMatch[];
+}
+
+export interface PoolStandings {
+  pool_id: number;
+  pool_name: string;
+  /** In order. Coaches who are level on everything share a rank. */
+  rows: {
+    slot_id: number;
+    name: string;
+    rank: number;
+    wins: number;
+    losses: number;
+    differential: number;
+  }[];
+}
+
+// Battles and stats (services/api/src/wcd_api/battles/routes.py).
+
+/** A Set as it was played on our own server. */
+export interface PlayedSet {
+  species: string;
+  ability: string;
+  item: string;
+  moves: string[];
+  nature: string;
+  evs: Record<string, number>;
+  ivs: Record<string, number>;
+  level: number;
+  /** Only a Tera Captain has one. */
+  tera_type: string | null;
+}
+
+export interface BattlePokemon {
+  slot_id: number | null;
+  species_id: string;
+  kos: number;
+  /** From poison, hazards and the like. Not in `kos`. */
+  indirect_kos: number;
+  fainted: boolean;
+  /** % of max HP. */
+  damage_dealt: number;
+  damage_taken: number;
+  switches_in: number;
+  /** "move: Knock Off" to the turn it was first shown. */
+  revealed: Record<string, number>;
+  /** null for a Match played on the main Showdown site. */
+  set: PlayedSet | null;
+}
+
+export interface BattleStats {
+  id: number;
+  match_id: number | null;
+  p1_slot_id: number | null;
+  p2_slot_id: number | null;
+  played_at: string;
+  /** On the main Showdown site. null for a Match on our own server. */
+  replay_id: string | null;
+  pokemon: BattlePokemon[];
+}
+
+/** What a Pokémon did for one Coach over the Season. */
+export interface SeasonPokemon {
+  slot_id: number | null;
+  species_id: string;
+  battles: number;
+  kos: number;
+  indirect_kos: number;
+  faints: number;
+  damage_dealt: number;
+  damage_taken: number;
+  switches_in: number;
 }
