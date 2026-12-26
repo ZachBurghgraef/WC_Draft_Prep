@@ -240,7 +240,7 @@ Everything below has its tables, routes and rule functions, but no behaviour. Pa
 | Area | Where | Milestone |
 | --- | --- | --- |
 | **Schedule**, **Availability**, **Matches**, standings | `schedule/` | M4 |
-| Watching saved **Battles** again | `battles/routes.py` | M6 |
+| Searching saved **Battles** | `battles/routes.py` | M6 |
 | Saved **Sets** and notes | `prep/` | M5 |
 | Recommender and its back-test | `recommender/` | M7 |
 | **CPU Sparring** | `prep/sparring.py` | M8 |
@@ -326,6 +326,9 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     viewer, battle stats and win bar to build on.
   - [x] Replay cache of 40 semi-regular draft players, for analyses to read again and again without
     downloading (`replays/cache.py`, filled by `wcd_api.replays.collect`).
+  - [x] Watch a finished **Battle** again on its **Match's** page, in Showdown's own battle scene, with
+    the play-by-play, turn slider, speed and either side's view.
+  - [ ] Search the finished **Battles** by **Coach**, Pokémon, week or **Pool**, and the **Live Calc** in the replay.
   - [x] Per-Pokémon stats (KOs, indirect KOs, faints, damage, switches, what was revealed) from our own
     **Battles** and from replays: a page for each **Match** with both **Teams**, and best offense and **Coach** stats
     on Results.

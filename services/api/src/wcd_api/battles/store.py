@@ -14,7 +14,14 @@ from typing import Any, Literal
 from sqlalchemy import Connection, Engine, Row, insert, select, update
 
 from wcd_api.access.store import Clock, coaches, showdown_id, slots, utc_now
-from wcd_api.battles.logs import SavedLogs, input_without_people, pack, player_names, without_people
+from wcd_api.battles.logs import (
+    SavedLogs,
+    input_without_people,
+    pack,
+    player_names,
+    unpack,
+    without_people,
+)
 from wcd_api.battles.parse import ParsedBattle, read_battle
 from wcd_api.battles.replays import PublicReplay
 from wcd_api.battles.rosters import TeamMember, held_as, team_problems
@@ -96,6 +103,7 @@ class SavedBattle:
     p1_slot_id: int | None
     p2_slot_id: int | None
     started_at: datetime
+    ended_at: datetime | None
     pokemon: tuple[SavedPokemon, ...]
 
 
@@ -347,6 +355,7 @@ class BattleStore:
             p1_slot_id=b.p1_slot_id,
             p2_slot_id=b.p2_slot_id,
             started_at=b.started_at,
+            ended_at=b.ended_at,
             pokemon=tuple(
                 SavedPokemon(
                     slot_id=slot_of[r.side],
@@ -363,6 +372,13 @@ class BattleStore:
                 for r in rows
             ),
         )
+
+    def logs(self, battle_id: int) -> SavedLogs:
+        with self._engine.connect() as db:
+            row = db.execute(select(battle_logs).where(battle_logs.c.battle_id == battle_id)).one()
+        view = unpack(row.spectator_view)
+        assert view is not None  # the column can't be empty
+        return SavedLogs(view, unpack(row.full_log), unpack(row.input_log))
 
     def season_totals(self, season_id: int) -> list[SeasonTotals]:
         """What each Pokémon did for each Coach, over the Season's Matches."""

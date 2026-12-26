@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useState } from "react";
+import { REPLAY_FRAME, type FrameEvent } from "@/components/battle-scene/frame";
+import { useReplayFrame } from "@/components/battle-scene/use-replay-frame";
 import { SpeedChart } from "@/components/speed-chart";
 import { advance, currentOption, start } from "@/lib/learn/progress";
 import type { PlayableLesson, PlayableOption } from "@/lib/learn/types";
-import { isFrameEvent, REPLAY_FRAME, type FrameCommand } from "./replay-frame";
-
-/** How long to wait for Showdown's scripts before carrying on with the text alone. */
-const LOAD_TIMEOUT_MS = 15_000;
 
 const primary =
   "rounded-md bg-accent px-4 py-2 text-sm font-medium text-background hover:opacity-90 disabled:opacity-50";
@@ -27,37 +25,16 @@ export function LessonPlayer({ lesson, next }: Props) {
     lesson,
     start,
   );
-  const [replay, setReplay] = useState<"loading" | "ready" | "unavailable">("loading");
   const [paused, setPaused] = useState(false);
-  const frame = useRef<HTMLIFrameElement>(null);
+  const onEvent = useCallback((event: FrameEvent) => {
+    if (event.type === "done") dispatch({ type: "done" });
+  }, []);
+  // Without Showdown's scripts, the lesson carries on with the text alone.
+  const { frame, status: replay, send } = useReplayFrame(onEvent);
 
   const { phase, step } = progress;
   const option = currentOption(lesson, progress);
   const current = option.steps[step];
-
-  const send = useCallback((command: FrameCommand) => {
-    // The sandboxed frame has no origin to name, and nothing here is private.
-    frame.current?.contentWindow?.postMessage(command, "*");
-  }, []);
-
-  useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      if (event.source !== frame.current?.contentWindow || !isFrameEvent(event.data)) return;
-      if (event.data.type === "ready") setReplay("ready");
-      else dispatch({ type: "done" });
-    };
-    window.addEventListener("message", onMessage);
-    // With Showdown's scripts cached, the frame can be ready before this page is.
-    send({ type: "hello" });
-    const timer = setTimeout(
-      () => setReplay((state) => (state === "loading" ? "unavailable" : state)),
-      LOAD_TIMEOUT_MS,
-    );
-    return () => {
-      window.removeEventListener("message", onMessage);
-      clearTimeout(timer);
-    };
-  }, [send]);
 
   // Back to the start of the play whenever one is about to begin.
   const atStart = phase === "intro" || phase === "choose" || (phase === "playing" && step === 0);
