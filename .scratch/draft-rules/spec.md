@@ -29,6 +29,12 @@ differently.
 - If either Pokémon is on the board, it is swapped for the other. Otherwise each is added.
 - A planned **Tera Captain** keeps its captain price. The other Pokémon costs its normal price,
   unless it only fits as a captain.
+- It shows trade-offs by color and shape, with as little text as it can: red on the left for what
+  leaves, green on the right for what comes, and bars for base stats (Zach, 2026-12-27). A sign, an
+  arrow or hidden text always says the same as the color.
+- On the free agent trade page, pointing at a **Free Agent** shows a short overview of the swap in a
+  bar that stays in view, and choosing one opens the full comparison over half the screen (Zach,
+  2026-12-27). More weaknesses are red even though the number goes up.
 - Key moves are the strongest attack of each type, and the moves and abilities for setup, pivoting,
   hazards, status, recovery and momentum.
 - Weaknesses come from typing alone, like the rest of the planner, so Levitate isn't counted.

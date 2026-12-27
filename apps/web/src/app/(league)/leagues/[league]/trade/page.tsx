@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireCoach } from "@/lib/access/session";
+import { baseStatsById, typeChart } from "@/lib/dex";
+import { getFormat } from "@/lib/format";
 import { limitsOf, rosterOf } from "@/lib/season/draft-rules";
 import { leagueSeason, seasonMons, seasonTeams, seasonTrades } from "@/lib/season/load";
 import { dayText, takenIn, tradesLeft } from "@/lib/season/trades";
@@ -24,6 +26,7 @@ export default async function TradePage({ params }: PageProps<"/leagues/[league]
   const mine = teams.find((team) => team.slotId === season.my_slot_id);
   const left = tradesLeft(season, trades);
   const last = season.settings.last_trade_day;
+  const format = getFormat(season.format_id);
   const byId = new Map(mons.map((mon) => [mon.id, mon]));
   return (
     <section className="space-y-6">
@@ -60,6 +63,9 @@ export default async function TradePage({ params }: PageProps<"/leagues/[league]
             mons={mons.filter((mon) => mon.points !== null && !mon.banned)}
             takenBy={takenIn(teams, mine.poolId)}
             left={left}
+            {...typeChart(format)}
+            stats={baseStatsById(format)}
+            formatId={format.id}
             trade={makeTrade.bind(null, season.league_id, mine.poolId)}
           />
         </>

@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { use, useMemo, useState, type CSSProperties } from "react";
 import { Sprite } from "@/components/sprite";
 import { pointColumns } from "@/lib/season/columns";
 import type { DraftMon } from "@/lib/season/types";
 import { monLabel } from "./mon-tile";
+import { PointedAt } from "./swap/pointed-at";
 
 /** How a Pokémon stands on the board. */
 export interface MonState {
@@ -25,6 +26,7 @@ export function DraftBoard({
   onPick,
   searchLabel,
   canAfford,
+  joining = false,
 }: {
   mons: DraftMon[];
   stateOf: (mon: DraftMon) => MonState;
@@ -32,7 +34,10 @@ export function DraftBoard({
   searchLabel: string;
   /** Adds a filter for the ones it accepts. */
   canAfford?: (mon: DraftMon) => boolean;
+  /** Choosing one puts it on the team in a swap, so it turns green. */
+  joining?: boolean;
 }) {
+  const pointAt = use(PointedAt);
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
   const [affordable, setAffordable] = useState(false);
@@ -116,8 +121,15 @@ export function DraftBoard({
               }
             >
               {stack.map((m) => (
-                <li key={m.id}>
-                  <Row mon={m} state={stateOf(m)} onPick={onPick} />
+                // On the list item, because a disabled button reports no hover.
+                <li
+                  key={m.id}
+                  onMouseEnter={() => pointAt(m)}
+                  onMouseLeave={() => pointAt(null)}
+                  onFocus={() => pointAt(m)}
+                  onBlur={() => pointAt(null)}
+                >
+                  <Row mon={m} state={stateOf(m)} onPick={onPick} joining={joining} />
                 </li>
               ))}
             </ul>
@@ -140,10 +152,12 @@ function Row({
   mon,
   state: { refused, gone, explain, chosen },
   onPick,
+  joining,
 }: {
   mon: DraftMon;
   state: MonState;
   onPick: (mon: DraftMon) => void;
+  joining: boolean;
 }) {
   return (
     <button
@@ -155,8 +169,12 @@ function Row({
       onClick={() => onPick(mon)}
       className={`flex min-h-9 w-full items-center gap-1.5 rounded px-1 text-left text-xs disabled:cursor-not-allowed ${
         chosen
-          ? "bg-accent/20 font-bold ring-2 ring-accent ring-inset"
-          : "enabled:hover:bg-foreground/10"
+          ? joining
+            ? "bg-emerald-500/20 font-bold ring-2 ring-emerald-400 ring-inset"
+            : "bg-accent/20 font-bold ring-2 ring-accent ring-inset"
+          : joining
+            ? "enabled:hover:bg-emerald-500/20 enabled:focus-visible:bg-emerald-500/20"
+            : "enabled:hover:bg-foreground/10"
       }`}
     >
       <span className={`shrink-0 ${gone ? "opacity-30 grayscale" : refused ? "opacity-50" : ""}`}>

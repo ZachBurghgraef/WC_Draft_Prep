@@ -3,8 +3,12 @@
 import { useMemo, useState } from "react";
 import { DraftBoard, type MonState } from "@/app/(league)/draft/draft-board";
 import { MonButton, TILE_GRID } from "@/app/(league)/draft/mon-tile";
+import { ComparisonDialog } from "@/app/(league)/draft/swap/comparison";
+import { TradePreview } from "@/app/(league)/draft/swap/preview";
 import { ConfirmButton } from "@/components/confirm-button";
-import { Sprite } from "@/components/sprite";
+import type { TypeChart } from "@/lib/coverage";
+import type { BaseStats } from "@/lib/dex";
+import { coverageChanges } from "@/lib/planner/compare";
 import { draftRules, type Limits, type Roster } from "@/lib/season/draft-rules";
 import type { DraftMon } from "@/lib/season/types";
 
@@ -15,6 +19,10 @@ export function TradeForm({
   mons,
   takenBy,
   left,
+  types,
+  chart,
+  stats,
+  formatId,
   trade,
 }: {
   roster: Roster;
@@ -24,10 +32,16 @@ export function TradeForm({
   /** Who has each Pokémon that isn't a Free Agent. */
   takenBy: ReadonlyMap<string, string>;
   left: number;
+  types: string[];
+  chart: TypeChart;
+  /** By Pokémon id. */
+  stats: Record<string, BaseStats>;
+  formatId: string;
   trade: (drop: string, add: string) => Promise<string | null>;
 }) {
   const [dropId, setDropId] = useState<string | null>(null);
   const [addId, setAddId] = useState<string | null>(null);
+  const [comparing, setComparing] = useState(false);
   const rules = useMemo(() => draftRules(limits, mons, takenBy), [limits, mons, takenBy]);
   const drop = roster.mons.find((m) => m.id === dropId);
   const { pointsLeft } = rules.tally(drop ? rules.dropping(roster, drop.id) : roster);
@@ -46,8 +60,21 @@ export function TradeForm({
   // Someone else may have taken it, or a cheaper Pokémon to drop may have put it out of reach.
   const add = mons.find((m) => m.id === addId && !stateOf(m).refused);
 
-  return (
-    <div className="space-y-6">
+  const confirm = drop && add && (
+    <ConfirmButton
+      key={`${drop.id} ${add.id}`}
+      primary
+      action={() => trade(drop.id, add.id)}
+      label={`Trade ${drop.name} for ${add.name}`}
+      warning={`This uses 1 of your ${left} free agent ${left === 1 ? "trade" : "trades"} left.${
+        roster.captains.includes(drop.id)
+          ? ` ${drop.name} is a Tera Captain, so you can name another afterwards.`
+          : ""
+      }`}
+    />
+  );
+  const lists = (
+    <>
       <section aria-label="Who to drop" className="space-y-3">
         <h2 className="font-medium">Who to drop</h2>
         <ul className={TILE_GRID}>
@@ -57,7 +84,11 @@ export function TradeForm({
                 mon={m}
                 captain={roster.captains.includes(m.id)}
                 pressed={m.id === dropId}
-                onClick={() => setDropId(m.id)}
+                leaving
+                onClick={() => {
+                  setDropId(m.id);
+                  setComparing(true);
+                }}
               />
             </li>
           ))}
@@ -70,42 +101,65 @@ export function TradeForm({
         <DraftBoard
           mons={mons}
           stateOf={stateOf}
-          onPick={(m) => setAddId(m.id)}
+          onPick={(m) => {
+            setAddId(m.id);
+            setComparing(true);
+          }}
           searchLabel="Search free agents"
+          joining
           canAfford={(m) => !stateOf(m).refused}
         />
       </section>
-      <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-2 p-3 text-sm">
-        {drop && <Sprite id={drop.sprite} size={48} />}
-        {drop && add && (
-          <>
-            <span aria-hidden>→</span>
-            <Sprite id={add.sprite} size={48} />
-          </>
-        )}
-        {drop && add ? (
-          <ConfirmButton
-            key={`${drop.id} ${add.id}`}
-            primary
-            action={() => trade(drop.id, add.id)}
-            label={`Trade ${drop.name} for ${add.name}`}
-            warning={`This uses 1 of your ${left} free agent ${left === 1 ? "trade" : "trades"} left.${
-              roster.captains.includes(drop.id)
-                ? ` ${drop.name} is a Tera Captain, so you can name another afterwards.`
-                : ""
-            }`}
-          />
+    </>
+  );
+  const kept = drop && rules.dropping(roster, drop.id);
+  const after = kept && add && { ...kept, mons: [...kept.mons, add] };
+
+  return (
+    <div className="space-y-6">
+      <TradePreview
+        roster={roster}
+        drop={drop}
+        add={add}
+        rules={rules}
+        types={types}
+        chart={chart}
+        stats={stats}
+        board={lists}
+      >
+        {confirm ? (
+          !comparing && (
+            <>
+              {confirm}
+              <button type="button" onClick={() => setComparing(true)} className="underline">
+                Compare them
+              </button>
+            </>
+          )
         ) : (
-          <span>{drop ? "Choose a free agent to take the place." : "Choose who to drop."}</span>
+          <span>
+            {drop
+              ? `Choose a free agent to take the place. You can spend up to ${pointsLeft} points.`
+              : "Choose who to drop, then point at a free agent to see what would change."}
+          </span>
         )}
-        <span className="text-muted">
-          {drop
-            ? add
-              ? `You'd have ${(pointsLeft ?? 0) - (add.points ?? 0)} points left.`
-              : `You can spend up to ${pointsLeft} points.`
-            : `You have ${pointsLeft} points left.`}
-        </span>
-      </div>
+      </TradePreview>
+      {comparing && drop && add && after && (
+        <ComparisonDialog
+          from={{
+            mon: drop,
+            stats: stats[drop.id]!,
+            pointsLeft: rules.tally(roster).pointsLeft,
+            captain: roster.captains.includes(drop.id),
+          }}
+          to={{ mon: add, stats: stats[add.id]!, pointsLeft: rules.tally(after).pointsLeft }}
+          coverage={coverageChanges(chart, types, roster, after)}
+          formatId={formatId}
+          onClose={() => setComparing(false)}
+        >
+          {confirm}
+        </ComparisonDialog>
+      )}
     </div>
   );
 }

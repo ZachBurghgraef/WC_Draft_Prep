@@ -5,6 +5,7 @@ import { DraftBoard, type MonState } from "@/app/(league)/draft/draft-board";
 import { MonOnBoard, TILE_GRID } from "@/app/(league)/draft/mon-tile";
 import { ConfirmButton } from "@/components/confirm-button";
 import { teamCoverage, type TypeChart } from "@/lib/coverage";
+import type { BaseStats } from "@/lib/dex";
 import { boardRoster } from "@/lib/planner/board";
 import { draftRules, type Limits, type Roster } from "@/lib/season/draft-rules";
 import type { Board, DraftMon } from "@/lib/season/types";
@@ -19,12 +20,24 @@ type Props = {
   limits: Limits;
   types: string[];
   chart: TypeChart;
+  /** By Pokémon id. */
+  stats: Record<string, BaseStats>;
+  formatId: string;
 };
 
 const button =
   "rounded border border-border bg-surface px-3 py-1.5 text-sm hover:bg-surface-2 disabled:opacity-50";
 
-export function DraftPlanner({ seasonId, mons, boards, limits, types, chart }: Props) {
+export function DraftPlanner({
+  seasonId,
+  mons,
+  boards,
+  limits,
+  types,
+  chart,
+  stats,
+  formatId,
+}: Props) {
   const first = boards[0];
   const [openId, setOpenId] = useState<number | null>(first?.id ?? null);
   const [name, setName] = useState(first?.name ?? "Board 1");
@@ -197,7 +210,15 @@ export function DraftPlanner({ seasonId, mons, boards, limits, types, chart }: P
           </ul>
         )}
       </section>
-      <PickComparison mons={mons} board={roster} rules={rules} types={types} chart={chart} />
+      <PickComparison
+        mons={mons}
+        board={roster}
+        rules={rules}
+        types={types}
+        chart={chart}
+        stats={stats}
+        formatId={formatId}
+      />
       <DraftBoard mons={mons} stateOf={stateOf} onPick={toggle} searchLabel="Search Pokémon" />
       <Coverage picks={picks} types={types} chart={chart} />
     </div>

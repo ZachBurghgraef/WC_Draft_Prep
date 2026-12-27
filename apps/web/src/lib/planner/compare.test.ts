@@ -62,15 +62,29 @@ describe("the board with each of two Pokémon", () => {
 describe("what a swap does to the team's weaknesses", () => {
   const { types, chart } = typeChart(getFormat());
 
-  it("lists only the attacking types that change", () => {
-    const changes = coverageChanges(chart, types, [board([wash]), board([mow])]);
-    const byType = Object.fromEntries(changes.map((c) => [c.type, [c.first, c.second]]));
-    expect(byType.Fire).toMatchObject([
-      { weak: 0, resist: 1 },
-      { weak: 1, resist: 0 },
-    ]);
+  it("lists only the attacking types that change, and says which way", () => {
+    const changes = coverageChanges(chart, types, board([wash]), board([mow]));
+    const byType = Object.fromEntries(changes.map((c) => [c.type, c]));
+    expect(byType.Fire).toMatchObject({
+      before: { weak: 0, resist: 1 },
+      after: { weak: 1, resist: 0 },
+      verdict: "worse",
+    });
+    expect(byType.Grass?.verdict).toBe("better");
     expect(byType.Normal).toBeUndefined();
-    expect(coverageChanges(chart, types, [board([wash]), board([wash])])).toEqual([]);
+    expect(coverageChanges(chart, types, board([wash]), board([wash]))).toEqual([]);
+  });
+
+  it("counts an immunity as better than a resistance", () => {
+    const flyer = mon("Flyer", "2", 1, ["Flying"]);
+    const bug = mon("Bug", "3", 1, ["Bug"]);
+    const [ground] = coverageChanges(chart, ["Ground"], board([bug]), board([flyer]));
+    expect(ground?.verdict).toBe("better");
+  });
+
+  it("calls a new weakness with a new resistance mixed", () => {
+    const [fire] = coverageChanges(chart, ["Fire"], board([]), board([mow, wash]));
+    expect(fire?.verdict).toBe("mixed");
   });
 });
 

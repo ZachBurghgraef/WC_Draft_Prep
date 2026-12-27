@@ -1,4 +1,4 @@
-import type { FormatSpecies, GameFormat } from "@/lib/format";
+import type { FormatSpecies, GameFormat, StatId } from "@/lib/format";
 import type { TypeChart } from "@/lib/coverage";
 
 export type PlannerSpecies = {
@@ -28,6 +28,13 @@ export function listDraftableSpecies(format: GameFormat): PlannerSpecies[] {
       bst: Object.values(s.baseStats).reduce((a, b) => a + b, 0),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export type BaseStats = Readonly<Record<StatId, number>>;
+
+/** Every species' base stats by id, in the form it fights in. */
+export function baseStatsById(format: GameFormat): Record<string, BaseStats> {
+  return Object.fromEntries(format.species().map((s) => [s.id, format.battleForm(s).baseStats]));
 }
 
 /** Finds species by name, in the order given. */

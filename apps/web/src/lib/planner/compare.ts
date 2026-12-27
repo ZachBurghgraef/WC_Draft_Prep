@@ -35,16 +35,37 @@ export function boardWith(
   };
 }
 
-/** The attacking types that the two boards take differently. */
+/** "mixed": more weaknesses and as many more resistances, or the other way around. */
+export type Verdict = "better" | "worse" | "mixed" | "same";
+
+export type CoverageChange = {
+  type: string;
+  before: TypeCounts;
+  after: TypeCounts;
+  verdict: Exclude<Verdict, "same">;
+};
+
+/** Being immune counts for more than resisting. */
+const safety = ({ weak, resist, immune }: TypeCounts) => resist + 2 * immune - weak;
+
+/** Whether a team takes one attacking type better or worse than before. */
+export function verdictOf(a: TypeCounts, b: TypeCounts): Verdict {
+  if (a.weak === b.weak && a.resist === b.resist && a.immune === b.immune) return "same";
+  const change = safety(b) - safety(a);
+  return change > 0 ? "better" : change < 0 ? "worse" : "mixed";
+}
+
+/** The attacking types that a team takes differently after a swap. */
 export function coverageChanges(
   chart: TypeChart,
   types: readonly string[],
-  [first, second]: readonly [Roster, Roster],
-): { type: string; first: TypeCounts; second: TypeCounts }[] {
-  const after = teamCoverage(chart, types, second.mons);
-  return teamCoverage(chart, types, first.mons).flatMap((a, i) => {
-    const b = after[i]!;
-    const same = a.weak === b.weak && a.resist === b.resist && a.immune === b.immune;
-    return same ? [] : [{ type: a.type, first: a, second: b }];
+  before: Roster,
+  after: Roster,
+): CoverageChange[] {
+  const now = teamCoverage(chart, types, after.mons);
+  return teamCoverage(chart, types, before.mons).flatMap((a, i) => {
+    const b = now[i]!;
+    const verdict = verdictOf(a, b);
+    return verdict === "same" ? [] : [{ type: a.type, before: a, after: b, verdict }];
   });
 }
