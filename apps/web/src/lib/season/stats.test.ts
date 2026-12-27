@@ -5,13 +5,46 @@ import {
   bestSupport,
   coachStats,
   evText,
+  mostKosFirst,
   replayId,
   shown,
+  whatItDid,
 } from "./stats";
 import type { BattlePokemon, PoolStandings, SeasonPokemon } from "./types";
 
 const mon = (species_id: string, kos: number, faints: number, more: Partial<SeasonPokemon> = {}) =>
   ({ slot_id: 1, species_id, kos, indirect_kos: 0, faints, ...more }) as SeasonPokemon;
+
+describe("what a Pokémon did in a battle", () => {
+  const did = (more: object) => ({
+    kos: 0,
+    indirect_kos: 0,
+    fainted: false,
+    damage_dealt: 0,
+    damage_taken: 0,
+    switches_in: 1,
+    ...more,
+  });
+
+  it("says it in a line", () => {
+    expect(
+      whatItDid(
+        did({ kos: 1, indirect_kos: 1, damage_dealt: 180, damage_taken: 100, fainted: true }),
+      ),
+    ).toBe("2 KOs (1 indirect) · dealt 180% · took 100% · fainted");
+    expect(whatItDid(did({ kos: 1 }))).toBe("1 KO · dealt 0% · took 0%");
+    expect(whatItDid(did({ switches_in: 0 }))).toBe("never came in");
+  });
+
+  it("puts the most KOs first, then the most damage", () => {
+    const [a, b, c] = [
+      did({ damage_dealt: 90 }),
+      did({ damage_dealt: 200 }),
+      did({ indirect_kos: 1 }),
+    ];
+    expect(mostKosFirst([a, b, c])).toEqual([c, b, a]);
+  });
+});
 
 describe("the best offense", () => {
   it("ranks by KOs minus faints, indirect ones included, then by KOs", () => {

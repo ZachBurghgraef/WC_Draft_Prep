@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BattleServerLink } from "@/components/battle-server-link";
+import { PracticeResult } from "./practice-result";
 
 export const metadata: Metadata = { title: "Battle" };
 
@@ -16,26 +17,29 @@ export default function BattlePage({
   searchParams: Promise<{ problem?: string }>;
 }) {
   return (
-    <section className="max-w-xl space-y-4">
-      <h1 className="text-2xl font-semibold">Battle</h1>
-      <Suspense>
-        <Problem searchParams={searchParams} />
-      </Suspense>
-      <p className="text-sm text-muted">
-        League matches and practice run on our own Pokémon Showdown server, played in the official
-        Showdown client. The server only answers coaches who open it from here.
-      </p>
-      <BattleServerLink />
-      <p className="text-sm text-muted">
-        It stays open to the network you&apos;re on for 12 hours. If Showdown can&apos;t connect, or
-        you change networks (say, from Wi-Fi to phone data), open it from here again.
-      </p>
-      <p className="text-sm text-muted">
-        To practice, challenge someone in the format &ldquo;[Gen 9] Draft&rdquo;. You both see each
-        Pokémon&apos;s stats when it ends. They aren&apos;t saved, so they&apos;re gone once you
-        close the battle.
-      </p>
-    </section>
+    <div className="space-y-6">
+      <section className="max-w-xl space-y-4">
+        <h1 className="text-2xl font-semibold">Battle</h1>
+        <Suspense>
+          <Problem searchParams={searchParams} />
+        </Suspense>
+        <p className="text-sm text-muted">
+          League matches and practice run on our own Pokémon Showdown server, played in the official
+          Showdown client. The server only answers coaches who open it from here.
+        </p>
+        <BattleServerLink />
+        <p className="text-sm text-muted">
+          It stays open to the network you&apos;re on for 12 hours. If Showdown can&apos;t connect,
+          or you change networks (say, from Wi-Fi to phone data), open it from here again.
+        </p>
+        <p className="text-sm text-muted">
+          To practice, challenge another coach there in the format &ldquo;[Gen 9] Draft&rdquo;. When
+          the battle ends, come back to this page to see what each Pokémon did. It isn&apos;t saved,
+          and it&apos;s gone once you leave the page.
+        </p>
+      </section>
+      <PracticeResult />
+    </div>
   );
 }
 

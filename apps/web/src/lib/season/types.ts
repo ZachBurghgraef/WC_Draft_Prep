@@ -281,6 +281,28 @@ export interface BattleStats {
   pokemon: BattlePokemon[];
 }
 
+export type BattleSide = "p1" | "p2";
+
+/** A practice Battle that just ended. Nothing saves it. */
+export interface PracticeStats {
+  /** The Coaches' names. */
+  names: Record<BattleSide, string>;
+  you: BattleSide;
+  /** null: a tie. */
+  winner: BattleSide | null;
+  margin: number;
+  pokemon: (Pick<
+    BattlePokemon,
+    "kos" | "indirect_kos" | "fainted" | "damage_dealt" | "damage_taken" | "switches_in"
+  > & {
+    side: BattleSide;
+    /** As Showdown names it: "Rotom-Wash", or "Urshifu-*" if it never came in. */
+    species: string;
+  })[];
+  /** Each species' picture. The site adds these. */
+  sprites: Record<string, string>;
+}
+
 /** A finished Battle to watch again. The API's answer has more; this is what the site uses. */
 export interface SavedBattle {
   p1_slot_id: number | null;

@@ -113,5 +113,34 @@ test("a coach watches a finished battle again on the match's page", async ({ pag
   await expect(sabrina.getByText("Turn 3 of 4")).toBeVisible();
   await sabrina.getByRole("button", { name: "Switch sides" }).click();
   await expect(scene.locator(".battle")).toHaveText("from p2");
+
+  // A practice Battle shows on the Battle page of each coach in it, once, and is never saved.
+  await page.goto("/battle");
+  await expect(page.getByRole("link", { name: "Open the battle server" })).toBeVisible();
+  const practice = await page.request.post(`${E2E.apiUrl}/battle-server/practice-battles`, {
+    headers: key,
+    data: {
+      p1: "replaysurge",
+      p2: "replaysabrina",
+      spectator_view: recorded.spectator_view,
+    },
+  });
+  expect(practice.ok()).toBe(true);
+  const result = page.getByRole("heading", { name: "Practice: Surge beat Sabrina by 2" });
+  await expect(result).toBeVisible(); // by itself, while the page is open
+  await expect(page.getByRole("list", { name: "Surge's team" })).toContainText("Garchomp1 KO");
+  await page.getByRole("link", { name: "Learn", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/learn/);
+  await page.goBack();
+  await expect(page.getByRole("link", { name: "Open the battle server" })).toBeVisible();
+  await expect(result).toHaveCount(0);
+
+  // Sabrina comes to the page afterwards, then reloads it.
+  await sabrina.goto("/battle");
+  const hers = sabrina.getByRole("heading", { name: "Practice: Surge beat Sabrina by 2" });
+  await expect(hers).toBeVisible();
+  await sabrina.reload();
+  await expect(sabrina.getByRole("link", { name: "Open the battle server" })).toBeVisible();
+  await expect(hers).toHaveCount(0);
   await context.close();
 });

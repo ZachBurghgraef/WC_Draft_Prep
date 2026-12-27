@@ -5,7 +5,10 @@ The Battle Server, with its key:
 - `POST /battle-server/team-check`      may this Coach bring this Team, and who on it may Tera
 - `GET  /battle-server/match`           the Match these two names are about to play
 - `POST /battle-server/battles`         a finished Battle: it decides their Match
-- `POST /battle-server/practice-stats`  what each Pokémon did in a practice Battle; saves nothing
+- `POST /battle-server/practice-battles`  a finished practice Battle: kept in memory, never saved
+
+A signed-in Coach:
+- `POST /me/practice-stats`             their last practice Battle's stats, handed over once
 
 Any Coach in the League:
 - `GET  /leagues/{id}/battles/{battle}/stats`   what each Pokémon did, with its Set
@@ -29,8 +32,8 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from wcd_api.access.routes import get_engine, require_battle_server
-from wcd_api.battles.parse import read_battle
+from wcd_api.access.routes import CurrentCoach, get_engine, require_battle_server
+from wcd_api.battles.practice import PracticeResults
 from wcd_api.battles.replays import ReplayError, ReplaySite
 from wcd_api.battles.rosters import TeamMember
 from wcd_api.battles.store import BattleError, BattleStore, Report
@@ -55,6 +58,12 @@ def get_replay_site() -> ReplaySite:
     return ReplaySite()
 
 
+@lru_cache(maxsize=1)
+def get_practices() -> PracticeResults:
+    return PracticeResults(get_engine())
+
+
+Practices = Annotated[PracticeResults, Depends(get_practices)]
 Battles = Annotated[BattleStore, Depends(get_battles)]
 Replays = Annotated[ReplaySite, Depends(get_replay_site)]
 
@@ -131,7 +140,13 @@ class BattleSaved(BaseModel):
 
 
 class PracticeBattle(BaseModel):
+    p1: str = Field(max_length=18)  # Showdown usernames
+    p2: str = Field(max_length=18)
     spectator_view: str = Field(max_length=LONGEST_LOG)
+
+
+class PracticeKept(BaseModel):
+    saved: Literal[False] = False
 
 
 class PracticePokemon(BaseModel):
@@ -146,6 +161,8 @@ class PracticePokemon(BaseModel):
 
 
 class PracticeStats(BaseModel):
+    names: dict[Side, str]
+    you: Side
     winner: Side | None  # none: a tie
     margin: int  # the winner's Pokémon left, counted as for a Match
     pokemon: list[PracticePokemon]
@@ -268,21 +285,31 @@ def report_battle(body: BattleReport, store: Battles) -> BattleSaved:
         return BattleSaved(battle_id=store.record(report))
 
 
-@router.post("/battle-server/practice-stats", dependencies=[Depends(require_battle_server)])
-def practice_stats(body: PracticeBattle) -> PracticeStats:
-    """The same reader as a Match, but nothing is saved (Zach, 2026-12-27)."""
+@router.post("/battle-server/practice-battles", dependencies=[Depends(require_battle_server)])
+def report_practice(body: PracticeBattle, results: Practices) -> PracticeKept:
+    """Read the same way as a Match, but never saved: see `battles/practice.py`."""
     with refusing():
         try:
-            parsed = read_battle(body.spectator_view)
+            results.add({"p1": body.p1, "p2": body.p2}, body.spectator_view)
         except ValueError:
             raise BattleError("not-a-battle", "That isn't a finished 1v1 battle.") from None
-        return PracticeStats(
-            winner=parsed.winner,
-            margin=parsed.margin if parsed.winner else 0,
-            pokemon=[
-                PracticePokemon.model_validate(p, from_attributes=True) for p in parsed.pokemon
-            ],
-        )
+    return PracticeKept()
+
+
+@router.post("/me/practice-stats")
+def take_practice_stats(coach: CurrentCoach, results: Practices) -> PracticeStats | None:
+    """The Coach's newest practice Battle, handed over once. A POST, because it's gone after."""
+    result = results.take(coach.id)
+    if result is None:
+        return None
+    battle = result.battle
+    return PracticeStats(
+        names=result.names,
+        you=result.you,
+        winner=battle.winner,
+        margin=battle.margin if battle.winner else 0,
+        pokemon=[PracticePokemon.model_validate(p, from_attributes=True) for p in battle.pokemon],
+    )
 
 
 @router.post("/seasons/{season_id}/matches/{match_id}/replay", status_code=201)

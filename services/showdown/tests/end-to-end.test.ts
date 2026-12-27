@@ -6,7 +6,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildOverlay, startOverlay, type OverlayServer } from "./overlay";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import shared from "../../../shared/battle-server-api.json";
 
 // Runs the real pinned Showdown with our overlay. Logins are signed with a test key that the
 // server is configured to trust in place of the main Showdown login server's, so "registered"
@@ -33,10 +32,15 @@ interface Report {
   full_log: string;
   input_log: string;
 }
-function fakeApi(): Promise<{ server: Server; url: string; calls: string[]; reports: Report[]; practices: string[] }> {
+interface Practice {
+  p1: string;
+  p2: string;
+  spectator_view: string;
+}
+function fakeApi(): Promise<{ server: Server; url: string; calls: string[]; reports: Report[]; practices: Practice[] }> {
   const calls: string[] = [];
   const reports: Report[] = [];
-  const practices: string[] = [];
+  const practices: Practice[] = [];
   const server = createServer((req, res) => {
     calls.push(req.url ?? "");
     if (req.headers["x-wcd-battle-server-key"] !== KEY) {
@@ -59,10 +63,9 @@ function fakeApi(): Promise<{ server: Server; url: string; calls: string[]; repo
             may_tera: [0],
           });
         }
-        if (req.url === "/battle-server/practice-stats") {
-          practices.push((JSON.parse(raw) as { spectator_view: string }).spectator_view);
-          if (practices.length > 1) return answer(500, {});
-          return answer(200, shared.examples["finished practice battle"].answer);
+        if (req.url === "/battle-server/practice-battles") {
+          practices.push(JSON.parse(raw) as Practice);
+          return answer(200, { saved: false });
         }
         if (req.url === "/battle-server/battles") {
           reports.push(JSON.parse(raw) as Report);
@@ -402,67 +405,39 @@ describe("overlay end to end (M3)", () => {
     if (process.env.REPORT_TO) writeFileSync(process.env.REPORT_TO, JSON.stringify(report, null, 1) + "\n");
   }, 60_000);
 
-  it("shows a practice battle's stats to whoever is in it, and keeps them nowhere", async () => {
+  it("sends a practice battle to the league site, and shows nothing about it here", async () => {
     const misty = new Client(server.port);
     const surge = new Client(server.port);
     await misty.login("Misty", "2");
     await surge.login("Surge", "2");
     await misty.waitFor(/\|init\|chat/);
     await surge.waitFor(/\|init\|chat/);
-    const team = "|blissey|leftovers|naturalcure|protect|Hardy|252,,,,,||||100|";
-    const reported = api.reports.length;
-
-    /** Misty forfeits. Returns the room. */
-    const practise = async (challenger: Client, accepter: Client, names: [string, string]) => {
-      const before = misty.messages.length;
-      for (const c of [challenger, accepter]) c.send(`|/utm ${team}`);
-      // Showdown makes people wait 10 seconds between challenges, and the test above just sent one.
-      await vi.waitFor(
-        () => {
-          challenger.send(`|/challenge ${names[1]}, gen9draft`);
-          expect(accepter.saw(/\|\/challenge gen9draft/)).toBe(true);
-        },
-        { timeout: 15_000, interval: 1000 },
-      );
-      accepter.send(`|/accept ${names[0]}`);
-      const started = /^>(battle-gen9draft-\d+)\n\|init\|battle/;
-      await vi.waitFor(
-        () => expect(misty.messages.slice(before).some((m) => started.test(m))).toBe(true),
-        10_000,
-      );
-      const init = misty.messages.slice(before).find((m) => started.test(m))!;
-      const room = started.exec(init)![1]!;
-      misty.send(`${room}|/forfeit`);
-      return room;
-    };
-
-    const room = await practise(surge, misty, ["surge", "misty"]);
-    const stats = new RegExp(`^>${room}\\n\\|raw\\|.*Practice stats: .* beat .* by 1`);
+    const matches = api.reports.length;
     for (const c of [misty, surge]) {
-      const shown = await c.waitFor(stats);
-      expect(shown).toContain("<td>Mon 1 (fainted)</td><td>0</td><td>0%</td><td>100%</td>");
-      const end = c.messages.findIndex((m) => m.startsWith(`>${room}\n`) && m.includes("|win|Surge"));
-      expect(end).toBeGreaterThan(-1);
-      expect(c.messages.indexOf(shown)).toBeGreaterThan(end);
+      c.send("|/utm |blissey|leftovers|naturalcure|protect|Hardy|252,,,,,||||100|");
     }
-    expect(api.practices[0]).toMatch(/\|win\|Surge/);
-    expect(api.reports).toHaveLength(reported); // it's nobody's Match
-
-    // Surge closes the battle and opens it again: the battle is there, the stats aren't.
-    surge.send(`|/leave ${room}`);
-    await surge.waitFor(new RegExp(`^>${room}\\n\\|deinit`));
-    const before = surge.messages.length;
-    surge.send(`|/join ${room}`);
+    // Showdown makes people wait 10 seconds between challenges, and the test above just sent one.
     await vi.waitFor(
-      () => expect(surge.messages.slice(before).join("\n")).toContain("|win|Surge"),
-      10_000,
+      () => {
+        surge.send("|/challenge misty, gen9draft");
+        expect(misty.saw(/\|\/challenge gen9draft/)).toBe(true);
+      },
+      { timeout: 15_000, interval: 1000 },
     );
-    expect(surge.messages.slice(before).join("\n")).not.toContain("Practice stats");
-
-    // The second time, the stand-in API is broken.
-    await practise(misty, surge, ["misty", "surge"]);
-    await misty.waitFor(/\|raw\|The league site didn&apos;t answer, so there are no stats/);
+    misty.send("|/accept surge");
+    const init = await misty.waitFor(/^>battle-gen9draft-\d+\n\|init\|battle/);
+    const room = init.slice(1, init.indexOf("\n"));
+    misty.send(`${room}|/forfeit`);
+    await misty.waitFor(/\|win\|Surge/);
+    await vi.waitFor(() => expect(api.practices).toHaveLength(1), 5000);
+    const practice = api.practices[0]!;
+    expect([practice.p1, practice.p2].sort()).toEqual(["misty", "surge"]);
+    expect(practice.spectator_view).toMatch(/\|win\|Surge/);
+    expect(api.reports).toHaveLength(matches); // it's nobody's Match
+    await new Promise((r) => setTimeout(r, 500));
+    const inBattle = misty.messages.filter((m) => m.startsWith(`>${room}`)).join("\n");
+    expect(inBattle).not.toMatch(/practice|league site/i);
     misty.close();
     surge.close();
-  }, 60_000);
+  }, 40_000);
 });

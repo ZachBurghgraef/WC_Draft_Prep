@@ -14,7 +14,7 @@ import {
 } from "@/lib/season/load";
 import { lastTurn, replayLines } from "@/lib/season/replay";
 import { canPostpone, coachNames, isOpen, outcome } from "@/lib/season/schedule";
-import { allKos, evText, shown } from "@/lib/season/stats";
+import { evText, mostKosFirst, shown, whatItDid } from "@/lib/season/stats";
 import type { BattlePokemon, DraftMon, PlayedSet } from "@/lib/season/types";
 import { LateNotice } from "./late-notice";
 import { PostponeButton } from "./postpone-button";
@@ -111,12 +111,9 @@ export default async function MatchPage({
               <section key={side} className="space-y-3">
                 <h2 className="text-lg font-medium">{name(side)}</h2>
                 <ul aria-label={`${name(side)}'s team`} className="space-y-2">
-                  {battle.pokemon
-                    .filter((p) => p.slot_id === side)
-                    .toSorted((a, b) => allKos(b) - allKos(a) || b.damage_dealt - a.damage_dealt)
-                    .map((p) => (
-                      <PokemonRow key={p.species_id} pokemon={p} mon={byId.get(p.species_id)} />
-                    ))}
+                  {mostKosFirst(battle.pokemon.filter((p) => p.slot_id === side)).map((p) => (
+                    <PokemonRow key={p.species_id} pokemon={p} mon={byId.get(p.species_id)} />
+                  ))}
                 </ul>
               </section>
             ))}
@@ -219,22 +216,13 @@ export default async function MatchPage({
 }
 
 function PokemonRow({ pokemon, mon }: { pokemon: BattlePokemon; mon?: DraftMon }) {
-  const kos = allKos(pokemon);
-  const did = [
-    `${kos} KO${kos === 1 ? "" : "s"}${pokemon.indirect_kos ? ` (${pokemon.indirect_kos} indirect)` : ""}`,
-    `dealt ${pokemon.damage_dealt}%`,
-    `took ${pokemon.damage_taken}%`,
-    ...(pokemon.fainted ? ["fainted"] : []),
-  ];
   return (
     <li className="flex gap-3 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
       <Sprite id={mon?.sprite ?? pokemon.species_id} size={56} />
       <div className="min-w-0 space-y-1">
         <p>
           <span className="font-medium">{mon?.name ?? pokemon.species_id}</span>{" "}
-          <span className="text-muted">
-            {pokemon.switches_in ? did.join(" · ") : "never came in"}
-          </span>
+          <span className="text-muted">{whatItDid(pokemon)}</span>
         </p>
         {pokemon.set ? <ExactSet set={pokemon.set} /> : <ShownSet pokemon={pokemon} />}
       </div>

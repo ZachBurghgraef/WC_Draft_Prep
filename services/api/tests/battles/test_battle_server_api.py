@@ -5,11 +5,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from match_fixtures import SERVER, SPECTATOR_VIEW, report, the_match
+from match_fixtures import SERVER, report
 from room_fixtures import Room
-from sqlalchemy import select
-
-from wcd_api.battles.tables import battles
 
 EXAMPLES = json.loads((Path(__file__).parents[4] / "shared/battle-server-api.json").read_text())[
     "examples"
@@ -46,31 +43,3 @@ def test_answers_the_battle_server_as_in_the_shared_examples(playing: Room) -> N
     # Linking the new name takes the old one's place, so it goes last.
     names = sorted(EXAMPLES, key=lambda name: name == "right link code")
     assert {name: answer(name, bodies.get(name)) for name in names} == EXAMPLES
-
-
-def test_a_practice_battle_is_never_saved(playing: Room) -> None:
-    def practise(log: str) -> tuple[int, dict[str, Any]]:
-        r = playing.league.client.post(
-            "/battle-server/practice-stats", json={"spectator_view": log}, headers=SERVER
-        )
-        return r.status_code, r.json()
-
-    # The two have a Match to play, and it stays unplayed.
-    status, stats = practise(SPECTATOR_VIEW)
-    assert (status, stats["winner"], stats["margin"]) == (200, "p1", 1)
-    assert {p["species"]: p["indirect_kos"] for p in stats["pokemon"]}["Mon 1"] == 1
-    assert the_match(playing)["result"] is None
-    with playing.league.engine.connect() as db:
-        assert db.execute(select(battles)).all() == []
-
-    tie = SPECTATOR_VIEW.partition("|-message|")[0] + "|tie"
-    status, stats = practise(tie)
-    assert (status, stats["winner"], stats["margin"]) == (200, None, 0)
-
-    status, answer = practise("hello")
-    assert (status, answer["detail"]["code"]) == (409, "not-a-battle")
-
-
-def test_only_the_battle_server_may_ask_for_practice_stats(playing: Room) -> None:
-    r = playing.league.client.post("/battle-server/practice-stats", json={"spectator_view": ""})
-    assert r.status_code == 401

@@ -70,8 +70,8 @@ function leagueApi({
     nextMatch: (p1, p2) => call(`/match?${new URLSearchParams({ p1, p2 })}`),
     /** A finished Battle. */
     report: (battle) => call("/battles", battle),
-    /** What each Pokémon did in a practice Battle. The API keeps none of it. */
-    practiceStats: (spectatorView) => call("/practice-stats", { spectator_view: spectatorView }),
+    /** A finished practice Battle, for the site to show once. The API never saves it. */
+    reportPractice: (battle) => call("/practice-battles", battle),
   };
 }
 
