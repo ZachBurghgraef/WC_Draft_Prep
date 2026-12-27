@@ -3,18 +3,10 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { Sprite } from "@/components/sprite";
 import { pointColumns } from "@/lib/season/columns";
-import {
-  ANYTHING,
-  asksForMore,
-  fits,
-  hasTypes,
-  NO_SECOND_TYPE,
-  typesBeside,
-  type SearchFacts,
-} from "@/lib/season/mon-search";
+import { fits, type Filter, type SearchFacts } from "@/lib/season/mon-search";
 import type { DraftMon } from "@/lib/season/types";
+import { FilterBlocks } from "./filter-blocks";
 import { monLabel } from "./mon-tile";
-import { MoreFilters } from "./more-filters";
 
 /** How a Pokémon stands on the board. */
 export interface MonState {
@@ -41,30 +33,33 @@ export function DraftBoard({
   searchLabel: string;
   /** Adds a filter for the ones it accepts. */
   canAfford?: (mon: DraftMon) => boolean;
-  /** Adds filters for a second type, kinds of move and base stats. */
+  /** Swaps the type and price filters for blocks that a Coach adds, with abilities, kinds of
+   * move and base stats. */
   facts?: SearchFacts;
 }) {
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
   const [affordable, setAffordable] = useState(false);
-  const [wanted, setWanted] = useState(ANYTHING);
+  const [filters, setFilters] = useState<Filter[]>([]);
   const types = useMemo(() => [...new Set(mons.flatMap((m) => m.types))].sort(), [mons]);
+  const abilities = useMemo(
+    () => [...new Set(Object.values(facts?.mons ?? {}).flatMap((m) => m.abilities))].sort(),
+    [facts],
+  );
   // Hues come from the whole list, so filtering never recolors a column.
   const most = useMemo(() => Math.max(1, ...mons.map((m) => m.points ?? 0)), [mons]);
 
   const typed = query.trim().toLowerCase();
   const matches = mons.flatMap((mon) => {
-    const why = fits(facts?.mons[mon.id], wanted);
-    return why &&
-      mon.name.toLowerCase().includes(typed) &&
-      hasTypes(mon.types, type, wanted.second) &&
-      (!affordable || !canAfford || canAfford(mon))
-      ? [{ mon, why }]
-      : [];
+    if (!mon.name.toLowerCase().includes(typed)) return [];
+    if (type && !mon.types.includes(type)) return [];
+    const canBuy = !canAfford || canAfford(mon);
+    if (affordable && !canBuy) return [];
+    const why = fits({ types: mon.types, affordable: canBuy, facts: facts?.mons[mon.id] }, filters);
+    return why ? [{ mon, why }] : [];
   });
   const columns = pointColumns(matches.map(({ mon }) => mon));
   const whyById = new Map(matches.map(({ mon, why }) => [mon.id, why]));
-  const filtering = typed !== "" || type !== "" || affordable || asksForMore(wanted);
   const priced = columns.some((c) => c.points !== null);
 
   return (
@@ -78,38 +73,20 @@ export function DraftBoard({
           placeholder={searchLabel}
           className="rounded border border-border bg-surface px-3 py-1.5"
         />
-        <select
-          value={type}
-          onChange={(e) => {
-            setType(e.target.value);
-            // The second type is chosen from those that go with the first.
-            if (wanted.second) setWanted({ ...wanted, second: "" });
-          }}
-          aria-label="Type"
-          className="rounded border border-border bg-surface px-3 py-1.5"
-        >
-          <option value="">Any type</option>
-          {types.map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
-        {facts && type && (
+        {!facts && (
           <select
-            value={wanted.second}
-            onChange={(e) => setWanted({ ...wanted, second: e.target.value })}
-            aria-label="Second type"
+            value={type}
+            onChange={(e) => setType(e.target.value)}
+            aria-label="Type"
             className="rounded border border-border bg-surface px-3 py-1.5"
           >
-            <option value="">and any other type</option>
-            <option value={NO_SECOND_TYPE}>and no other type</option>
-            {typesBeside(mons, type).map((t) => (
-              <option key={t} value={t}>
-                and {t}
-              </option>
+            <option value="">Any type</option>
+            {types.map((t) => (
+              <option key={t}>{t}</option>
             ))}
           </select>
         )}
-        {canAfford && (
+        {!facts && canAfford && (
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -126,25 +103,15 @@ export function DraftBoard({
           </p>
         )}
       </div>
-      {facts && <MoreFilters groups={facts.groups} wanted={wanted} onChange={setWanted} />}
-      {facts && filtering && (
-        <p className="flex flex-wrap items-center gap-3 text-sm">
-          <span role="status">
-            {matches.filter(({ mon }) => !stateOf(mon).gone).length} available with these filters
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setQuery("");
-              setType("");
-              setAffordable(false);
-              setWanted(ANYTHING);
-            }}
-            className="rounded border border-border bg-surface px-3 py-1 hover:bg-surface-2"
-          >
-            Clear filters
-          </button>
-        </p>
+      {facts && (
+        <FilterBlocks
+          filters={filters}
+          onChange={setFilters}
+          types={types}
+          groups={facts.groups}
+          abilities={abilities}
+          available={matches.filter(({ mon }) => !stateOf(mon).gone).length}
+        />
       )}
       {columns.length === 0 && <p className="text-sm text-muted">No Pokémon match.</p>}
       {/* Wider than the rest of the page, because there can be twenty columns. */}

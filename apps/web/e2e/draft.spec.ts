@@ -243,16 +243,33 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
     .getByRole("button", { name: /Pikachu/ })
     .click();
   // Pelipper is the only one left that is Water and Flying, can pivot, and has 100 Defense.
-  await agents.getByLabel("Type", { exact: true }).selectOption("Water");
+  const addFilter = async (name: string) => {
+    await agents.getByLabel("Add a filter").selectOption(name);
+    return agents.getByRole("group", { name, exact: true });
+  };
+  const type = await addFilter("Type");
+  await type.getByRole("button", { name: "Water" }).click();
   await expect(agents.getByRole("button", { name: /Toxapex/ })).toBeVisible();
-  await agents.getByLabel("Second type").selectOption("Flying");
+  await type.getByRole("button", { name: "Flying" }).click();
   await expect(agents.getByRole("button", { name: /Toxapex/ })).toHaveCount(0);
-  await agents.getByLabel("Add a kind of move").selectOption("Any pivot move");
-  await agents.getByLabel("Lowest base Defense").fill("101");
-  await expect(agents.getByText("No Pokémon match.")).toBeVisible();
-  await agents.getByLabel("Lowest base Defense").fill("100");
+  await type.getByRole("radio", { name: "Has any of these" }).check();
+  await expect(agents.getByRole("button", { name: /Toxapex/ })).toBeVisible();
+  await type.getByRole("radio", { name: "Has all of these" }).check();
+  await (await addFilter("Pivoting")).getByRole("button", { name: "Any pivot move" }).click();
+  const ability = await addFilter("Ability");
+  await ability.getByLabel("Ability name").fill("driz");
+  await ability.getByRole("button", { name: "Drizzle", exact: true }).click();
+  const stats = await addFilter("Base stats");
+  await stats.getByLabel("Stat", { exact: true }).selectOption("Defense");
+  await stats.getByLabel("Number").fill("100");
+  await expect(agents.getByText("No Pokémon match.")).toBeVisible(); // it has exactly 100
+  await stats.getByLabel("Comparison").selectOption("at least");
   await expect(agents.getByRole("status")).toHaveText("1 available with these filters");
-  await expect(agents.getByRole("button", { name: /^Pelipper.*100 Def, U-turn/ })).toBeVisible();
+  await expect(
+    agents.getByRole("button", { name: /^Pelipper.*U-turn.*Drizzle, 100 Def/ }),
+  ).toBeVisible();
+  await stats.getByRole("button", { name: "Remove the Base stats filter" }).click();
+  await expect(stats).toHaveCount(0);
   await agents.getByRole("button", { name: "Clear filters" }).click();
   await expect(agents.getByRole("button", { name: /Toxapex/ })).toBeVisible();
   await page.getByRole("textbox", { name: "Search free agents" }).fill("Pelipper");

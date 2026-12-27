@@ -87,7 +87,7 @@ async function strongestAttacks(
   return new Map([...best].map(([type, move]) => [type, move.name]));
 }
 
-/** The base stats and the kinds of move of every species, leaving out what the League bans. */
+/** The base stats, abilities and kinds of move of every species, leaving out what the League bans. */
 export async function searchFacts(
   format: GameFormat,
   species: readonly FormatSpecies[],
@@ -96,6 +96,7 @@ export async function searchFacts(
   const banned = new Set(battleBans);
   const facts = species.map((s): MonFacts => ({
     baseStats: format.battleForm(s).baseStats,
+    abilities: s.abilities.filter((ability) => !banned.has(ability)),
     has: {},
   }));
   const byName = new Map(species.map((s, i) => [s.name, facts[i]]));
@@ -125,7 +126,7 @@ export async function searchFacts(
   const attackKinds = format
     .types()
     .filter(({ name }) => attacks.some((best) => best.has(name)))
-    .map(({ name }) => ({ id: attackId(name), label: attackId(name) }))
+    .map(({ name }) => ({ id: attackId(name), label: name }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
   return {
