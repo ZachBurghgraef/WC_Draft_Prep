@@ -12,6 +12,8 @@ The **Tier List** and rules are copied into each Season, so changing them for a 
 
 Once every Draft is finished, an **Admin** may correct them, in the current Season or a past one (Zach, 2026-12-26; until then they stayed fixed for good). Past Seasons may have been played under other rules than the site was given. A correction never changes a Roster: one that no longer fits says why (`services/api/src/wcd_api/season/fit.py`). Picks keep the points paid for them, and Tera Captains cost what the Tier List says now. Each Draft keeps the Roster size it was run with, because the turns are worked out from it.
 
+A **Roster** is worked out the same way, from the Draft, the **Free Agent Trades** and the **Tera Captains**, in one place (`services/api/src/wcd_api/season/rosters.py`). Ask `SeasonStore.roster` for one Coach's in one Season, since Seasons can overlap. It has two sides: the Roster they play with this week, and the one with every trade made, because a trade after the **Weekly Deadline** counts from the next week (Zach, 2026-12-27). When a trade starts isn't stored. It follows from the Schedule, so moving a week moves it too.
+
 ## Considered Options
 
 - WebSockets for the draft room. Vercel's free plan can't hold them, and going straight to the API would mean giving browsers the session token that ADR 0007 keeps in a cookie they can't read.

@@ -36,7 +36,8 @@ export default async function TradePage({ params }: PageProps<"/leagues/[league]
         </p>
         <h1 className="text-2xl font-semibold">Free agent trade</h1>
         <p className="text-sm text-muted">
-          Drop one of your Pokémon and take one that nobody in your pool has.
+          Drop one of your Pokémon and take one that nobody in your pool has. A trade made after the
+          weekly deadline starts with the next week.
         </p>
       </header>
       {!mine ? (
@@ -53,8 +54,11 @@ export default async function TradePage({ params }: PageProps<"/leagues/[league]
           </p>
           <TradeForm
             roster={rosterOf(
-              mine.picks.map(({ speciesId, points }) => ({ species_id: speciesId, points })),
-              mine.teraCaptains,
+              mine.upcoming.picks.map(({ speciesId, points }) => ({
+                species_id: speciesId,
+                points,
+              })),
+              mine.upcoming.teraCaptains,
               byId,
             )}
             limits={limitsOf(season.settings)}

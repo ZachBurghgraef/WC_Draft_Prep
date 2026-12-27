@@ -1,18 +1,23 @@
-import type { DraftRoom } from "./types";
+import type { DraftCoach, DraftRoom } from "./types";
 
-/** One Coach's Roster as it is now. */
+type Picks = { speciesId: string; points: number }[];
+
+/** One Coach's Roster as it is this week. */
 export interface Team {
   slotId: number;
   coach: string;
   poolId: number;
   poolName: string;
+  /** After every trade, also those that start next week. */
   pointsLeft: number;
   /** Whether their Pool is still drafting, so there are Picks to come. */
   drafting: boolean;
   /** In the order they were drafted. A traded Free Agent has the place of the one it replaced. */
-  picks: { speciesId: string; points: number }[];
+  picks: Picks;
   /** Species ids, in the order of `picks`. Empty until the Coach names them. */
   teraCaptains: string[];
+  /** The same with every trade made. A trade after the Weekly Deadline starts the next week. */
+  upcoming: { picks: Picks; teraCaptains: string[] };
   /** Why a finished Roster doesn't fit the Season's rules as they are now. Usually empty. */
   problems: string[];
 }
@@ -29,13 +34,21 @@ export function teamsSoFar(rooms: readonly DraftRoom[]): Team[] {
         poolName: room.pool_name,
         pointsLeft: coach.points_left,
         drafting: room.status !== "done",
-        picks: coach.current.map((p) => ({ speciesId: p.species_id, points: p.points })),
-        teraCaptains: coach.current
-          .map((p) => p.species_id)
-          .filter((id) => coach.tera_captains.includes(id)),
+        ...held(coach.current, coach.tera_captains),
+        upcoming: held(
+          coach.upcoming ?? coach.current,
+          coach.upcoming_captains ?? coach.tera_captains,
+        ),
         problems: coach.problems ?? [],
       })),
   );
+}
+
+function held(mons: DraftCoach["current"], captains: readonly string[]) {
+  return {
+    picks: mons.map((p) => ({ speciesId: p.species_id, points: p.points })),
+    teraCaptains: mons.map((p) => p.species_id).filter((id) => captains.includes(id)),
+  };
 }
 
 /** Every Roster that is ready to play with. A Pool still drafting has none yet. */
