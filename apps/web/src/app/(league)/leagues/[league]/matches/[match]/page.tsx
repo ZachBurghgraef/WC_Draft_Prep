@@ -5,13 +5,7 @@ import { LocalTime } from "@/components/local-time";
 import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
 import { canAnswer } from "@/lib/season/availability";
-import {
-  battleStats,
-  leagueSeason,
-  savedBattle,
-  seasonMons,
-  seasonSchedule,
-} from "@/lib/season/load";
+import { battleStats, savedBattle, seasonMons, seasonOfMatch } from "@/lib/season/load";
 import { lastTurn, replayLines } from "@/lib/season/replay";
 import { canPostpone, coachNames, isOpen, outcome } from "@/lib/season/schedule";
 import { allKos, evText, shown } from "@/lib/season/stats";
@@ -32,9 +26,9 @@ export default async function MatchPage({
   const { league, match: matchId } = await params;
   const coach = await requireCoach();
   const slot = coach.slots.find((s) => String(s.league_id) === league);
-  const season = slot && (await leagueSeason(slot.league_id));
-  if (!season) notFound();
-  const { weeks } = await seasonSchedule(season);
+  const found = slot && (await seasonOfMatch(slot.league_id, matchId));
+  if (!found) notFound();
+  const { season, weeks } = found;
   const week = weeks.find((w) => w.matches.some((m) => String(m.id) === matchId));
   const match = week?.matches.find((m) => String(m.id) === matchId);
   if (!week || !match) notFound();
@@ -66,7 +60,7 @@ export default async function MatchPage({
           {name(match.slot_a_id)} vs {name(match.slot_b_id)}
         </h1>
         <p className="text-sm text-muted">
-          Week {week.number} · {outcome(match, name) ?? "Not played yet"}
+          {season.name} · Week {week.number} · {outcome(match, name) ?? "Not played yet"}
           {battle && (
             <>
               {" · "}
@@ -152,7 +146,7 @@ export default async function MatchPage({
             <p className="max-w-xl text-sm text-muted">
               Or{" "}
               <Link
-                href={`/leagues/${league}/weeks/${week.number}`}
+                href={`/leagues/${league}/weeks/${week.number}?season=${season.id}`}
                 className="text-accent underline"
               >
                 say when you&apos;re free

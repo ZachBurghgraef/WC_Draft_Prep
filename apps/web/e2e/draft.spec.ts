@@ -386,7 +386,7 @@ test("an admin corrects the rules after the draft, and in a past season", async 
   await page.getByRole("button", { name: "Create season" }).click();
   await page.getByRole("button", { name: /^Yes/ }).click();
   await page.getByRole("link", { name: "Season 1" }).click();
-  await expect(page.getByText(/Season 1 is over/)).toBeVisible();
+  await expect(page.getByText(/Season 1 isn't the current season/)).toBeVisible();
   await expect(rosters).toContainText("the budget is 5.");
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
   await budget.fill("60");

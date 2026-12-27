@@ -7,6 +7,8 @@ Nobody types in who won or how many knockouts a Pokémon got. The **Battle Serve
 - **Nothing is lost if the API is down.** The Battle Server writes a finished Battle to its own disk, sends it until the API has it, then deletes it. Being told twice saves it once.
 - **The logs are in the database, compressed,** so the encrypted backups (ADR 0014) already cover them. A replay is about 2 KB, and a Battle with all three logs a few times that.
 - **No people in them** (ADR 0013). Players become p1 and p2, chat is dropped, and rows point at **Coach Slots**. Deleting an account needs to touch none of it. Pokémon nicknames stay, because the log uses them to tell the Pokémon apart.
+- **Seasons can overlap** (Zach, 2026-12-27). Creating a new Season doesn't end the old one: a Match left in it can still be played, by the old Season's Rosters and rules, until it has a result. When two Coaches have one left in both, the Teams they bring say which it is. If only the names are known, it's the older one. Teams from two different Seasons decide nothing.
+- **Only the Schedule writes a result** (`schedule/deciding.py`). A Battle, a replay, an Admin and a missed Weekly Deadline all go through it, so finding the Match, keeping a Rivalry Week secret and refusing a second result are each written once.
 
 ## Considered Options
 

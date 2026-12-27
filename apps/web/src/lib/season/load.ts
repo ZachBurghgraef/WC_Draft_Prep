@@ -64,6 +64,44 @@ export async function leagueSeasons(leagueId: number): Promise<SeasonName[]> {
   }
 }
 
+/** Older Seasons of a League that still have Matches to play, newest first. */
+export async function unfinishedSeasons(leagueId: number): Promise<Season[]> {
+  try {
+    const names = await api<SeasonName[]>(`/leagues/${leagueId}/unfinished-seasons`, {
+      token: await sessionToken(),
+    });
+    const seasons = await Promise.all(names.map(({ id }) => pastSeason(leagueId, id)));
+    return seasons.filter((season) => season !== null);
+  } catch (error) {
+    // The site can be deployed before the server has this.
+    if (error instanceof ApiError && error.status === 404) return [];
+    throw error;
+  }
+}
+
+/** The Season a Match belongs to, with its weeks: the current one or any before it. null: the
+ * League has no such Match, or it's still a secret. */
+export async function seasonOfMatch(
+  leagueId: number,
+  matchId: string,
+): Promise<{ season: Season; weeks: Week[] } | null> {
+  const current = await leagueSeason(leagueId);
+  const older = (await leagueSeasons(leagueId)).filter(({ id }) => id !== current?.id);
+  const has = (weeks: Week[]) =>
+    weeks.some((week) => week.matches.some((match) => String(match.id) === matchId));
+  if (current) {
+    const { weeks } = await seasonSchedule(current);
+    if (has(weeks)) return { season: current, weeks };
+  }
+  for (const { id } of older) {
+    const season = await pastSeason(leagueId, id);
+    if (!season) continue;
+    const { weeks } = await seasonSchedule(season);
+    if (has(weeks)) return { season, weeks };
+  }
+  return null;
+}
+
 // The site can be deployed before the server has these.
 type SeasonAnswer = Omit<Season, "sign_ups" | "rules_fixed"> & Partial<Season>;
 

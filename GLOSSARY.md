@@ -10,7 +10,7 @@ An invite-only group of **Coaches** who play **Seasons** together under one set 
 _Avoid_: Group, server, community
 
 **Season**:
-One run of a **League**: each **Pool** has a **Draft**, then a **Schedule** of **Matches**, then standings.
+One run of a **League**: each **Pool** has a **Draft**, then a **Schedule** of **Matches**, then standings. The newest is the current one; **Matches** left in an older one can still be played.
 _Avoid_: Split, split season
 
 **Pool**:

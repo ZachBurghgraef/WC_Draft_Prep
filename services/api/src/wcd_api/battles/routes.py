@@ -19,13 +19,13 @@ The two Coaches in a Match, or an Admin:
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
 from functools import lru_cache
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from wcd_api.access.routes import get_engine, require_battle_server
@@ -34,6 +34,8 @@ from wcd_api.battles.rosters import TeamMember
 from wcd_api.battles.store import BattleError, BattleStore, Report
 from wcd_api.membership import InLeague, InSeason
 from wcd_api.not_built import NotBuiltYet
+from wcd_api.replays.timeline import Side
+from wcd_api.schedule.deciding import ScheduleError
 from wcd_api.season.format import shipped_format
 from wcd_api.season.routes import get_seasons
 
@@ -61,7 +63,7 @@ def refusing() -> Iterator[None]:
     """Turn a refused step into an answer the site or the Battle Server can show."""
     try:
         yield
-    except (BattleError, ReplayError) as err:
+    except (BattleError, ReplayError, ScheduleError) as err:
         status = 404 if err.code.startswith("unknown-") else 409
         if err.code == "showdown-unavailable":
             status = 502
@@ -69,6 +71,7 @@ def refusing() -> Iterator[None]:
 
 
 Name = Annotated[str, Field(max_length=64)]
+Species = Annotated[Sequence[Name], Query(max_length=24)]
 
 
 class Member(BaseModel):
@@ -222,10 +225,17 @@ def check_team(body: TeamCheckBody, store: Battles) -> TeamCheckOut:
 
 
 @router.get("/battle-server/match", dependencies=[Depends(require_battle_server)])
-def next_match(p1: str, p2: str, store: Battles) -> NextMatch:
+def next_match(
+    p1: str, p2: str, store: Battles, p1_team: Species = (), p2_team: Species = ()
+) -> NextMatch:
+    """The species each brought tell two overlapping Seasons apart. Without them, it's the Match in
+    the older one."""
+    teams: dict[Side, Sequence[str]] = {}
+    if p1_team and p2_team:
+        teams = {"p1": p1_team, "p2": p2_team}
     with refusing():
         return NextMatch.model_validate(
-            store.find_match({"p1": p1, "p2": p2}), from_attributes=True
+            store.find_match({"p1": p1, "p2": p2}, teams), from_attributes=True
         )
 
 

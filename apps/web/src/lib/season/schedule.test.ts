@@ -6,6 +6,7 @@ import {
   isOpen,
   outcome,
   signed,
+  stillToPlay,
   weekToShow,
   yourPoolFirst,
   yoursFirst,
@@ -105,4 +106,16 @@ describe("how a Match went", () => {
 
 it("shows a Differential with its sign", () => {
   expect([4, 0, -3].map(signed)).toEqual(["+4", "0", "−3"]);
+});
+
+describe("stillToPlay", () => {
+  it("keeps the undecided matches, and the weeks that have one", () => {
+    const won: MatchResult = { result: "battle", winner_slot_id: 1, margin: 2 };
+    const weeks = [
+      { ...week(1), matches: [match(1, 2, won)] },
+      { ...week(2), matches: [match(1, 3, won), match(2, 4)] },
+      { ...week(3), matches: [] },
+    ];
+    expect(stillToPlay(weeks)).toEqual([{ ...week(2), matches: [match(2, 4)] }]);
+  });
 });

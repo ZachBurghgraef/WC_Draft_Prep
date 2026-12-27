@@ -3,6 +3,7 @@
 Any Coach in the League:
 - `GET  /seasons/{id}/schedule`       weeks and Matches, with agreed times
 - `GET  /seasons/{id}/standings`      each Pool's table
+- `GET  /leagues/{id}/unfinished-seasons`   older Seasons that still have Matches to play
 - `GET/PUT /seasons/{id}/weeks/{number}/availability`   the signed-in Coach's own, and only theirs
 
 The two Coaches in a Match:
@@ -34,9 +35,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from wcd_api.access.routes import get_engine
-from wcd_api.membership import InSeason, SeasonAdmin
+from wcd_api.membership import InLeague, InSeason, SeasonAdmin
+from wcd_api.schedule.deciding import ScheduleError
 from wcd_api.schedule.rules import Pairing, TimeRange, round_robin, standings
-from wcd_api.schedule.store import PlannedMatch, PlannedWeek, ScheduleError, ScheduleStore
+from wcd_api.schedule.store import PlannedMatch, PlannedWeek, ScheduleStore
+from wcd_api.season.routes import SeasonName
 
 router = APIRouter()
 
@@ -162,6 +165,11 @@ class MatchAlert(BaseModel):
     match_id: int
     kind: Literal["no-show", "may-force-forfeit", "unplayed-after-catch-up"]
     slot_ids: list[int]
+
+
+@router.get("/leagues/{league_id}/unfinished-seasons")
+def unfinished_seasons(league_id: int, member: InLeague, store: Schedules) -> list[SeasonName]:
+    return [SeasonName(id=i, name=name) for i, name in store.unfinished_seasons(league_id)]
 
 
 @router.get("/seasons/{season_id}/schedule")

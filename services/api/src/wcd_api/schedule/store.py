@@ -1,6 +1,6 @@
 """A Season's Schedule and results in the database. Who may see a hidden week is decided here, so no
 page can show one by mistake. The rules themselves are in `rules.py`; a Battle that decides a Match
-is saved in `battles/store.py`."""
+is saved in `battles/store.py`, and every result is written by `deciding.py`."""
 
 from __future__ import annotations
 
@@ -16,6 +16,8 @@ from sqlalchemy import Connection, Engine, Row, delete, func, insert, select, up
 
 from wcd_api.access.store import Clock, utc_now
 from wcd_api.battles.tables import battles
+from wcd_api.schedule import deciding
+from wcd_api.schedule.deciding import ResultKind, ScheduleError
 from wcd_api.schedule.rules import (
     FORFEIT_DIFFERENTIAL,
     MATCH_LENGTH,
@@ -28,7 +30,6 @@ from wcd_api.schedule.rules import (
     TimeRange,
     deadline,
     is_hidden,
-    is_secret,
     joined,
     may_forfeit,
     settle_time,
@@ -46,23 +47,6 @@ from wcd_api.schedule.tables import (
 )
 from wcd_api.season.store import Season
 from wcd_api.season.tables import seasons
-
-# How often the Match in the same query was postponed.
-TIMES_POSTPONED = (
-    select(func.count())
-    .where(postponements.c.match_id == matches.c.id)
-    .correlate(matches)
-    .scalar_subquery()
-    .label("postponed")
-)
-
-
-class ScheduleError(Exception):
-    """A refused change. `code` is stable; the message is written for the person."""
-
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
 
 
 @dataclass(frozen=True)
@@ -229,6 +213,23 @@ class ScheduleStore:
             if (r := _result(m))
         ]
 
+    def unfinished_seasons(self, league_id: int) -> list[tuple[int, str]]:
+        """Seasons before the League's current one that still have Matches to play, as (id, name),
+        newest first."""
+        current = select(func.max(seasons.c.id)).where(seasons.c.league_id == league_id)
+        with self._engine.connect() as db:
+            rows = db.execute(
+                select(seasons.c.id, seasons.c.name)
+                .join(weeks, weeks.c.season_id == seasons.c.id)
+                .join(matches, matches.c.week_id == weeks.c.id)
+                .where(seasons.c.league_id == league_id)
+                .where(seasons.c.id < current.scalar_subquery())
+                .where(matches.c.result.is_(None))
+                .distinct()
+                .order_by(seasons.c.id.desc())
+            )
+            return [(r.id, r.name) for r in rows]
+
     # --- For the two Coaches --------------------------------------------------------------------
 
     def suggest_time(self, season: Season, match_id: int, slot_id: int, at: datetime) -> None:
@@ -261,9 +262,9 @@ class ScheduleStore:
                     "deadline-passed",
                     "The deadline for postponing it has passed. An admin still can.",
                 )
-            self._week_after(db, season, m)  # refuse now, not when the other Coach agrees
+            self._week_after(db, season, m.number)  # refuse now, not when the other Coach agrees
             if self._offer(db, m, slot_id, None):
-                self._postpone(db, season, m, "agreed")
+                self._postpone(db, season, m, m.number, "agreed")
 
     def drop_offer(self, season: Season, match_id: int, slot_id: int) -> None:
         """Turn down the other Coach's suggestion, or take back your own."""
@@ -279,11 +280,10 @@ class ScheduleStore:
             db.execute(delete(table).where(table.c.match_id == match_id))
 
     def _to_play(self, db: Connection, season: Season, match_id: int, slot_id: int) -> Row[Any]:
-        m = self._open_match(db, season, match_id, as_admin=False)
+        m = deciding.hold(db, season, match_id, self._now(), as_admin=False)
         if slot_id not in (m.slot_a_id, m.slot_b_id):
             raise ScheduleError("not-your-match", "Only the two coaches can do that.")
-        if m.result is not None:
-            raise ScheduleError("already-decided", "That match already has a result.")
+        deciding.refuse_decided(m)
         return m
 
     def _offer(
@@ -318,7 +318,7 @@ class ScheduleStore:
         """Say when this Coach is free, in what's left of the week after its Weekly Deadline. No
         times at all means they can't play that week."""
         with self._engine.begin() as db:
-            self._lock(db, season)
+            deciding.lock(db, season)
             week, ends_at = self._week(db, season, number)
             due = _deadline(season, week.starts_on)
             if due <= self._now():
@@ -359,7 +359,7 @@ class ScheduleStore:
             season_ids = db.execute(select(weeks.c.season_id).distinct()).scalars().all()
         for season in map(season_of, season_ids):
             with self._engine.begin() as db:
-                self._lock(db, season)
+                deciding.lock(db, season)
                 now = self._now()
                 this = seasons.c.id == season.id
                 since = db.execute(select(seasons.c.settled_until).where(this)).scalar_one()
@@ -382,22 +382,15 @@ class ScheduleStore:
     def _settle(self, db: Connection, season: Season, week: Row[Any], now: datetime) -> None:
         """What the Weekly Deadline does to each Match of this week that has no time yet."""
         entered = _times(db, week.id)
-        undecided = db.execute(
-            select(matches, weeks.c.number)
-            .join(weeks, weeks.c.id == matches.c.week_id)
-            .where(weeks.c.season_id == season.id)
-            .where(matches.c.result.is_(None))
-            .order_by(matches.c.id)
-        ).all()
+        undecided = select(matches).where(matches.c.result.is_(None)).order_by(matches.c.id)
+        # In every Season: a Coach can have a Match left in an older one.
         agreed = [
             (slot, m.plays_at)
-            for m in undecided
-            if m.plays_at is not None
+            for m in db.execute(undecided.where(matches.c.plays_at.is_not(None)))
             for slot in (m.slot_a_id, m.slot_b_id)
         ]
-        for m in undecided:
-            if m.week_id != week.id or m.plays_at is not None:
-                continue
+        this_week = undecided.where(matches.c.week_id == week.id)
+        for m in db.execute(this_week.where(matches.c.plays_at.is_(None))).all():
             offer = db.execute(select(match_offers).where(match_offers.c.match_id == m.id)).first()
             free = dict(entered)
             if offer is not None and offer.plays_at is not None:
@@ -412,26 +405,24 @@ class ScheduleStore:
                 now=now,
                 busy=[at for slot, at in agreed if slot in pair],
             )
-            this = matches.c.id == m.id
             match settled:
                 case PlayAt(at):
                     self._play_at(db, m.id, at)
                     agreed += [(slot, at) for slot in pair]
                 case Forfeited(absent):
                     present = [slot for slot in pair if slot not in absent]
-                    db.execute(
-                        update(matches)
-                        .where(this)
-                        .values(
-                            result="forfeit" if present else "double-forfeit",
-                            winner_slot_id=present[0] if present else None,
-                            decided_at=now,
-                        )
+                    deciding.record_result(
+                        db,
+                        m.id,
+                        "forfeit" if present else "double-forfeit",
+                        present[0] if present else None,
+                        None,
+                        now,
                     )
                 case Postpone():
                     # With no week left to go to, it stays where it is for an Admin to decide.
                     with suppress(ScheduleError):
-                        self._postpone(db, season, m, "no-overlap")
+                        self._postpone(db, season, m, week.number, "no-overlap")
 
     # --- Postponing -----------------------------------------------------------------------------
 
@@ -448,14 +439,17 @@ class ScheduleStore:
             season_ids = {m.season_id for m in db.execute(missed)}
         for season in map(season_of, season_ids):
             with self._engine.begin() as db:
-                self._lock(db, season)  # so a Battle that just ended isn't overlooked
+                deciding.lock(db, season)  # so a Battle that just ended isn't overlooked
                 for m in db.execute(missed.where(weeks.c.season_id == season.id)).all():
                     self._note_no_shows(db, m)
                     with suppress(ScheduleError):
-                        self._postpone(db, season, m, "window-missed")
+                        self._postpone(db, season, m, m.number, "window-missed")
 
-    def _postpone(self, db: Connection, season: Season, match: Row[Any], reason: str) -> None:
-        to = self._week_after(db, season, match)
+    def _postpone(
+        self, db: Connection, season: Season, match: Row[Any], number: int, reason: str
+    ) -> None:
+        """Move the Match on from week `number`."""
+        to = self._week_after(db, season, number)
         db.execute(
             insert(postponements).values(
                 match_id=match.id, from_week_id=match.week_id, reason=reason, at=self._now()
@@ -481,25 +475,18 @@ class ScheduleStore:
                 insert(no_shows).values(match_id=match.id, slot_id=slot, plays_at=match.plays_at)
             )
 
-    def _week_after(self, db: Connection, season: Season, match: Row[Any]) -> int:
+    def _week_after(self, db: Connection, season: Season, number: int) -> int:
         """The next week that isn't over."""
         later = db.execute(
             select(weeks)
             .where(weeks.c.season_id == season.id)
-            .where(weeks.c.number > match.number)
+            .where(weeks.c.number > number)
             .order_by(weeks.c.number)
         )
         for w in later:
             if _deadline(season, w.starts_on) > self._now():
                 return int(w.id)
         raise ScheduleError("no-later-week", "There's no later week to move that match to.")
-
-    @staticmethod
-    def _lock(db: Connection, season: Season) -> None:
-        """Writing first holds the database, so no Battle can decide a Match halfway through."""
-        db.execute(
-            update(weeks).where(weeks.c.season_id == season.id).values(season_id=weeks.c.season_id)
-        )
 
     # --- For Admins -----------------------------------------------------------------------------
 
@@ -510,7 +497,7 @@ class ScheduleStore:
         of_season = weeks.c.season_id == season.id
         in_a_pool = {s.slot_id for pool in season.pools for s in pool.order}
         with self._engine.begin() as db:
-            self._lock(db, season)
+            deciding.lock(db, season)
             week_ids = _pairs(db.execute(select(weeks.c.number, weeks.c.id).where(of_season)))
             before = {
                 m.id: m
@@ -578,14 +565,14 @@ class ScheduleStore:
         self,
         season: Season,
         match_id: int,
-        result: str,
+        result: ResultKind,
         winner_slot_id: int | None,
         margin: int | None,
     ) -> None:
         """Enter a Forfeit, or a result by hand. A Battle saved for the Match stays with it: its
         stats count unless the Match was forfeited."""
         with self._engine.begin() as db:
-            m = self._open_match(db, season, match_id)
+            m = deciding.hold(db, season, match_id, self._now(), as_admin=True)
             if (winner_slot_id is None) != (result == "double-forfeit"):
                 raise ScheduleError("wrong-winner", "Say who won, unless both forfeited.")
             if winner_slot_id is not None and winner_slot_id not in (m.slot_a_id, m.slot_b_id):
@@ -606,28 +593,23 @@ class ScheduleStore:
                     "A match can be forfeited once it's been postponed three times, or if the "
                     "weekly deadline passes with no time agreed.",
                 )
-            db.execute(
-                update(matches)
-                .where(matches.c.id == match_id)
-                .values(
-                    result=result,
-                    winner_slot_id=winner_slot_id,
-                    margin=margin if result == "admin" else None,
-                    decided_at=self._now(),
-                )
+            deciding.record_result(
+                db,
+                match_id,
+                result,
+                winner_slot_id,
+                margin if result == "admin" else None,
+                self._now(),
+                replace=True,
             )
 
     def clear_result(self, season: Season, match_id: int) -> None:
         """The Match is still to be played. A Battle that decided it is kept, but for no Match."""
         with self._engine.begin() as db:
-            self._open_match(db, season, match_id)
+            deciding.hold(db, season, match_id, self._now(), as_admin=True)
             self._play_at(db, match_id, None)
             db.execute(update(battles).where(battles.c.match_id == match_id).values(match_id=None))
-            db.execute(
-                update(matches)
-                .where(matches.c.id == match_id)
-                .values(result=None, winner_slot_id=None, margin=None, decided_at=None)
-            )
+            deciding.clear_result(db, match_id)
 
     def alerts(self, season: Season) -> list[Alert]:
         """What an Admin should look at, in the Schedule's order. Deciding the Match ends them."""
@@ -654,35 +636,9 @@ class ScheduleStore:
     def postpone(self, season: Season, match_id: int) -> None:
         """Postpone a Match for its Coaches, also after the Weekly Deadline."""
         with self._engine.begin() as db:
-            m = self._open_match(db, season, match_id)
-            if m.result is not None:
-                raise ScheduleError("already-decided", "That match already has a result.")
-            self._postpone(db, season, m, "admin")
-
-    def _open_match(
-        self, db: Connection, season: Season, match_id: int, *, as_admin: bool = True
-    ) -> Row[Any]:
-        """A Match that isn't a secret, with its week, held until the transaction ends."""
-        self._lock(db, season)
-        m = db.execute(
-            select(matches, weeks.c.number, weeks.c.kind, weeks.c.starts_on, TIMES_POSTPONED)
-            .join(weeks, weeks.c.id == matches.c.week_id)
-            .where(matches.c.id == match_id)
-            .where(weeks.c.season_id == season.id)
-        ).first()
-        secret = m is not None and is_secret(
-            m.kind,
-            m.starts_on,
-            season.settings.deadline_zone,
-            self._now(),
-            postponements=m.postponed,
-        )
-        if m is None or (secret and not as_admin):
-            raise ScheduleError("unknown-match", "No such match.")
-        if secret:
-            # The standings would give it away.
-            raise ScheduleError("hidden-match", "That match is hidden until its week starts.")
-        return m
+            m = deciding.hold(db, season, match_id, self._now(), as_admin=True)
+            deciding.refuse_decided(m)
+            self._postpone(db, season, m, m.number, "admin")
 
 
 def _deadline(season: Season, starts_on: date) -> datetime:

@@ -56,7 +56,7 @@ export function SeasonSoFar({
   );
 }
 
-function WeekTitle({ week }: { week: Week }) {
+export function WeekTitle({ week }: { week: Week }) {
   return (
     <>
       <span className="font-medium">Week {week.number}</span>
@@ -67,7 +67,7 @@ function WeekTitle({ week }: { week: Week }) {
   );
 }
 
-function Matches({ week, season }: { week: Week; season: Season }) {
+export function Matches({ week, season }: { week: Week; season: Season }) {
   if (week.matches.length === 0) {
     return (
       <p className="text-sm text-muted">
