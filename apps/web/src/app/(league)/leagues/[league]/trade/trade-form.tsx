@@ -6,12 +6,14 @@ import { MonButton, TILE_GRID } from "@/app/(league)/draft/mon-tile";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Sprite } from "@/components/sprite";
 import { refund } from "@/lib/season/trades";
+import type { SearchFacts } from "@/lib/season/mon-search";
 import type { DraftMon } from "@/lib/season/types";
 
 /** A Coach chooses whom to drop and which Free Agent takes the place. */
 export function TradeForm({
   roster,
   mons,
+  facts,
   takenBy,
   teraCaptains,
   pointsLeft,
@@ -21,6 +23,7 @@ export function TradeForm({
   roster: DraftMon[];
   /** Everyone who can be drafted. */
   mons: DraftMon[];
+  facts: SearchFacts;
   /** Who has each Pokémon that isn't a Free Agent. */
   takenBy: ReadonlyMap<string, string>;
   teraCaptains: string[];
@@ -66,6 +69,7 @@ export function TradeForm({
         </h2>
         <DraftBoard
           mons={mons}
+          facts={facts}
           stateOf={stateOf}
           onPick={(m) => setAddId(m.id)}
           searchLabel="Search free agents"
