@@ -208,7 +208,11 @@ export function createGen9Singles(): GameFormat {
     gameType: "singles",
     teamSize: 6,
     species() {
-      species ??= Array.from(gen.species).map(toFormatSpecies);
+      species ??= Array.from(gen.species).map((own) => {
+        const entry = BATTLE_FORMS[own.name]?.entry;
+        const form = entry && gen.species.get(entry);
+        return { ...toFormatSpecies(own), ...(form && { baseStats: { ...form.baseStats } }) };
+      });
       return species;
     },
     types() {

@@ -6,8 +6,7 @@ import { Sprite } from "@/components/sprite";
 import { BOTH_SIDES, SideLabel, SIDES, type Side } from "@/components/team-label";
 import { TypeBadge } from "@/components/type-badge";
 import { parseBoost, type BoostStages, type Setup } from "@/lib/prep/boosts";
-import type { Pin } from "@/lib/prep/pins";
-import type { ShownThreat, TeraEffect } from "@/lib/prep/threats";
+import type { PinNews, ShownPin, Threat, ThreatTarget } from "@/lib/prep/threats";
 import { SectionHeading } from "../section-heading";
 import { MoveButton } from "./move-dialog";
 import { PokemonName, TeamCard } from "./team-card";
@@ -23,10 +22,7 @@ const STAT_NAMES = {
 
 const OTHER: Record<Side, Side> = { you: "opponent", opponent: "you" };
 
-export type Pinner = Pick<
-  ShownThreat,
-  "name" | "sprite" | "tera" | "targets" | "pinless" | "effect" | "boost"
->;
+export type Pinner = Pick<Threat, "name" | "sprite" | "tera" | "targets" | "pinless" | "boost">;
 
 /** Every knockout a chosen Pokémon can force, with the other Roster stacked below it. */
 export function Pins({
@@ -121,7 +117,11 @@ function BoostMenu({
   );
 }
 
-const gainedBy = ({ boost }: Pinner) => Object.values(boost?.gained ?? {}).flat().length;
+/** Why a move has become a Pin, as its row says it. */
+function newsText(news: PinNews | null, boost: Pinner["boost"]) {
+  if (news === "tera") return "New with Tera";
+  return news && boost ? `${news === "back" ? "Back" : "New"} at +${boost.stages}` : undefined;
+}
 
 function PickButton({
   side,
@@ -135,9 +135,9 @@ function PickButton({
   onPick: () => void;
 }) {
   const { name, sprite, targets, boost } = option;
-  const gained = gainedBy(option);
+  const gained = boost?.gained ?? 0;
   const reached = targets.filter(({ pins }) => pins.length > 0).length;
-  const news = boost ? `, ${gained} new after the boost` : "";
+  const news = boost ? `, ${gained} more after the boost` : "";
   return (
     <button
       type="button"
@@ -157,7 +157,7 @@ function PickButton({
       </span>
       {boost && (
         <span className={`text-[0.65rem] ${gained > 0 ? "font-bold text-accent" : ""}`}>
-          {gained > 0 ? `${gained} new` : "–"}
+          {gained > 0 ? `${gained} more` : "–"}
           <span className="sr-only"> after the boost</span>
         </span>
       )}
@@ -166,8 +166,7 @@ function PickButton({
 }
 
 function PinStack({ side, pinner }: { side: Side; pinner: Pinner }) {
-  const { name, tera, targets, pinless, effect } = pinner;
-  const { boost } = pinner;
+  const { name, tera, targets, pinless, boost } = pinner;
   const moves = new Set(targets.flatMap(({ pins }) => pins.map((pin) => pin.move))).size;
   return (
     <TeamCard
@@ -195,18 +194,12 @@ function PinStack({ side, pinner }: { side: Side; pinner: Pinner }) {
                         attacker={pinner}
                         target={target}
                         pin={pin}
-                        gained={
-                          boost?.gained[target.name]?.includes(pin.move)
-                            ? `New at +${boost.stages}`
-                            : effect?.targets[target.name]?.gained.includes(pin.move)
-                              ? "New with Tera"
-                              : undefined
-                        }
+                        news={newsText(pin.news, boost)}
                       />
                     ))}
                   </ul>
                 )}
-                <LostPins lost={effect?.targets[target.name]?.lost ?? []} />
+                <LostPins lost={target.lost} />
               </td>
             </tr>
           ))}
@@ -245,13 +238,12 @@ function PinStack({ side, pinner }: { side: Side; pinner: Pinner }) {
 function BoostNote({
   side,
   pinner,
-  boost: { stages, setups },
+  boost: { stages, setups, gained },
 }: {
   side: Side;
   pinner: Pinner;
   boost: NonNullable<Pinner["boost"]>;
 }) {
-  const gained = gainedBy(pinner);
   const raised = setups.filter(({ moves }) => moves.length > 0);
   const same = setups.filter(({ moves }) => moves.length === 0);
   return (
@@ -306,7 +298,7 @@ function usesNeeded(move: Setup["moves"][number], stages: BoostStages) {
 }
 
 /** The moves that Terastallizing stopped from being a Pin. */
-function LostPins({ lost }: { lost: TeraEffect["targets"][string]["lost"] }) {
+function LostPins({ lost }: Pick<ThreatTarget, "lost">) {
   if (lost.length === 0) return null;
   return (
     <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.65rem] text-muted">
@@ -326,19 +318,19 @@ function PinChip({
   attacker,
   target,
   pin,
-  gained,
+  news,
 }: {
   side: Side;
   attacker: Pinner;
-  target: Pinner["targets"][number];
-  pin: Pin;
-  /** Why it has become a Pin, if it wasn't one before. */
-  gained?: string;
+  target: ThreatTarget;
+  pin: ShownPin;
+  /** Why it has become a Pin, if something made it one. */
+  news?: string;
 }) {
   const { move, type, item, accuracy, low, high, safer } = pin;
   return (
     <li
-      className={`rounded-md border px-1.5 py-1 whitespace-nowrap ${SIDES[side].tile} ${gained ? "ring-1 ring-accent" : ""}`}
+      className={`rounded-md border px-1.5 py-1 whitespace-nowrap ${SIDES[side].tile} ${news ? "ring-1 ring-accent" : ""}`}
     >
       <span className="flex items-center gap-1 font-bold">
         <TypeBadge type={type} className="w-8 text-[0.6rem]" />
@@ -353,7 +345,7 @@ function PinChip({
           }}
         />
         {accuracy < 100 && <span className="font-normal text-accent">{accuracy}%</span>}
-        {gained && <span className="text-[0.6rem] text-accent">{gained}</span>}
+        {news && <span className="text-[0.6rem] text-accent">{news}</span>}
       </span>
       <span className="block text-[0.65rem] text-muted">
         {item ?? "Any item"} · {low}–{high}%
@@ -370,8 +362,8 @@ function PinChip({
 
 function explainPin(
   { name, tera }: Pinner,
-  { name: targetName, tera: targetTera }: Pinner["targets"][number],
-  pin: Pin,
+  { name: targetName, tera: targetTera }: ThreatTarget,
+  pin: ShownPin,
 ) {
   const { safer } = pin;
   const target = targetTera ? `Tera ${targetTera} ${targetName}` : targetName;

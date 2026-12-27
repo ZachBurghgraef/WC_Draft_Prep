@@ -77,6 +77,10 @@ describe("spreadsFor", () => {
     expect(spreadsFor(gen9("Amoonguss"), 160).map((s) => s.scarf)).toEqual([false, true]);
   });
 
+  it("uses the Speed Terapagos enters battle with, base 85", () => {
+    expect(gen9("Terapagos").speeds.neutral[0]).toBe(206);
+  });
+
   it("gives nothing for a Speed outside both ranges", () => {
     for (const speed of [239, 345, 500]) expect(spreadsFor(gen9("Garchomp"), speed)).toEqual([]);
   });

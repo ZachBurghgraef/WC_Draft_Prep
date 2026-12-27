@@ -18,6 +18,7 @@ export type FormatSpecies = {
   /** Id of its picture on Showdown, e.g. "rotom-wash". */
   sprite: string;
   types: readonly string[];
+  /** The stats it battles with, so Terapagos has those of the form it takes on entering. */
   baseStats: Readonly<Record<StatId, number>>;
   abilities: readonly string[];
   evos: readonly string[];
