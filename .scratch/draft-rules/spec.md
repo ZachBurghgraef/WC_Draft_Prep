@@ -19,12 +19,27 @@ final say.
   2026-12-26).
 - The shared rules take the **Season's** own settings and **Tier List**, never the defaults.
 
-## Next, as its own change
+## Comparing two Pokémon
 
-Compare two Pokémon in the planner without adding both. It shows cost, typing, base stats, the key
-moves each gets, and how points left and the team's weaknesses change after a swap (Zach,
-2026-12-26). So the shared rules must be able to answer for a board with one Pokémon swapped for
-another. What the knowledge graph could add is open: `docs/research-questions.md`.
+The planner compares two Pokémon without adding either, such as Rotom-Wash and Rotom-Mow (Zach,
+2026-12-26). It shows cost, typing, base stats, the key moves each gets, and the open board with each
+one: points left, whether the **Draft** would allow it, and the attacking types the team takes
+differently.
+
+- If either Pokémon is on the board, it is swapped for the other. Otherwise each is added.
+- A planned **Tera Captain** keeps its captain price. The other Pokémon costs its normal price,
+  unless it only fits as a captain.
+- It shows trade-offs by color and shape, with as little text as it can: red on the left for what
+  leaves, green on the right for what comes, and bars for base stats (Zach, 2026-12-27). A sign, an
+  arrow or hidden text always says the same as the color.
+- On the free agent trade page, pointing at a **Free Agent** shows a short overview of the swap in a
+  bar that stays in view, and choosing one opens the full comparison over half the screen (Zach,
+  2026-12-27). More weaknesses are red even though the number goes up.
+- Key moves are the strongest attack of each type, and the moves and abilities for setup, pivoting,
+  hazards, status, recovery and momentum.
+- Weaknesses come from typing alone, like the rest of the planner, so Levitate isn't counted.
+
+What the knowledge graph could add is open: `docs/research-questions.md`.
 
 ## Elsewhere
 
