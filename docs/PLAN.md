@@ -276,8 +276,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     **Tier List**. `wcd_api.dev.smogon_tier_list` makes a new snapshot from a newer sheet.
   - [x] **Admins** can open a past **Season** at `/admin/season` and correct its rules and **Tier List** once every
     **Draft** in it is finished. A **Roster** that no longer fits is labelled, never changed (ADR 0015).
-- [x] **M2 Draft planner and live draft.** Planner with point budget, type coverage and saved
-  boards. Live snake draft room with the pick timer, skipped and catch-up picks, admin pause and
+- [x] **M2 Draft planner and live draft.** Planner with point budget, type coverage, saved
+  boards and two Pokémon compared side by side. Live snake draft room with the pick timer, skipped and catch-up picks, admin pause and
   undo, Tera Captains chosen with the pick or after the draft (ADR 0015). Planner, draft and trades
   follow one set of rules (`shared/draft-rules.json`). Both show the Tier List as a draft board, one
   column per Point Value with Tera Captain prices.
