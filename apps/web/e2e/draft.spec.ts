@@ -242,6 +242,19 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
     .getByRole("region", { name: "Who to drop" })
     .getByRole("button", { name: /Pikachu/ })
     .click();
+  // Pelipper is the only one left that is Water and Flying, can pivot, and has 100 Defense.
+  await agents.getByLabel("Type", { exact: true }).selectOption("Water");
+  await expect(agents.getByRole("button", { name: /Toxapex/ })).toBeVisible();
+  await agents.getByLabel("Second type").selectOption("Flying");
+  await expect(agents.getByRole("button", { name: /Toxapex/ })).toHaveCount(0);
+  await agents.getByLabel("Add a kind of move").selectOption("Any pivot move");
+  await agents.getByLabel("Lowest base Defense").fill("101");
+  await expect(agents.getByText("No Pokémon match.")).toBeVisible();
+  await agents.getByLabel("Lowest base Defense").fill("100");
+  await expect(agents.getByRole("status")).toHaveText("1 available with these filters");
+  await expect(agents.getByRole("button", { name: /^Pelipper.*100 Def, U-turn/ })).toBeVisible();
+  await agents.getByRole("button", { name: "Clear filters" }).click();
+  await expect(agents.getByRole("button", { name: /Toxapex/ })).toBeVisible();
   await page.getByRole("textbox", { name: "Search free agents" }).fill("Pelipper");
   await agents.getByRole("button", { name: /^Pelipper/ }).click();
   await page.getByRole("button", { name: "Trade Pikachu for Pelipper" }).click();

@@ -198,6 +198,8 @@ export function createGen9Singles(): GameFormat {
   let types: FormatType[] | undefined;
   let moves: FormatMove[] | undefined;
   let berries: Map<string, string> | undefined;
+  /** Ids of the moves each species can have. */
+  const learnsets = new Map<string, Promise<ReadonlySet<string>>>();
 
   return {
     id: "gen9-singles-6v6",
@@ -224,9 +226,16 @@ export function createGen9Singles(): GameFormat {
       const move = gen.moves.get(name);
       return move && toFormatMove(move);
     },
-    learns(name, move) {
-      // Moves from older games don't come along to Scarlet and Violet.
-      return gen.learnsets.canLearn(name, move, "Paldea");
+    async learns(name, move) {
+      let learnable = learnsets.get(name);
+      if (!learnable) {
+        // Moves from older games don't come along to Scarlet and Violet.
+        learnable = gen.learnsets
+          .learnable(name, "Paldea")
+          .then((all) => new Set(Object.keys(all ?? {})));
+        learnsets.set(name, learnable);
+      }
+      return (await learnable).has(toID(move));
     },
     withAbility(ability, attackingType, multiplier) {
       // Terapagos resists everything it isn't immune to while its health is full.

@@ -294,6 +294,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   times, catch-up week, automatic results from the battle server, standings, free-agent trades.
   - [x] **Free Agent Trades** from the league page, limited by the **Point Budget**, a number per
     **Coach** and a last day, both set at `/admin/season`. The whole **League** sees every trade.
+  - [x] Filter **Free Agents** by type combo, kinds of move (such as pivoting or hazard removal) and lowest
+    base stats.
   - [x] Show the **Schedule** and standings on the league page: this week's **Matches** first, every
     **Pool's** table beside them, and a **Rivalry Week** hidden until it begins.
   - [x] A **Battle** on our server, or a replay link from the main Showdown site, decides its **Match**.

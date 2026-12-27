@@ -3,8 +3,18 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { Sprite } from "@/components/sprite";
 import { pointColumns } from "@/lib/season/columns";
+import {
+  ANYTHING,
+  asksForMore,
+  fits,
+  hasTypes,
+  NO_SECOND_TYPE,
+  typesBeside,
+  type SearchFacts,
+} from "@/lib/season/mon-search";
 import type { DraftMon } from "@/lib/season/types";
 import { monLabel } from "./mon-tile";
+import { MoreFilters } from "./more-filters";
 
 /** How a Pokémon stands on the board. */
 export interface MonState {
@@ -23,6 +33,7 @@ export function DraftBoard({
   onPick,
   searchLabel,
   canAfford,
+  facts,
 }: {
   mons: DraftMon[];
   stateOf: (mon: DraftMon) => MonState;
@@ -30,23 +41,30 @@ export function DraftBoard({
   searchLabel: string;
   /** Adds a filter for the ones it accepts. */
   canAfford?: (mon: DraftMon) => boolean;
+  /** Adds filters for a second type, kinds of move and base stats. */
+  facts?: SearchFacts;
 }) {
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
   const [affordable, setAffordable] = useState(false);
+  const [wanted, setWanted] = useState(ANYTHING);
   const types = useMemo(() => [...new Set(mons.flatMap((m) => m.types))].sort(), [mons]);
   // Hues come from the whole list, so filtering never recolors a column.
   const most = useMemo(() => Math.max(1, ...mons.map((m) => m.points ?? 0)), [mons]);
 
-  const wanted = query.trim().toLowerCase();
-  const columns = pointColumns(
-    mons.filter(
-      (m) =>
-        m.name.toLowerCase().includes(wanted) &&
-        (!type || m.types.includes(type)) &&
-        (!affordable || !canAfford || canAfford(m)),
-    ),
-  );
+  const typed = query.trim().toLowerCase();
+  const matches = mons.flatMap((mon) => {
+    const why = fits(facts?.mons[mon.id], wanted);
+    return why &&
+      mon.name.toLowerCase().includes(typed) &&
+      hasTypes(mon.types, type, wanted.second) &&
+      (!affordable || !canAfford || canAfford(mon))
+      ? [{ mon, why }]
+      : [];
+  });
+  const columns = pointColumns(matches.map(({ mon }) => mon));
+  const whyById = new Map(matches.map(({ mon, why }) => [mon.id, why]));
+  const filtering = typed !== "" || type !== "" || affordable || asksForMore(wanted);
   const priced = columns.some((c) => c.points !== null);
 
   return (
@@ -62,7 +80,11 @@ export function DraftBoard({
         />
         <select
           value={type}
-          onChange={(e) => setType(e.target.value)}
+          onChange={(e) => {
+            setType(e.target.value);
+            // The second type is chosen from those that go with the first.
+            if (wanted.second) setWanted({ ...wanted, second: "" });
+          }}
           aria-label="Type"
           className="rounded border border-border bg-surface px-3 py-1.5"
         >
@@ -71,6 +93,22 @@ export function DraftBoard({
             <option key={t}>{t}</option>
           ))}
         </select>
+        {facts && type && (
+          <select
+            value={wanted.second}
+            onChange={(e) => setWanted({ ...wanted, second: e.target.value })}
+            aria-label="Second type"
+            className="rounded border border-border bg-surface px-3 py-1.5"
+          >
+            <option value="">and any other type</option>
+            <option value={NO_SECOND_TYPE}>and no other type</option>
+            {typesBeside(mons, type).map((t) => (
+              <option key={t} value={t}>
+                and {t}
+              </option>
+            ))}
+          </select>
+        )}
         {canAfford && (
           <label className="flex items-center gap-2">
             <input
@@ -88,6 +126,26 @@ export function DraftBoard({
           </p>
         )}
       </div>
+      {facts && <MoreFilters groups={facts.groups} wanted={wanted} onChange={setWanted} />}
+      {facts && filtering && (
+        <p className="flex flex-wrap items-center gap-3 text-sm">
+          <span role="status">
+            {matches.filter(({ mon }) => !stateOf(mon).gone).length} available with these filters
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setType("");
+              setAffordable(false);
+              setWanted(ANYTHING);
+            }}
+            className="rounded border border-border bg-surface px-3 py-1 hover:bg-surface-2"
+          >
+            Clear filters
+          </button>
+        </p>
+      )}
       {columns.length === 0 && <p className="text-sm text-muted">No Pokémon match.</p>}
       {/* Wider than the rest of the page, because there can be twenty columns. */}
       <div className="relative left-1/2 flex max-h-[75vh] w-[min(100vw-2rem,110rem)] -translate-x-1/2 gap-1.5 overflow-auto overscroll-x-contain rounded-lg border border-border bg-surface p-1.5 empty:hidden">
@@ -115,7 +173,7 @@ export function DraftBoard({
             >
               {stack.map((m) => (
                 <li key={m.id}>
-                  <Row mon={m} state={stateOf(m)} onPick={onPick} />
+                  <Row mon={m} state={stateOf(m)} why={whyById.get(m.id)} onPick={onPick} />
                 </li>
               ))}
             </ul>
@@ -137,10 +195,13 @@ const hue = (share: number) => `hsl(${Math.round((1 - share) * 285)} 70% 55%)`;
 function Row({
   mon,
   state: { refused, gone, chosen },
+  why = [],
   onPick,
 }: {
   mon: DraftMon;
   state: MonState;
+  /** What it has of what the filters ask for. */
+  why?: string[];
   onPick: (mon: DraftMon) => void;
 }) {
   return (
@@ -148,7 +209,7 @@ function Row({
       type="button"
       disabled={refused !== undefined}
       aria-pressed={chosen ?? false}
-      aria-label={monLabel(mon, refused)}
+      aria-label={[monLabel(mon, refused), ...why].join(", ")}
       title={refused}
       onClick={() => onPick(mon)}
       className={`flex min-h-9 w-full items-center gap-1.5 rounded px-1 text-left text-xs disabled:cursor-not-allowed ${
@@ -163,6 +224,9 @@ function Row({
       <span className={`min-w-0 flex-1 leading-tight ${refused ? "text-muted" : ""}`}>
         <span className={gone ? "line-through" : ""}>{mon.name}</span>
         {gone && <span className="block truncate text-[0.65rem]">{refused}</span>}
+        {why.length > 0 && (
+          <span className="block pb-0.5 text-[0.65rem] text-muted">{why.join(", ")}</span>
+        )}
       </span>
       {mon.points !== null && (
         <span
