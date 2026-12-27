@@ -19,7 +19,8 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import Connection, Engine, Row, func, insert, select, update
 
-from wcd_api.access.store import Clock, Coach, coaches, slots, utc_now
+from wcd_api.access.store import Clock, coaches, slots, utc_now
+from wcd_api.refusals import Refused
 from wcd_api.season.draft import (
     Draft,
     Draftable,
@@ -50,12 +51,8 @@ SERVER_WAS_AWAY = timedelta(minutes=1)
 MOST_BOARDS = 20
 
 
-class SeasonError(Exception):
-    """A refused setup step. `code` is stable; the message is written for the person."""
-
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
+class SeasonError(Refused):
+    """A refused setup step."""
 
 
 @dataclass(frozen=True)
@@ -987,11 +984,6 @@ class SeasonStore:
             draft_status=row.status or "waiting",
             order=tuple(PoolSlot(m.id, m.label, m.display_name) for m in members),
         )
-
-
-def slot_in_league(coach: Coach, league_id: int) -> int | None:
-    """The Coach Slot this Coach holds in a League."""
-    return next((s.id for s in coach.slots if s.league_id == league_id), None)
 
 
 def _read_price(values: Sequence[str]) -> Price | None:

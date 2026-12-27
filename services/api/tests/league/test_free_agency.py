@@ -190,6 +190,6 @@ def test_other_leagues_cannot_see_or_make_trades(drafted: Room) -> None:
     store = drafted.league.store
     _, slot = store.create_league("Other League")
     outsider = drafted.league.session("gary", store.create_invite(slot).token)
-    assert trade(drafted, outsider, "mon1", "mon9") == "unknown-season"
+    assert trade(drafted, outsider, "mon1", "mon9") == "unknown-pool"
     r = drafted.league.client.get(f"/seasons/{drafted.season_id}/trades", headers=outsider)
     assert r.status_code == 404
