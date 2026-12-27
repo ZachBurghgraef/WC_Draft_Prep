@@ -95,6 +95,42 @@
           "message": "These two aren't playing in the same season."
         }
       }
+    },
+    "finished practice battle": {
+      "request": {
+        "method": "POST",
+        "path": "/practice-stats",
+        "body": {
+          "spectator_view": "|player|p1|Zach Attack|1|\n|player|p2|Misty W|2|\n|teamsize|p1|1\n|teamsize|p2|1\n|poke|p1|Star|\n|poke|p2|Mon 1|\n|start\n|switch|p1a: Star|Star|100/100\n|switch|p2a: Mon 1|Mon 1|100/100\n|turn|1\n|move|p1a: Star|Earthquake|p2a: Mon 1\n|-damage|p2a: Mon 1|0 fnt\n|faint|p2a: Mon 1\n|win|Zach Attack"
+        }
+      },
+      "status": 200,
+      "answer": {
+        "winner": "p1",
+        "margin": 1,
+        "pokemon": [
+          {
+            "side": "p1",
+            "species": "Star",
+            "kos": 1,
+            "indirect_kos": 0,
+            "fainted": false,
+            "damage_dealt": 100,
+            "damage_taken": 0,
+            "switches_in": 1
+          },
+          {
+            "side": "p2",
+            "species": "Mon 1",
+            "kos": 0,
+            "indirect_kos": 0,
+            "fainted": true,
+            "damage_dealt": 0,
+            "damage_taken": 100,
+            "switches_in": 1
+          }
+        ]
+      }
     }
   }
 }

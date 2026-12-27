@@ -5,6 +5,7 @@ The Battle Server, with its key:
 - `POST /battle-server/team-check`      may this Coach bring this Team, and who on it may Tera
 - `GET  /battle-server/match`           the Match these two names are about to play
 - `POST /battle-server/battles`         a finished Battle: it decides their Match
+- `POST /battle-server/practice-stats`  what each Pokémon did in a practice Battle; saves nothing
 
 Any Coach in the League:
 - `GET  /leagues/{id}/battles/{battle}/stats`   what each Pokémon did, with its Set
@@ -29,11 +30,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from wcd_api.access.routes import get_engine, require_battle_server
+from wcd_api.battles.parse import read_battle
 from wcd_api.battles.replays import ReplayError, ReplaySite
 from wcd_api.battles.rosters import TeamMember
 from wcd_api.battles.store import BattleError, BattleStore, Report
 from wcd_api.membership import InLeague, InSeason
 from wcd_api.not_built import NotBuiltYet
+from wcd_api.replays.timeline import Side
 from wcd_api.season.format import shipped_format
 from wcd_api.season.routes import get_seasons
 
@@ -125,6 +128,27 @@ class BattleReport(BaseModel):
 
 class BattleSaved(BaseModel):
     battle_id: int
+
+
+class PracticeBattle(BaseModel):
+    spectator_view: str = Field(max_length=LONGEST_LOG)
+
+
+class PracticePokemon(BaseModel):
+    side: Side
+    species: str  # as Showdown names it; practice needn't use a Roster
+    kos: int
+    indirect_kos: int
+    fainted: bool
+    damage_dealt: int  # % of max HP
+    damage_taken: int
+    switches_in: int
+
+
+class PracticeStats(BaseModel):
+    winner: Side | None  # none: a tie
+    margin: int  # the winner's Pokémon left, counted as for a Match
+    pokemon: list[PracticePokemon]
 
 
 class BattleSummary(BaseModel):
@@ -242,6 +266,23 @@ def report_battle(body: BattleReport, store: Battles) -> BattleSaved:
     )
     with refusing():
         return BattleSaved(battle_id=store.record(report))
+
+
+@router.post("/battle-server/practice-stats", dependencies=[Depends(require_battle_server)])
+def practice_stats(body: PracticeBattle) -> PracticeStats:
+    """The same reader as a Match, but nothing is saved (Zach, 2026-12-27)."""
+    with refusing():
+        try:
+            parsed = read_battle(body.spectator_view)
+        except ValueError:
+            raise BattleError("not-a-battle", "That isn't a finished 1v1 battle.") from None
+        return PracticeStats(
+            winner=parsed.winner,
+            margin=parsed.margin if parsed.winner else 0,
+            pokemon=[
+                PracticePokemon.model_validate(p, from_attributes=True) for p in parsed.pokemon
+            ],
+        )
 
 
 @router.post("/seasons/{season_id}/matches/{match_id}/replay", status_code=201)

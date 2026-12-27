@@ -22,13 +22,18 @@ export default function BattlePage({
         <Problem searchParams={searchParams} />
       </Suspense>
       <p className="text-sm text-muted">
-        League matches run on our own Pokémon Showdown server, played in the official Showdown
-        client. The server only answers coaches who open it from here.
+        League matches and practice run on our own Pokémon Showdown server, played in the official
+        Showdown client. The server only answers coaches who open it from here.
       </p>
       <BattleServerLink />
       <p className="text-sm text-muted">
         It stays open to the network you&apos;re on for 12 hours. If Showdown can&apos;t connect, or
         you change networks (say, from Wi-Fi to phone data), open it from here again.
+      </p>
+      <p className="text-sm text-muted">
+        To practice, challenge someone in the format &ldquo;[Gen 9] Draft&rdquo;. You both see each
+        Pokémon&apos;s stats when it ends. They aren&apos;t saved, so they&apos;re gone once you
+        close the battle.
       </p>
     </section>
   );

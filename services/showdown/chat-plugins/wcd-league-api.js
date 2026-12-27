@@ -1,5 +1,6 @@
 // The Battle Server's one link to the league API: the address, the shared key, the timeout, and
-// telling "no answer" from "refused". wcd-roster-login.js and wcd-league-battles.js ask through it.
+// telling "no answer" from "refused". wcd-roster-login.js,
+// wcd-league-battles.js and wcd-practice-stats.js ask through it.
 //
 // Every call resolves with the API's answer, or fails in one of two ways:
 // - Refused: the API understood and said no. Asking again won't help.
@@ -69,6 +70,8 @@ function leagueApi({
     nextMatch: (p1, p2) => call(`/match?${new URLSearchParams({ p1, p2 })}`),
     /** A finished Battle. */
     report: (battle) => call("/battles", battle),
+    /** What each Pokémon did in a practice Battle. The API keeps none of it. */
+    practiceStats: (spectatorView) => call("/practice-stats", { spectator_view: spectatorView }),
   };
 }
 
