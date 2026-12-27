@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BOTH_SIDES, type Side } from "@/components/team-label";
-import { parseBoost, type BoostStages } from "@/lib/prep/boosts";
+import { parseBoost } from "@/lib/prep/boosts";
 import { getFormat } from "@/lib/format";
 import { loadMatchup, oneParam, type PrepMatchup } from "@/lib/prep/load";
-import { matchupOf, type Rosters } from "@/lib/prep/matchup";
-import { parseTeras, type Tera } from "@/lib/prep/tera";
-import { boostThreats, rosterThreats, teraEffect, type ShownThreat } from "@/lib/prep/threats";
+import { matchupOf } from "@/lib/prep/matchup";
+import { parseTeras } from "@/lib/prep/tera";
+import { matchupThreats, type Threat } from "@/lib/prep/threats";
 import { speedRow } from "@/lib/speed";
 import { Card } from "../card";
 import { MatchupBar } from "../matchup-bar";
@@ -20,77 +20,13 @@ import { TypeCharts } from "./type-charts";
 
 export const metadata: Metadata = { title: "Matchup Facts" };
 
-const OTHER: Record<Side, Side> = { you: "opponent", opponent: "you" };
-
-type Threats = Record<Side, readonly ShownThreat[]>;
-
-/** Kept for each pair of Rosters, because it only changes when one of them does. */
-async function threatsOfBoth(rosters: Rosters): Promise<Threats> {
-  "use cache";
-  const { format, you, opponent } = matchupOf(rosters);
-  const [yours, theirs] = await Promise.all([
-    rosterThreats(format, you.species, opponent.species),
-    rosterThreats(format, opponent.species, you.species),
-  ]);
-  return { you: yours, opponent: theirs };
-}
-
-/** The threats once a Pokémon has Terastallized, and what that changed. */
-async function threatsWithTera(
-  rosters: Rosters,
-  before: Threats,
-  teras: Record<Side, readonly Tera[]>,
-): Promise<Threats> {
-  if (teras.you.length + teras.opponent.length === 0) return before;
-  const matchup = matchupOf(rosters);
-  const threatsOf = async (side: Side) => {
-    const threats = await rosterThreats(
-      matchup.format,
-      matchup[side].species,
-      matchup[OTHER[side]].species,
-      { roster: teras[side], targets: teras[OTHER[side]] },
-      before[side],
-    );
-    return threats.map((threat, i) => {
-      const old = before[side][i];
-      return old ? { ...threat, effect: teraEffect(old, threat) } : threat;
-    });
-  };
-  const [yours, theirs] = await Promise.all([threatsOf("you"), threatsOf("opponent")]);
-  return { you: yours, opponent: theirs };
-}
-
-/** The threats once every Pokémon that can has boosted. Kept, so switching back is quick. */
-async function threatsWithBoost(
-  rosters: Rosters,
-  unboosted: Threats,
-  teras: Record<Side, readonly Tera[]>,
-  stages: BoostStages | null,
-): Promise<Threats> {
-  "use cache";
-  if (!stages) return unboosted;
-  const matchup = matchupOf(rosters);
-  const threatsOf = (side: Side) =>
-    boostThreats(
-      matchup.format,
-      matchup[side].species,
-      matchup[OTHER[side]].species,
-      { roster: teras[side], targets: teras[OTHER[side]] },
-      stages,
-      unboosted[side],
-    );
-  const [yours, theirs] = await Promise.all([threatsOf("you"), threatsOf("opponent")]);
-  return { you: yours, opponent: theirs };
-}
-
 /** Only what the browser needs to show a Pokémon's Pins. */
-const pinsOf = ({ name, sprite, tera, targets, pinless, effect, boost }: ShownThreat): Pinner => ({
+const pinsOf = ({ name, sprite, tera, targets, pinless, boost }: Threat): Pinner => ({
   name,
   sprite,
   tera,
   targets,
   pinless,
-  effect,
   boost,
 });
 
@@ -112,8 +48,7 @@ async function ThreatSections({
     );
   const teras = { you: chosen("you"), opponent: chosen("opponent") };
   const stages = parseBoost(params.boost);
-  const unboosted = await threatsWithTera(rosters, await threatsOfBoth(rosters), teras);
-  const threats = await threatsWithBoost(rosters, unboosted, teras, stages);
+  const threats = await matchupThreats(rosters, { teras, stages });
   const menuOf = (side: Side) => ({
     rows: options[side].rows,
     captains: options[side].captains,

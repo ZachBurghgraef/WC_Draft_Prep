@@ -4,10 +4,10 @@ import { fakeFormat, fakeSpecies } from "@/test/fake-format";
 import { dependableAttacks } from "./attacks";
 import { averageStats, sortByStat, statLevel } from "./base-stats";
 import { parseBoost, setups, type BoostStages } from "./boosts";
-import { matchupOf, SAMPLE_MATCHUP } from "./matchup";
+import { matchupOf, SAMPLE_MATCHUP, type Rosters } from "./matchup";
 import { findPins, type HitTera } from "./pins";
 import { parseTeras } from "./tera";
-import { boostThreats, rosterThreats, teraEffect } from "./threats";
+import { matchupThreats, type Situation, type Threat, type Threats } from "./threats";
 import { stabCoverage } from "./stab-coverage";
 import { HAZARDS, JOBS, REMOVAL, STATUS, supportRows, type Tool } from "./support-moves";
 import { defensiveChart, typeGaps } from "./type-gaps";
@@ -20,6 +20,12 @@ const species = (format: GameFormat, name: string) => {
   if (!found) throw new Error(`no ${name}`);
   return found;
 };
+
+const oneOnOne = (you: string, opponent: string): Rosters => ({
+  formatId: getFormat().id,
+  you: [you],
+  opponent: [opponent],
+});
 
 describe("type charts and gaps", () => {
   const rows = (...roster: string[][]) =>
@@ -291,38 +297,43 @@ describe("Pins", () => {
 });
 
 describe("Tera", () => {
+  /** One Pokémon against another, and the moves Tera made or stopped being a Pin. */
   const tera = async (
     attacker: string,
     target: string,
     teras: { roster?: string; targets?: string },
   ) => {
-    const format = getFormat();
-    const [from, to] = [species(format, attacker), species(format, target)];
-    const before = await rosterThreats(format, [from], [to]);
-    const changed = {
-      roster: teras.roster ? [{ pokemon: attacker, type: teras.roster }] : [],
-      targets: teras.targets ? [{ pokemon: target, type: teras.targets }] : [],
+    const { you } = await matchupThreats(oneOnOne(attacker, target), {
+      teras: {
+        you: teras.roster ? [{ pokemon: attacker, type: teras.roster }] : [],
+        opponent: teras.targets ? [{ pokemon: target, type: teras.targets }] : [],
+      },
+    });
+    const threat = you[0]!;
+    const { pins, lost } = threat.targets[0]!;
+    return {
+      threat,
+      gained: pins.filter((pin) => pin.news === "tera").map((pin) => pin.move),
+      lost: lost.map((move) => move.name),
     };
-    const after = await rosterThreats(format, [from], [to], changed, before);
-    return { threat: after[0]!, effect: teraEffect(before[0]!, after[0]!) };
   };
 
   it("adds the attacker's Tera type to its STAB types and to Tera Blast", async () => {
-    const { threat, effect } = await tera("Hoopa-Unbound", "Tyranitar", { roster: "Fighting" });
+    const { threat, gained } = await tera("Hoopa-Unbound", "Tyranitar", { roster: "Fighting" });
     expect(threat.coverage.types).toEqual(["Psychic", "Dark", "Fighting"]);
     expect(threat.coverage).toMatchObject({ neutral: 1, superEffective: 1, resisters: [] });
-    expect(effect.neutralBefore).toBe(0);
+    expect(threat.before.neutral).toBe(0);
     const blast = threat.targets[0]?.pins.find((p) => p.move === "Tera Blast");
     expect(blast).toMatchObject({ type: "Fighting", nature: "Modest" });
-    expect(effect.targets["Tyranitar"]?.gained).toContain("Tera Blast");
+    expect(gained).toContain("Tera Blast");
   });
 
   it("makes a target defend with only its Tera type", async () => {
     // Fighting does 4x to Rock and Dark, and nothing to Ghost.
-    const { threat, effect } = await tera("Hoopa-Unbound", "Tyranitar", { targets: "Ghost" });
+    const { threat, gained, lost } = await tera("Hoopa-Unbound", "Tyranitar", { targets: "Ghost" });
     expect(threat.targets[0]?.pins.map((p) => p.type)).not.toContain("Fighting");
-    expect(effect.targets["Tyranitar"]?.lost.map((m) => m.name)).toContain("Focus Blast");
-    expect(effect.targets["Tyranitar"]?.gained).toContain("Knock Off");
+    expect(lost).toContain("Focus Blast");
+    expect(gained).toContain("Knock Off");
   });
 
   it("leaves a Stellar Pokémon's own types alone", async () => {
@@ -357,14 +368,17 @@ describe("Pins after a boost", () => {
     attacker: string,
     target: string,
     stages: BoostStages,
-    teras: { roster?: { pokemon: string; type: string }[] } = {},
+    teras: Situation["teras"] = {},
   ) => {
-    const format = getFormat();
-    const [from, to] = [[species(format, attacker)], [species(format, target)]];
-    const before = await rosterThreats(format, from, to, teras);
-    const [after] = await boostThreats(format, from, to, teras, stages, before);
-    return { before: before[0]!, after: after! };
+    const rosters = oneOnOne(attacker, target);
+    const [before, after] = await Promise.all([
+      matchupThreats(rosters, { teras }),
+      matchupThreats(rosters, { teras, stages }),
+    ]);
+    return { before: before.you[0]!, after: after.you[0]! };
   };
+  const gainedBy = ({ targets }: Threat) =>
+    targets[0]!.pins.filter((pin) => pin.news === "boost" || pin.news === "back");
   const waysOf = async (name: string, tera?: string) => {
     const format = getFormat();
     const from = species(format, name);
@@ -407,9 +421,10 @@ describe("Pins after a boost", () => {
     expect(quake(after)).toMatchObject({ boost: { stat: "atk", stages: 2 }, evs: "252 Atk" });
     expect(quake(after)!.low).toBeGreaterThanOrEqual(100);
     expect(others.filter((p) => p.item?.startsWith("Choice"))).toEqual([]);
-    expect(after.boost.gained["Tyranitar"]!.length).toBeGreaterThan(0);
+    expect(gainedBy(after).length).toBeGreaterThan(0);
+    expect(after.boost?.gained).toBe(gainedBy(after).length);
     const pinless = new Set(after.pinless.map((m) => m.name));
-    expect(after.boost.gained["Tyranitar"]!.filter((move) => pinless.has(move))).toEqual([]);
+    expect(gainedBy(after).filter((p) => pinless.has(p.move))).toEqual([]);
   });
 
   it("leaves attacks alone if nothing raises their stat", async () => {
@@ -418,39 +433,80 @@ describe("Pins after a boost", () => {
       threat.targets[0]?.pins.filter((p) => p.evs === "252 SpA");
     expect(special(after)).toEqual(special(before));
     const none = await boosted("Rotom-Wash", "Garchomp", 1);
-    expect(none.after.boost.gained["Garchomp"]).toBeDefined();
+    expect(none.after.boost).toMatchObject({ stages: 1 });
   });
 
   it("never loses a Pin, and +2 has every Pin that +1 has", async () => {
-    const { format, you, opponent } = matchupOf(SAMPLE_MATCHUP);
-    const base = await rosterThreats(format, you.species, opponent.species);
-    const at = (stages: BoostStages) =>
-      boostThreats(format, you.species, opponent.species, {}, stages, base);
-    const all = (threats: typeof base) =>
-      threats.flatMap((t) =>
+    const at = (stages: BoostStages | null) => matchupThreats(SAMPLE_MATCHUP, { stages });
+    const all = ({ you, opponent }: Threats) =>
+      [...you, ...opponent].flatMap((t) =>
         t.targets.flatMap((o) => o.pins.map((p) => [t.name, o.name, p.move].join())),
       );
-    const [none, one, two] = [all(base), all(await at(1)), all(await at(2))];
+    const [none, one, two] = [all(await at(null)), all(await at(1)), all(await at(2))];
     expect(none.filter((pin) => !one.includes(pin))).toEqual([]);
     expect(one.filter((pin) => !two.includes(pin))).toEqual([]);
     expect(two.length).toBeGreaterThan(one.length);
     expect(one.length).toBeGreaterThan(none.length);
-  });
+  }, 30_000);
 
   it("says that Unaware gets around it", async () => {
     const { after } = await boosted("Garchomp", "Clefable", 2);
-    const gained = after.targets[0]!.pins.filter((p) =>
-      after.boost.gained["Clefable"]!.includes(p.move),
-    );
+    const gained = gainedBy(after);
     expect(gained.length).toBeGreaterThan(0);
     expect(gained.filter((p) => !p.brokenBy.includes("Unaware"))).toEqual([]);
   });
 
   it("works on top of Tera", async () => {
-    const teras = { roster: [{ pokemon: "Garchomp", type: "Fire" }] };
+    const teras = { you: [{ pokemon: "Garchomp", type: "Fire" }] };
     const { after } = await boosted("Garchomp", "Amoonguss", 2, teras);
     const blast = after.targets[0]?.pins.find((p) => p.move === "Tera Blast");
     expect(blast).toMatchObject({ type: "Fire", boost: { stat: "atk", stages: 2 } });
+  });
+
+  it("says a Pin is back, not new or lost, when a boost makes up for Tera", async () => {
+    const steel = { opponent: [{ pokemon: "Heatran", type: "Steel" }] };
+    const quake = { name: "Earthquake", type: "Ground" };
+    const { before, after } = await boosted("Garchomp", "Heatran", 1, steel);
+    expect(before.targets[0]!.lost).toContainEqual(quake);
+    expect(before.pinless).toContainEqual(quake);
+    expect(after.targets[0]!.pins).toContainEqual(
+      expect.objectContaining({ move: "Earthquake", news: "back" }),
+    );
+    expect(after.targets[0]!.lost).not.toContainEqual(quake);
+    expect(after.pinless).not.toContainEqual(quake);
+  });
+
+  it("never says two things about one move, on either side", async () => {
+    const rosters: Rosters = {
+      formatId: getFormat().id,
+      you: ["Garchomp", "Hoopa-Unbound"],
+      opponent: ["Heatran", "Tyranitar"],
+    };
+    const teras = {
+      you: [{ pokemon: "Hoopa-Unbound", type: "Fighting" }],
+      opponent: [{ pokemon: "Heatran", type: "Steel" }],
+    };
+    const plain = await matchupThreats(rosters);
+    const seen = new Set<string | null>();
+    for (const stages of [null, 1, 2] as const) {
+      const shown = await matchupThreats(rosters, { teras, stages });
+      for (const side of ["you", "opponent"] as const) {
+        shown[side].forEach((threat, i) => {
+          const pinned = threat.targets.flatMap(({ pins }) => pins.map((pin) => pin.move));
+          expect(threat.pinless.filter(({ name }) => pinned.includes(name))).toEqual([]);
+          threat.targets.forEach(({ pins, lost }, j) => {
+            const was = plain[side][i]!.targets[j]!.pins.map((pin) => pin.move);
+            const now = pins.map((pin) => pin.move);
+            expect(lost.filter(({ name }) => now.includes(name))).toEqual([]);
+            for (const { move, news } of pins) {
+              expect(was.includes(move)).toBe(news === null || news === "back");
+              seen.add(news);
+            }
+          });
+        });
+      }
+    }
+    expect(seen).toEqual(new Set([null, "tera", "boost", "back"]));
   });
 
   it("only reads +1 and +2 from the address", () => {
@@ -516,6 +572,15 @@ describe("Pokémon that change form in battle", () => {
     const terapagos = species(format, "Terapagos");
     expect(format.battleForm(terapagos).abilities).toEqual(["Tera Shell"]);
     expect(format.battleForm(terapagos, "Stellar").abilities).not.toContain("Tera Shell");
+  });
+
+  it("shows Terapagos's Terastal stats, but leaves Tera Shell out of its type chart", () => {
+    const { you } = matchupOf(oneOnOne("Terapagos", "Garchomp"));
+    expect(you.species[0]).toMatchObject({ name: "Terapagos", baseStats: { hp: 95, spe: 85 } });
+    // Tera Shell would make it resist almost everything.
+    expect(you.typeRows.find((row) => row.type === "Fighting")?.cells).toEqual([
+      { multiplier: 2, ability: null },
+    ]);
   });
 
   it("makes Tera Starstorm Stellar once Terapagos Terastallizes", async () => {
