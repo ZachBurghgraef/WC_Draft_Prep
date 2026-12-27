@@ -330,6 +330,9 @@ can only pick their own Tera type.
 **Decided (Zach, 2026-12-25):** STAB coverage ignores Terapagos's ability, so only its Normal type counts there. Tera
 Shell still counts for **Pins**.
 
+**Decided (Zach, 2026-12-26):** Terapagos's stats are always its Terastal Form's, such as base Speed 85, wherever the site
+shows them. The type chart still leaves out Tera Shell and shows it as a plain Normal type.
+
 **Decided (Zach, 2026-12-24):** a menu in the **Pins** section boosts first, by +1 or +2, to show whether a setup move such
 as Swords Dance or Dragon Dance adds many **Pins**.
 
@@ -338,6 +341,9 @@ it. Those moves are named, with how many uses each takes, and can be added to th
 only has Swords Dance still counts, because it gets at least that far. A boosted **Set** never holds a Choice item, which
 would lock it into the setup move. New **Pins** are marked and counted. Boosts from abilities, such as Moxie or Contrary,
 aren't counted.
+
+**Decided (Zach, 2026-12-26):** when Tera takes away a **Pin** and the boost brings it back, its row says "Back at +1" and
+the move leaves the "Lost to Tera" list.
 
 ### Notes tab
 

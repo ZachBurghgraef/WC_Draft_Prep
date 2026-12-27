@@ -214,7 +214,7 @@ test("the boost menu adds Pins and names the moves behind them", async ({ page }
     });
   }).toPass();
   await menu.selectOption("+2");
-  await expect(garchomp).toHaveAccessibleName(/[1-9]\d* new after the boost/);
+  await expect(garchomp).toHaveAccessibleName(/[1-9]\d* more after the boost/);
   await expect(page.getByText(/^\+2 adds \d+ Pins?\.$/)).toBeVisible();
   await expect(page.getByRole("table", { name: "Garchomp's Pins" })).toContainText("New at +2");
 
@@ -236,4 +236,19 @@ test("the boost menu adds Pins and names the moves behind them", async ({ page }
   await menu.selectOption("No boost");
   await expect(page).toHaveURL(/facts\?you=Garchomp%3AFire$/);
   await expect(garchomp).not.toHaveAccessibleName(/after the boost/);
+});
+
+test("a Pin that Tera takes and a boost returns is back, not lost", async ({ page }) => {
+  await page.goto("/prep/facts?you=Heatran%3ASteel&boost=1");
+  const table = page.getByRole("table", { name: "Great Tusk's Pins" });
+  await expect(async () => {
+    await page
+      .getByRole("button", { name: /^Great Tusk, has a Pin/ })
+      .first()
+      .click();
+    await expect(table).toBeVisible({ timeout: 500 });
+  }).toPass();
+  const heatran = table.getByRole("row", { name: /^Heatran/ });
+  await expect(heatran).toContainText(/EarthquakeBack at \+1/);
+  await expect(heatran).not.toContainText(/Lost to Tera:.*Earthquake/);
 });
