@@ -3,6 +3,8 @@ import { api, ApiError } from "@/lib/access/api";
 import { requireCoach, sessionToken } from "@/lib/access/session";
 import { listDraftableSpecies } from "@/lib/dex";
 import { getFormat } from "@/lib/format";
+import { searchFacts } from "./search-facts";
+import type { SearchFacts } from "./mon-search";
 import { draftedTeams, teamsSoFar, type Team } from "./teams";
 import type {
   BattleStats,
@@ -208,6 +210,26 @@ export async function seasonMons(season: Season): Promise<DraftMon[]> {
     teraPoints: e.tera_points,
     banned: e.banned,
   }));
+}
+
+// Working these out takes a few seconds, and they only change with the format or the League's bans.
+let everyone: { key: string; facts: Promise<SearchFacts> } | undefined;
+
+/** What the free agent search knows about these Pokémon. */
+export async function monFacts(season: Season, mons: readonly DraftMon[]): Promise<SearchFacts> {
+  const { battle_bans: bans } = season.settings;
+  const key = JSON.stringify([season.format_id, bans]);
+  if (everyone?.key !== key) {
+    const format = getFormat(season.format_id);
+    const draftable = new Set(listDraftableSpecies(format).map((s) => s.id));
+    const species = format.species().filter((s) => draftable.has(s.id));
+    everyone = { key, facts: searchFacts(format, species, bans) };
+  }
+  const { groups, mons: all } = await everyone.facts;
+  return {
+    groups,
+    mons: Object.fromEntries(mons.flatMap(({ id }) => (all[id] ? [[id, all[id]]] : []))),
+  };
 }
 
 export async function myBoards(season: Season): Promise<Board[]> {

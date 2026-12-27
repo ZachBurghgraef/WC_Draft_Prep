@@ -10,6 +10,7 @@ import type { TypeChart } from "@/lib/coverage";
 import type { BaseStats } from "@/lib/dex";
 import { coverageChanges } from "@/lib/planner/compare";
 import { draftRules, type Limits, type Roster } from "@/lib/season/draft-rules";
+import type { SearchFacts } from "@/lib/season/mon-search";
 import type { DraftMon } from "@/lib/season/types";
 
 /** A Coach chooses whom to drop and which Free Agent takes the place. */
@@ -17,6 +18,7 @@ export function TradeForm({
   roster,
   limits,
   mons,
+  facts,
   takenBy,
   left,
   types,
@@ -29,6 +31,7 @@ export function TradeForm({
   limits: Limits;
   /** Everyone who can be drafted. */
   mons: DraftMon[];
+  facts: SearchFacts;
   /** Who has each Pokémon that isn't a Free Agent. */
   takenBy: ReadonlyMap<string, string>;
   left: number;
@@ -100,6 +103,7 @@ export function TradeForm({
         </h2>
         <DraftBoard
           mons={mons}
+          facts={facts}
           stateOf={stateOf}
           onPick={(m) => {
             setAddId(m.id);
