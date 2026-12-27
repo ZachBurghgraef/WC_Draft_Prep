@@ -14,11 +14,13 @@
 // Showdown loads every .js file as a chat plugin (ticket 11, ADR 0003). It is CommonJS because
 // Showdown loads plugins with require().
 //
+// It asks the API through wcd-league-api.js, and lets nobody new in when there's no answer.
+//
 // Settings (environment):
-//   WCD_API_URL            the API, e.g. http://api:8000 on the Compose network
-//   WCD_BATTLE_SERVER_KEY  shared key the API expects; with none set, nobody is admitted
 //   WCD_LOGIN_SECONDS      how long a connection may take to log in (default 120)
 "use strict";
+
+const { leagueApi } = require("./wcd-league-api.js");
 
 const UNREGISTERED = "1"; // Showdown's usertype for a name with no password on the login server
 
@@ -54,44 +56,6 @@ const messages = {
     "Disconnected: this is the WC Draft League's private battle server, for coaches who are " +
     "logged in. Reconnect to try again.",
 };
-
-/**
- * The API calls, with the shared key. `checkAdmission(userid)` answers "admitted", "pending" or
- * "refused"; `confirmLink(userid, code)` answers the Coach's name, or null for a bad code.
- * Both fail closed: an error refuses.
- */
-function apiClient({
-  apiUrl = process.env.WCD_API_URL || "http://api:8000",
-  key = process.env.WCD_BATTLE_SERVER_KEY,
-  fetchImpl = globalThis.fetch,
-} = {}) {
-  const call = async (path, init = {}) => {
-    if (!key) throw new Error("WCD_BATTLE_SERVER_KEY is not set");
-    return fetchImpl(`${apiUrl.replace(/\/$/, "")}${path}`, {
-      ...init,
-      headers: { "X-WCD-Battle-Server-Key": key, ...init.headers },
-      signal: AbortSignal.timeout(5000),
-    });
-  };
-  return {
-    async checkAdmission(userid) {
-      const res = await call(`/battle-server/admission/${encodeURIComponent(userid)}`);
-      if (!res.ok) throw new Error(`admission check answered ${res.status}`);
-      const body = await res.json();
-      return body.admitted === true ? "admitted" : body.pending === true ? "pending" : "refused";
-    },
-    async confirmLink(userid, code) {
-      const res = await call("/battle-server/showdown-link", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: userid, code }),
-      });
-      if (res.status === 422) return null;
-      if (!res.ok) throw new Error(`link confirm answered ${res.status}`);
-      return (await res.json()).coach;
-    },
-  };
-}
 
 /**
  * Who is admitted, with the API call injected so it can be tested without a server. `onAdmit` and
@@ -268,7 +232,7 @@ function createHold({ Users, Rooms, Chat, isAdmitted, isPending, now = Date.now 
   return { install, uninstall: () => Object.assign(proto, original), hold, release, sweep };
 }
 
-const api = apiClient();
+const api = leagueApi();
 let hold = null; // made in start(), once Showdown's globals exist
 const gate = createRosterGate({
   checkAdmission: api.checkAdmission,
@@ -295,7 +259,6 @@ module.exports = {
   // For tests:
   createRosterGate,
   createHold,
-  apiClient,
   messages,
   LOGIN_MS,
   LINK_MS,
