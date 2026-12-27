@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireCoach } from "@/lib/access/session";
 import { limitsOf, rosterOf } from "@/lib/season/draft-rules";
-import { leagueSeason, seasonMons, seasonTeams, seasonTrades } from "@/lib/season/load";
+import { leagueSeason, monFacts, seasonMons, seasonTeams, seasonTrades } from "@/lib/season/load";
 import { dayText, takenIn, tradesLeft } from "@/lib/season/trades";
 import { makeTrade } from "./actions";
 import { TradeForm } from "./trade-form";
@@ -24,6 +24,7 @@ export default async function TradePage({ params }: PageProps<"/leagues/[league]
   const mine = teams.find((team) => team.slotId === season.my_slot_id);
   const left = tradesLeft(season, trades);
   const last = season.settings.last_trade_day;
+  const draftable = mons.filter((mon) => mon.points !== null && !mon.banned);
   const byId = new Map(mons.map((mon) => [mon.id, mon]));
   return (
     <section className="space-y-6">
@@ -57,7 +58,8 @@ export default async function TradePage({ params }: PageProps<"/leagues/[league]
               byId,
             )}
             limits={limitsOf(season.settings)}
-            mons={mons.filter((mon) => mon.points !== null && !mon.banned)}
+            mons={draftable}
+            facts={await monFacts(season, draftable)}
             takenBy={takenIn(teams, mine.poolId)}
             left={left}
             trade={makeTrade.bind(null, season.league_id, mine.poolId)}
