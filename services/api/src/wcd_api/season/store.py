@@ -605,6 +605,7 @@ class SeasonStore:
                 raise DraftError("trades-closed", "Free agent trades are over for this season.")
             rosters = self._rosters(db, pool_id, season, draft, final=True)
             mine = rosters.get(slot_id)
+            now = self._now()
             trade = check_trade(
                 {slot: r.upcoming.pokemon for slot, r in rosters.items()},
                 slot_id,
@@ -625,7 +626,8 @@ class SeasonStore:
                     added=trade.added,
                     points=trade.points,
                     dropped_captain=trade.dropped_captain,
-                    at=self._now(),
+                    at=now,
+                    starts_at=self._trade_starts(db, season, now),
                 )
             )
             self._drop_captain(db, pool_id, slot_id, drop)
@@ -654,24 +656,17 @@ class SeasonStore:
                 .where(free_agent_trades.c.pool_id.in_([p.id for p in season.pools]))
                 .order_by(free_agent_trades.c.id.desc())
             ).all()
-            starts = self._trade_starts(db, season, [r.at for r in rows])
-        return [
-            LoggedTrade(_trade(r), names[r.slot_id], r.at, start)
-            for r, start in zip(rows, starts, strict=True)
-        ]
+        return [LoggedTrade(_trade(r), names[r.slot_id], r.at, r.starts_at) for r in rows]
 
     @staticmethod
-    def _trade_starts(db: Connection, season: Season, made: Sequence[datetime]) -> list[datetime]:
+    def _trade_starts(db: Connection, season: Season, made_at: datetime) -> datetime:
         s = season.settings
         its_weeks = db.scalars(
             select(weeks.c.starts_on)
             .where(weeks.c.season_id == season.id)
             .order_by(weeks.c.starts_on)
         ).all()
-        return [
-            trade_starts(at, its_weeks, s.deadline_day, s.deadline_time, s.deadline_zone)
-            for at in made
-        ]
+        return trade_starts(made_at, its_weeks, s.deadline_day, s.deadline_time, s.deadline_zone)
 
     @staticmethod
     def _trades(db: Connection, pool_id: int) -> Sequence[Row[Any]]:
@@ -702,11 +697,10 @@ class SeasonStore:
         for c in db.execute(select(tera_captains).where(tera_captains.c.pool_id == pool_id)):
             captains.setdefault(c.slot_id, []).append(c.species_id)
         rows = self._trades(db, pool_id)
-        starts = self._trade_starts(db, season, [r.at for r in rows])
         return coach_rosters(
             draft,
             [_trade(r) for r in rows],
-            {i for i, start in enumerate(starts) if start <= self._now()},
+            {i for i, r in enumerate(rows) if r.starts_at <= self._now()},
             captains,
             rules=replace(draft.rules, roster_size=season.settings.roster_size),
             names=self._format.species,

@@ -186,6 +186,16 @@ def test_a_captain_on_the_way_out_never_makes_one_too_many(in_season: Room) -> N
     assert roster(room, room.misty_slot).now.tera_captains == ("mon2",)
 
 
+def test_a_trade_that_counts_stays_when_the_deadline_moves(in_season: Room) -> None:
+    room = in_season
+    room.league.seasons.trade(room.pool, room.misty_slot, "mon1", "mon9")  # Monday
+    room.league.clock.advance(timedelta(hours=1))
+    assert configure(room.league, room.season_id, deadline_day=0, deadline_time="00:00") == 204
+    assert held(room, room.misty_slot) == ["mon9", "mon2"]
+    room.league.seasons.trade(room.pool, room.misty_slot, "mon9", "mon1")
+    assert held(room, room.misty_slot) == ["mon9", "mon2"]
+
+
 def test_the_league_sees_when_a_trade_starts(in_season: Room) -> None:
     room = in_season
     room.league.clock.advance(TO_FRIDAY)
