@@ -17,7 +17,12 @@ What's here today:
   is admitted they see nothing, and after 2 minutes they're disconnected (ADR 0012). A name the
   Coach has asked to link gets 10 minutes and a tab to type the code from the site's Account page,
   which makes the link.
-  Settings: `WCD_API_URL`, `WCD_BATTLE_SERVER_KEY`. Fails closed.
+  Fails closed.
+- `chat-plugins/wcd-league-api.js`: the one link to the API, used by the login filter and the league
+  matches: address, shared key, 10-second timeout, and whether the API refused or didn't answer.
+  Settings: `WCD_API_URL`, `WCD_BATTLE_SERVER_KEY`. `shared/battle-server-api.json` has an example
+  of every call; `tests/league-api.test.ts` and the API's `tests/battles/test_battle_server_api.py`
+  both check it, so change it when a call or an answer changes.
 - `chat-plugins/wcd-privacy.js`: keeps players' information on this server (ADR 0013). Showdown
   never sees players' network addresses, sends nothing to the main Showdown server, and
   `/savereplay` is off.
@@ -27,7 +32,8 @@ What's here today:
   who may Terastallize, says in the battle room which **Match** it is, and sends the finished
   **Battle** to the API. Unsent ones wait in `logs/wcd-battles/` and are tried again every minute.
   One the API can't read is kept there as `.refused` for two weeks (ADR 0016).
-- `Dockerfile`: installs the pinned package and copies the overlay in. `deploy/compose.yaml`
+- `Dockerfile`: installs the pinned package and copies the overlay in, with everything in
+  `chat-plugins/`, so a new plugin only needs its file there. `deploy/compose.yaml`
   runs it behind Caddy; see `deploy/README.md` to try it locally.
 
 ```sh
