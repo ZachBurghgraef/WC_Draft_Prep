@@ -2,7 +2,7 @@
 
 `scripts/verify.sh` is the one entry point: CI calls it, and so should you before a PR.
 `scripts/verify.sh` runs everything except the browser tests; `scripts/verify.sh web`, `api`,
-`showdown`, `dex-export`, `web-e2e` or `deploy` runs one part. `deploy` needs Docker: it builds
+`showdown`, `api-types`, `dex-export`, `web-e2e` or `deploy` runs one part. `deploy` needs Docker: it builds
 the images and checks the API and Battle Server through Caddy (`deploy/smoke-test.sh`), then
 checks that kept data survives restarts and rebuilds (`deploy/restart-test.sh`) and that a lost
 server can be restored from a backup (`deploy/backup-test.sh`). A new store of player data gets a
@@ -22,6 +22,19 @@ throwaway SQLite file, and the Discord stand-in, so they need `uv sync` in `serv
 `npm run check` in `apps/web` runs lint, types, format and unit tests in one go. CI also runs
 `npm run export-dex` and builds the knowledge graph from it, so the Node export and the Python
 builder can't drift apart.
+
+The site's types for what the API takes and answers are written by the computer, from the API's own
+description of itself, into `apps/web/src/lib/access/api-schema.d.ts`. After changing a route or its
+models, run `npm run api-types` in `apps/web` and commit that file; then `npm run typecheck` shows
+every place on the site that no longer fits. `scripts/verify.sh api-types` fails if the file is out
+of date. For this to work:
+
+- Every route the site calls answers with a pydantic model, and says `Literal[...]`, not `str`, when
+  only some values are possible.
+- The site calls routes by name: `api("GET /seasons/{season_id}", { path: { season_id }, token })`.
+- `lib/season/types.ts` and `lib/access/api.ts` only give the models the site's own names. A field
+  that an older server doesn't send yet goes in `FromOlderServer` there.
+- On a merge conflict in the file, take either side and run `npm run api-types` again.
 
 `services/api/tests/migrations/` checks that schema changes reach a database already in use
 (`docs/migrations.md`).

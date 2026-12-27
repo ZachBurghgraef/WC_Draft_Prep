@@ -6,7 +6,7 @@ import { SESSION_COOKIE } from "@/lib/access/routes";
 export async function POST(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   if (token) {
-    await api("/auth/sign-out", { method: "POST", token }).catch(() => undefined);
+    await api("POST /auth/sign-out", { token }).catch(() => undefined);
   }
   const response = NextResponse.redirect(new URL("/", request.url), 303);
   response.cookies.delete(SESSION_COOKIE);

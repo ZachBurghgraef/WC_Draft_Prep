@@ -8,8 +8,7 @@ import { sessionToken } from "@/lib/access/session";
 export async function GET() {
   let target: string;
   try {
-    const { ticket } = await api<{ ticket: string }>("/me/battle-ticket", {
-      method: "POST",
+    const { ticket } = await api("POST /me/battle-ticket", {
       token: await sessionToken(),
     });
     target = `${apiUrl()}/battle-pass/${ticket}`;

@@ -5,16 +5,19 @@ import { act } from "@/lib/season/act";
 
 // Each answers null, or what to tell the Coach.
 
-async function change(method: string, seasonId: number): Promise<string | null> {
-  const error = await act(method, `/seasons/${seasonId}/sign-up`);
+async function change(
+  route: "PUT /seasons/{season_id}/sign-up" | "DELETE /seasons/{season_id}/sign-up",
+  season_id: number,
+): Promise<string | null> {
+  const error = await act(route, { path: { season_id } });
   if (!error) refresh();
   return error;
 }
 
 export async function signUp(seasonId: number) {
-  return change("PUT", seasonId);
+  return change("PUT /seasons/{season_id}/sign-up", seasonId);
 }
 
 export async function withdrawSignUp(seasonId: number) {
-  return change("DELETE", seasonId);
+  return change("DELETE /seasons/{season_id}/sign-up", seasonId);
 }

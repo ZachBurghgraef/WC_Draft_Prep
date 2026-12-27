@@ -21,7 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from threading import Lock
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import (
     Boolean,
@@ -234,11 +234,14 @@ class SlotInfo:
     coach_name: str | None
 
 
+InviteStatus = Literal["valid", "used", "expired", "revoked"]
+
+
 @dataclass(frozen=True)
 class InviteInfo:
     """What an Invite Link page may show before sign-in. Never includes the token."""
 
-    status: str  # "valid" | "used" | "expired" | "revoked"
+    status: InviteStatus
     league_name: str
     slot_label: str
     expires_at: datetime
@@ -759,7 +762,7 @@ class AccessStore:
 
     def _invite_status(
         self, used_at: datetime | None, revoked_at: datetime | None, expires_at: datetime
-    ) -> str:
+    ) -> InviteStatus:
         if used_at is not None:
             return "used"
         if revoked_at is not None:

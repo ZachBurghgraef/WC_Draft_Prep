@@ -81,7 +81,11 @@ class Member(BaseModel):
 class PokemonSet(Member):
     """A Set, as the simulator had it."""
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(
+        extra="ignore",
+        # Answers always have every field, and the site's generated types should say so.
+        json_schema_serialization_defaults_required=True,
+    )
 
     nature: Name = ""
     evs: dict[str, int] = {}
@@ -157,12 +161,12 @@ class BattlePokemon(BaseModel):
     damage_dealt: int  # % of max HP
     damage_taken: int
     switches_in: int
-    absorbed: int
-    healed: int
-    statuses: int
-    status_damage: int
+    absorbed: int  # % of max HP lost to the opponent's move as it switched in
+    healed: int  # % of max HP, teammates it healed included
+    statuses: int  # times it gave an opponent one
+    status_damage: int  # from its poison, burns, Leech Seed and Curse
     hazard_damage: int
-    turns_lost: int
+    turns_lost: int  # by opponents, to its paralysis, sleep or freeze
     revealed: dict[str, int]  # "move: Knock Off" -> the turn it was first shown
     set: PokemonSet | None  # none for a replay
 
@@ -178,6 +182,8 @@ class BattleStats(BaseModel):
 
 
 class PokemonStatsOut(BaseModel):
+    """What a Pokémon did for one Coach over the Season, counted as in `BattlePokemon`."""
+
     slot_id: int | None
     species_id: str
     battles: int

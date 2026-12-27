@@ -35,8 +35,7 @@ export async function GET(request: NextRequest) {
 
   let session: { session_token: string };
   try {
-    session = await api<{ session_token: string }>("/auth/discord", {
-      method: "POST",
+    session = await api("POST /auth/discord", {
       body: {
         code,
         redirect_uri: new URL("/auth/discord/callback", request.url).toString(),

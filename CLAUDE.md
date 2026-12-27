@@ -8,6 +8,8 @@
   Verify with `npm run check && npm run build` (lint, types, Prettier, Vitest).
 - Back end: `services/api` (FastAPI, rdflib, managed with uv). Verify with
   `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest`.
+- The site's API types are generated: after changing an API route or model, run `npm run api-types`
+  in `apps/web` (needs `uv sync` in `services/api`) and never edit `api-schema.d.ts` by hand.
 - Battle server overlay: `services/showdown` (planned tests only until M3). Verify with `npm test`.
 - Testing conventions, the `GameFormat` seam and where each milestone's planned tests live:
   `docs/testing.md`. Never hard-code a generation; take a `GameFormat`.

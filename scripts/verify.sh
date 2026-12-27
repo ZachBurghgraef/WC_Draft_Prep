@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One entry point for "is this change good?", shared by CI, CLAUDE.md and local hooks.
-# Usage: scripts/verify.sh [web|web-e2e|api|dex-export|showdown|deploy|all]
+# Usage: scripts/verify.sh [web|web-e2e|api|api-types|dex-export|showdown|deploy|all]
 #   (default: all but web-e2e and deploy)
 # Assumes dependencies are installed (npm ci / uv sync).
 set -euo pipefail
@@ -37,6 +37,21 @@ dex_export() {
   uv run pytest tests/league/test_shipped_tier_list.py
 }
 
+# The site's types for the API's answers must be the ones the API describes now. A fresh copy is
+# left in place when they aren't, so there's nothing more to run.
+api_types() {
+  cd "$root/apps/web"
+  local saved fresh=src/lib/access/api-schema.d.ts
+  saved="$(mktemp)"
+  cp "$fresh" "$saved"
+  npm run api-types
+  if ! diff -u "$saved" "$fresh"; then
+    echo "The API's answers changed. Fix what the type check finds, then commit $fresh" >&2
+    echo "(written by 'npm run api-types' in apps/web)." >&2
+    return 1
+  fi
+}
+
 showdown() {
   cd "$root/services/showdown"
   npm test
@@ -56,9 +71,10 @@ case "${1:-all}" in
   web) web ;;
   web-e2e) web_e2e ;;
   api) api ;;
+  api-types) api_types ;;
   dex-export) dex_export ;;
   showdown) showdown ;;
   deploy) deploy ;;
-  all) (web) && (api) && (dex_export) && (showdown) ;;
+  all) (web) && (api) && (api_types) && (dex_export) && (showdown) ;;
   *) echo "Unknown target: $1" >&2; exit 2 ;;
 esac

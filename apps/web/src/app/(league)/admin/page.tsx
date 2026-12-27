@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ConfirmButton } from "@/components/confirm-button";
-import { api, type Slot } from "@/lib/access/api";
+import { api } from "@/lib/access/api";
 import { adminLeagues, requireCoach, sessionToken } from "@/lib/access/session";
 import { leagueSeason, seasonSchedule } from "@/lib/season/load";
 import { MatchAlerts } from "../match-alerts";
@@ -30,7 +30,10 @@ async function Leagues() {
   }
   const token = await sessionToken();
   return leagues.map(async (adminSlot) => {
-    const slots = await api<Slot[]>(`/admin/leagues/${adminSlot.league_id}/slots`, { token });
+    const slots = await api("GET /admin/leagues/{league_id}/slots", {
+      path: { league_id: adminSlot.league_id },
+      token,
+    });
     return (
       <div key={adminSlot.league_id} className="space-y-4">
         <Alerts leagueId={adminSlot.league_id} />
