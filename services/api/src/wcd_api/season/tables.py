@@ -144,5 +144,6 @@ planner_boards = Table(
     Column("slot_id", ForeignKey("coach_slot.id"), nullable=False),
     Column("name", String(64), nullable=False),
     Column("species", JSON, nullable=False),
+    Column("tera_captains", JSON, nullable=False, server_default="[]"),
     Column("updated_at", UtcDateTime, nullable=False),
 )

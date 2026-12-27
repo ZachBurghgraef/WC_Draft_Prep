@@ -253,16 +253,18 @@ class CaptainsBody(BaseModel):
 class BoardBody(BaseModel):
     name: str = Field(min_length=1, max_length=64)
     species: list[str] = Field(max_length=40)
+    tera_captains: list[str] = Field(default=[], max_length=40)  # some of `species`
 
 
 class BoardOut(BaseModel):
     id: int
     name: str
     species: list[str]
+    tera_captains: list[str]
 
     @classmethod
     def of(cls, b: Board) -> BoardOut:
-        return cls(id=b.id, name=b.name, species=b.species)
+        return cls(id=b.id, name=b.name, species=b.species, tera_captains=b.tera_captains)
 
 
 class RosterPick(BaseModel):
@@ -508,7 +510,8 @@ def list_boards(season_id: int, coach: CurrentCoach, store: Seasons) -> list[Boa
 def create_board(season_id: int, body: BoardBody, coach: CurrentCoach, store: Seasons) -> BoardOut:
     _, slot = _season_for(coach, season_id, store)
     with refusing():
-        return BoardOut.of(store.save_board(season_id, slot, body.name, body.species))
+        board = store.save_board(season_id, slot, body.name, body.species, body.tera_captains)
+    return BoardOut.of(board)
 
 
 @router.put("/seasons/{season_id}/boards/{board_id}")
@@ -517,7 +520,10 @@ def update_board(
 ) -> BoardOut:
     _, slot = _season_for(coach, season_id, store)
     with refusing():
-        return BoardOut.of(store.save_board(season_id, slot, body.name, body.species, board_id))
+        board = store.save_board(
+            season_id, slot, body.name, body.species, body.tera_captains, board_id
+        )
+    return BoardOut.of(board)
 
 
 @router.delete("/seasons/{season_id}/boards/{board_id}", status_code=204)

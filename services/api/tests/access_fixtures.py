@@ -23,7 +23,7 @@ from wcd_api.db import bring_up_to_date
 from wcd_api.dev.fake_discord import user_for
 from wcd_api.schedule.routes import get_schedules
 from wcd_api.schedule.store import ScheduleStore
-from wcd_api.season.format import format_from_dex
+from wcd_api.season.format import FormatData, format_from_dex
 from wcd_api.season.routes import get_seasons
 from wcd_api.season.store import SeasonStore
 
@@ -106,14 +106,14 @@ class League:
         return int(slot["id"]), str(r.json()["token"])
 
 
-def make_league(tmp_path: Path) -> Iterator[League]:
+def make_league(tmp_path: Path, format_: FormatData | None = None) -> Iterator[League]:
     clock = Clock()
     engine = create_engine(f"sqlite:///{tmp_path / 'wcd.sqlite3'}")
     bring_up_to_date(engine)
     store = AccessStore(engine, id_key="test-id-key", clock=clock)
     league_id, admin_slot = store.create_league("WC Draft League")
     main.app.dependency_overrides[routes.get_store] = lambda: store
-    format_ = format_from_dex(DRAFT_DEX, DEFAULT_TIER_LIST)
+    format_ = format_ or format_from_dex(DRAFT_DEX, DEFAULT_TIER_LIST)
     seasons = SeasonStore(engine, format_, clock=clock)
     main.app.dependency_overrides[get_seasons] = lambda: seasons
     schedules = ScheduleStore(engine, clock=clock)

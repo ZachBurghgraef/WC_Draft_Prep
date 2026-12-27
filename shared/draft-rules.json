@@ -1,0 +1,314 @@
+{
+  "about": "What a Coach may pick, name as Tera Captains and trade for. The site (apps/web/src/lib/season/draft-rules.test.ts) and the API (services/api/tests/league/test_shared_draft_rules.py) both have to give these answers. `refused` is the API's code, or null if it's allowed. `points_left` and `most_for_next_pick` are what the Coach has afterwards; the second is left out once the Roster is full. `rival` is what another Coach in the Pool has.",
+  "limits": {
+    "roster_size": 3,
+    "point_budget": 20,
+    "tera_captains": 2,
+    "tera_budget": 15
+  },
+  "pokemon": {
+    "kingambit": {
+      "name": "Kingambit",
+      "number": 983,
+      "points": 10,
+      "tera_points": 14
+    },
+    "garchomp": {
+      "name": "Garchomp",
+      "number": 445,
+      "points": 9,
+      "tera_points": null
+    },
+    "ditto": { "name": "Ditto", "number": 132, "points": 9, "tera_points": 4 },
+    "rotomwash": {
+      "name": "Rotom-Wash",
+      "number": 479,
+      "points": 8,
+      "tera_points": 10
+    },
+    "rotommow": {
+      "name": "Rotom-Mow",
+      "number": 479,
+      "points": 2,
+      "tera_points": 3
+    },
+    "heatran": {
+      "name": "Heatran",
+      "number": 485,
+      "points": 5,
+      "tera_points": 8
+    },
+    "toxapex": {
+      "name": "Toxapex",
+      "number": 748,
+      "points": 5,
+      "tera_points": 5
+    },
+    "pelipper": {
+      "name": "Pelipper",
+      "number": 279,
+      "points": 4,
+      "tera_points": 6
+    },
+    "snorlax": {
+      "name": "Snorlax",
+      "number": 143,
+      "points": 3,
+      "tera_points": 3
+    },
+    "clefable": {
+      "name": "Clefable",
+      "number": 36,
+      "points": 3,
+      "tera_points": 3
+    },
+    "weavile": {
+      "name": "Weavile",
+      "number": 461,
+      "points": 3,
+      "tera_points": 3
+    },
+    "pikachu": {
+      "name": "Pikachu",
+      "number": 25,
+      "points": 1,
+      "tera_points": 2
+    },
+    "sentret": {
+      "name": "Sentret",
+      "number": 161,
+      "points": 1,
+      "tera_points": 1
+    },
+    "koraidon": {
+      "name": "Koraidon",
+      "number": 1007,
+      "points": null,
+      "tera_points": null,
+      "banned": true
+    },
+    "magikarp": {
+      "name": "Magikarp",
+      "number": 129,
+      "points": null,
+      "tera_points": null
+    }
+  },
+  "picks": [
+    {
+      "name": "a first pick at its normal price",
+      "roster": [],
+      "pick": "kingambit",
+      "refused": null,
+      "points_left": 10,
+      "most_for_next_pick": 9
+    },
+    {
+      "name": "a Tera Captain costs its captain price instead",
+      "roster": [],
+      "pick": "kingambit",
+      "captain": true,
+      "refused": null,
+      "points_left": 6,
+      "most_for_next_pick": 5
+    },
+    {
+      "name": "exactly the most that still fills the Roster",
+      "roster": ["kingambit"],
+      "pick": "ditto",
+      "refused": null,
+      "points_left": 1,
+      "most_for_next_pick": 1
+    },
+    {
+      "name": "a last pick that spends everything",
+      "roster": ["kingambit", "toxapex"],
+      "pick": "heatran",
+      "refused": null,
+      "points_left": 0
+    },
+    {
+      "name": "too dear at its normal price",
+      "roster": ["kingambit", "pelipper"],
+      "pick": "ditto",
+      "refused": "over-budget"
+    },
+    {
+      "name": "the same one, cheaper as a Tera Captain",
+      "roster": ["kingambit", "pelipper"],
+      "pick": "ditto",
+      "captain": true,
+      "refused": null,
+      "points_left": 2
+    },
+    {
+      "name": "another forme of a Pokémon they have",
+      "roster": ["rotomwash"],
+      "pick": "rotommow",
+      "refused": "same-species"
+    },
+    {
+      "name": "one another Coach has",
+      "roster": [],
+      "rival": ["snorlax"],
+      "pick": "snorlax",
+      "refused": "taken"
+    },
+    {
+      "name": "one they already have",
+      "roster": ["kingambit"],
+      "pick": "kingambit",
+      "refused": "taken"
+    },
+    {
+      "name": "a banned Pokémon",
+      "roster": [],
+      "pick": "koraidon",
+      "refused": "not-draftable"
+    },
+    {
+      "name": "a Pokémon with no Point Value",
+      "roster": [],
+      "pick": "magikarp",
+      "refused": "not-draftable"
+    },
+    {
+      "name": "too little left to fill the Roster",
+      "roster": ["kingambit"],
+      "pick": "rotomwash",
+      "captain": true,
+      "refused": "cannot-fill-roster"
+    },
+    {
+      "name": "too little left once another Coach took the cheapest",
+      "roster": ["kingambit"],
+      "rival": ["pikachu", "sentret"],
+      "pick": "ditto",
+      "refused": "cannot-fill-roster"
+    },
+    {
+      "name": "a Tera Captain that can't be one",
+      "roster": [],
+      "pick": "garchomp",
+      "captain": true,
+      "refused": "cannot-be-captain"
+    },
+    {
+      "name": "a Tera Captain past their limit together",
+      "roster": ["rotomwash"],
+      "captains": ["rotomwash"],
+      "pick": "pelipper",
+      "captain": true,
+      "refused": "captains-over-budget"
+    },
+    {
+      "name": "a third Tera Captain",
+      "roster": ["pikachu", "sentret"],
+      "captains": ["pikachu", "sentret"],
+      "pick": "toxapex",
+      "captain": true,
+      "refused": "too-many-captains"
+    }
+  ],
+  "captains": [
+    {
+      "name": "one that uses the last points",
+      "roster": ["kingambit", "toxapex", "pikachu"],
+      "choose": ["kingambit"],
+      "refused": null,
+      "points_left": 0
+    },
+    {
+      "name": "none at all",
+      "roster": ["kingambit", "toxapex", "pikachu"],
+      "choose": [],
+      "refused": null,
+      "points_left": 4
+    },
+    {
+      "name": "two that cost too much together",
+      "roster": ["kingambit", "toxapex", "pikachu"],
+      "choose": ["kingambit", "toxapex"],
+      "refused": "captains-over-budget"
+    },
+    {
+      "name": "three",
+      "roster": ["pelipper", "toxapex", "pikachu"],
+      "choose": ["pelipper", "toxapex", "pikachu"],
+      "refused": "too-many-captains"
+    },
+    {
+      "name": "one that can't be one",
+      "roster": ["garchomp", "toxapex", "pikachu"],
+      "choose": ["garchomp"],
+      "refused": "cannot-be-captain"
+    },
+    {
+      "name": "one that puts the Roster over budget",
+      "roster": ["kingambit", "heatran", "pelipper"],
+      "choose": ["kingambit"],
+      "refused": "roster-over-budget"
+    },
+    {
+      "name": "one that isn't on the Roster",
+      "roster": ["kingambit", "toxapex", "pikachu"],
+      "choose": ["rotomwash"],
+      "refused": "not-on-roster"
+    }
+  ],
+  "trades": [
+    {
+      "name": "a forme for another forme of the same Pokémon",
+      "roster": ["rotomwash", "toxapex", "pikachu"],
+      "drop": "rotomwash",
+      "add": "rotommow",
+      "refused": null,
+      "points_left": 12
+    },
+    {
+      "name": "a second forme",
+      "roster": ["rotomwash", "toxapex", "pikachu"],
+      "drop": "pikachu",
+      "add": "rotommow",
+      "refused": "same-species"
+    },
+    {
+      "name": "dropping a Tera Captain gives back its captain price",
+      "roster": ["kingambit", "toxapex", "pikachu"],
+      "captains": ["kingambit"],
+      "drop": "kingambit",
+      "add": "garchomp",
+      "refused": null,
+      "points_left": 5
+    },
+    {
+      "name": "one that costs too much",
+      "roster": ["rotomwash", "toxapex", "pikachu"],
+      "drop": "pikachu",
+      "add": "garchomp",
+      "refused": "over-budget"
+    },
+    {
+      "name": "one another Coach has",
+      "roster": ["rotomwash", "toxapex", "pikachu"],
+      "rival": ["snorlax", "clefable", "weavile"],
+      "drop": "pikachu",
+      "add": "snorlax",
+      "refused": "taken"
+    },
+    {
+      "name": "a banned Pokémon",
+      "roster": ["rotomwash", "toxapex", "pikachu"],
+      "drop": "pikachu",
+      "add": "koraidon",
+      "refused": "not-draftable"
+    },
+    {
+      "name": "for one they don't have",
+      "roster": ["rotomwash", "toxapex", "pikachu"],
+      "drop": "heatran",
+      "add": "pelipper",
+      "refused": "not-on-roster"
+    }
+  ]
+}

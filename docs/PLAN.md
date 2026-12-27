@@ -278,7 +278,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     **Draft** in it is finished. A **Roster** that no longer fits is labelled, never changed (ADR 0015).
 - [x] **M2 Draft planner and live draft.** Planner with point budget, type coverage and saved
   boards. Live snake draft room with the pick timer, skipped and catch-up picks, admin pause and
-  undo, Tera Captains chosen with the pick or after the draft (ADR 0015). Both show the Tier List as a draft board, one
+  undo, Tera Captains chosen with the pick or after the draft (ADR 0015). Planner, draft and trades
+  follow one set of rules (`shared/draft-rules.json`). Both show the Tier List as a draft board, one
   column per Point Value with Tera Captain prices.
 - [ ] **M3 Battle server.** `services/showdown` overlay on the pinned `pokemon-showdown`
   package (confirmed to work on 0.11.11). Deployed on the free VM.

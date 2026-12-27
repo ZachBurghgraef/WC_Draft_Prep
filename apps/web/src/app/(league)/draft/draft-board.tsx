@@ -14,6 +14,8 @@ export interface MonState {
   refused?: string;
   /** Someone has it: it stays in its place, crossed out. */
   gone?: boolean;
+  /** Show `refused` under its name, not only when pointed at. */
+  explain?: boolean;
   chosen?: boolean;
 }
 
@@ -161,7 +163,7 @@ const hue = (share: number) => `hsl(${Math.round((1 - share) * 285)} 70% 55%)`;
 
 function Row({
   mon,
-  state: { refused, gone, chosen },
+  state: { refused, gone, explain, chosen },
   why = [],
   onPick,
 }: {
@@ -190,7 +192,9 @@ function Row({
       </span>
       <span className={`min-w-0 flex-1 leading-tight ${refused ? "text-muted" : ""}`}>
         <span className={gone ? "line-through" : ""}>{mon.name}</span>
-        {gone && <span className="block truncate text-[0.65rem]">{refused}</span>}
+        {(gone || explain) && (
+          <span className={`block text-[0.65rem] ${gone ? "truncate" : ""}`}>{refused}</span>
+        )}
         {why.length > 0 && (
           <span className="block pb-0.5 text-[0.65rem] text-muted">{why.join(", ")}</span>
         )}

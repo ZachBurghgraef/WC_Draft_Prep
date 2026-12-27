@@ -13,6 +13,7 @@ export async function saveBoard(
   boardId: number | null,
   name: string,
   species: string[],
+  teraCaptains: string[],
 ): Promise<Saved> {
   try {
     const board = await api<Board>(
@@ -20,7 +21,7 @@ export async function saveBoard(
       {
         method: boardId === null ? "POST" : "PUT",
         token: await sessionToken(),
-        body: { name, species },
+        body: { name, species, tera_captains: teraCaptains },
       },
     );
     refresh();

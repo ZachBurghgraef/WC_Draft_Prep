@@ -1,5 +1,5 @@
 import type { Team } from "./teams";
-import type { DraftMon, Season, Trades } from "./types";
+import type { Season, Trades } from "./types";
 
 /** Who has each Pokémon in a Pool, by species id. Everyone else is a Free Agent. */
 export function takenIn(teams: readonly Team[], poolId: number): Map<string, string> {
@@ -8,11 +8,6 @@ export function takenIn(teams: readonly Team[], poolId: number): Map<string, str
       .filter((team) => team.poolId === poolId)
       .flatMap((team) => team.picks.map((pick) => [pick.speciesId, team.coach])),
   );
-}
-
-/** The points a Coach gets back for dropping one of theirs: what they pay for it now. */
-export function refund(mon: DraftMon, teraCaptains: readonly string[]): number {
-  return (teraCaptains.includes(mon.id) ? mon.teraPoints : mon.points) ?? 0;
 }
 
 /** How many Free Agent Trades the signed-in Coach can still make. 0 once they have closed. */

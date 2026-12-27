@@ -7,6 +7,8 @@ export type PlannerSpecies = {
   /** Id of its picture on Showdown. */
   sprite: string;
   types: string[];
+  /** What the Species Clause compares: formes of one Pokémon share it. */
+  species: string;
   tier: string;
   bst: number;
 };
@@ -21,6 +23,7 @@ export function listDraftableSpecies(format: GameFormat): PlannerSpecies[] {
       name: s.name,
       sprite: s.sprite,
       types: [...s.types],
+      species: String(s.num),
       tier: s.tier,
       bst: Object.values(s.baseStats).reduce((a, b) => a + b, 0),
     }))
