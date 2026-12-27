@@ -242,6 +242,36 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
     .getByRole("region", { name: "Who to drop" })
     .getByRole("button", { name: /Pikachu/ })
     .click();
+  // Pelipper is the only one left that is Water and Flying, can pivot, and has 100 Defense.
+  const addFilter = async (name: string) => {
+    await agents.getByLabel("Add a filter").selectOption(name);
+    return agents.getByRole("group", { name, exact: true });
+  };
+  const type = await addFilter("Type");
+  await type.getByRole("button", { name: "Water" }).click();
+  await expect(agents.getByRole("button", { name: /Toxapex/ })).toBeVisible();
+  await type.getByRole("button", { name: "Flying" }).click();
+  await expect(agents.getByRole("button", { name: /Toxapex/ })).toHaveCount(0);
+  await type.getByRole("radio", { name: "Has any of these" }).check();
+  await expect(agents.getByRole("button", { name: /Toxapex/ })).toBeVisible();
+  await type.getByRole("radio", { name: "Has all of these" }).check();
+  await (await addFilter("Pivoting")).getByRole("button", { name: "Any pivot move" }).click();
+  const ability = await addFilter("Ability");
+  await ability.getByLabel("Ability name").fill("driz");
+  await ability.getByRole("button", { name: "Drizzle", exact: true }).click();
+  const stats = await addFilter("Base stats");
+  await stats.getByLabel("Stat", { exact: true }).selectOption("Defense");
+  await stats.getByLabel("Number").fill("100");
+  await expect(agents.getByText("No Pokémon match.")).toBeVisible(); // it has exactly 100
+  await stats.getByLabel("Comparison").selectOption("at least");
+  await expect(agents.getByRole("status")).toHaveText("1 available with these filters");
+  await expect(
+    agents.getByRole("button", { name: /^Pelipper.*U-turn.*Drizzle, 100 Def/ }),
+  ).toBeVisible();
+  await stats.getByRole("button", { name: "Remove the Base stats filter" }).click();
+  await expect(stats).toHaveCount(0);
+  await agents.getByRole("button", { name: "Clear filters" }).click();
+  await expect(agents.getByRole("button", { name: /Toxapex/ })).toBeVisible();
   await page.getByRole("textbox", { name: "Search free agents" }).fill("Pelipper");
   await agents.getByRole("button", { name: /^Pelipper/ }).click();
   await page.getByRole("button", { name: "Trade Pikachu for Pelipper" }).click();
@@ -311,6 +341,62 @@ test("a coach signs up for the league and an admin puts them in a pool", async (
   await expect(bruno.getByText(/You're in Pool A/)).toBeVisible();
   await expect(bruno.getByRole("button", { name: "Sign up" })).toHaveCount(0);
   await context.close();
+});
+
+test("an admin corrects the rules after the draft, and in a past season", async ({ page }) => {
+  await page.goto(createLeague("Correction Test League"));
+  await signInWithDiscord(page, "Blue");
+  await page.goto("/admin/season");
+  await page.getByRole("button", { name: "Create season" }).click();
+  await putInPoolA(page, "Blue");
+  const size = page.getByLabel("Pokémon per roster");
+  const budget = page.getByLabel("Point budget");
+  const save = async () => {
+    await page.getByRole("button", { name: "Save rules" }).click();
+    await expect(page.getByRole("status")).toHaveText("Saved.");
+  };
+  await size.fill("1");
+  await save();
+  await page.getByRole("link", { name: "Open the Draft Board" }).click();
+  await page.getByRole("button", { name: "Start the draft" }).click();
+  await expect(page.getByText("Your pick", { exact: true })).toBeVisible();
+  await page.goto("/admin/season");
+  await expect(budget).toBeDisabled();
+  await page.goto("/draft/room");
+  await page.getByRole("textbox", { name: "Search available Pokémon" }).fill("Garchomp");
+  await onBoard(page, "Garchomp").click();
+  await page.getByRole("button", { name: /^Draft Garchomp for/ }).click();
+  await expect(page.getByText("The Pool A draft is finished.")).toBeVisible();
+
+  // The Roster stays, and says what's wrong with it.
+  await page.goto("/admin/season");
+  const rosters = page.getByRole("list", { name: "Rosters" });
+  await expect(rosters).toContainText("Blue");
+  await expect(rosters).not.toContainText("Doesn't fit");
+  await budget.fill("5");
+  await save();
+  await expect(rosters).toContainText(/Doesn't fit this season's rules\. It costs \d+ points; the/);
+  await page.goto("/leagues");
+  await page.getByRole("link", { name: /Correction Test League/ }).click();
+  await expect(page.getByText(/the budget is 5\./)).toBeVisible();
+
+  // Once there's a newer Season, the old one can still be opened and put right.
+  await page.goto("/admin/season");
+  await page.getByLabel("New season name").fill("Season 2");
+  await page.getByRole("button", { name: "Create season" }).click();
+  await page.getByRole("button", { name: /^Yes/ }).click();
+  await page.getByRole("link", { name: "Season 1" }).click();
+  await expect(page.getByText(/Season 1 is over/)).toBeVisible();
+  await expect(rosters).toContainText("the budget is 5.");
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
+  await budget.fill("60");
+  await save();
+  await expect(rosters).not.toContainText("Doesn't fit");
+  await page.getByRole("link", { name: "Open the Draft Board" }).click();
+  await expect(page.getByText("This is Season 1, a past season.")).toBeVisible();
+  await expect(page.getByText("The Pool A draft is finished.")).toBeVisible();
+  await page.goto("/admin/season");
+  await expect(budget).toHaveValue("5"); // Season 2 copied it, and stays as it was
 });
 
 test("a coach who drafts alone gets their own team on the prep sheet", async ({ page }) => {

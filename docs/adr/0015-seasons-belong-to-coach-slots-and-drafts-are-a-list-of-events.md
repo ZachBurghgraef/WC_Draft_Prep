@@ -8,7 +8,9 @@ The clock runs on the server. The API checks timers every second, and again befo
 
 The draft room's page keeps one request open that the API answers as soon as anything changes, or after 25 seconds, and then asks again. Browsers still never talk to the API directly.
 
-The **Tier List** and rules are copied into each Season, so changing them for a new Season leaves old ones as they were. They're fixed once any Pool has started drafting, because a new price could make a finished Pick illegal.
+The **Tier List** and rules are copied into each Season, so changing them for a new Season leaves old ones as they were. They're fixed from the first Pool's Draft until every Pool's is finished, because a new price could make a finished Pick illegal while others are still picking.
+
+Once every Draft is finished, an **Admin** may correct them, in the current Season or a past one (Zach, 2026-12-26; until then they stayed fixed for good). Past Seasons may have been played under other rules than the site was given. A correction never changes a Roster: one that no longer fits says why (`services/api/src/wcd_api/season/fit.py`). Picks keep the points paid for them, and Tera Captains cost what the Tier List says now. Each Draft keeps the Roster size it was run with, because the turns are worked out from it.
 
 ## Considered Options
 

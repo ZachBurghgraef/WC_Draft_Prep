@@ -13,6 +13,8 @@ export interface Team {
   picks: { speciesId: string; points: number }[];
   /** Species ids, in the order of `picks`. Empty until the Coach names them. */
   teraCaptains: string[];
+  /** Why a finished Roster doesn't fit the Season's rules as they are now. Usually empty. */
+  problems: string[];
 }
 
 /** Every Coach with a Pokémon, from Pools that are still drafting too. */
@@ -31,6 +33,7 @@ export function teamsSoFar(rooms: readonly DraftRoom[]): Team[] {
         teraCaptains: coach.current
           .map((p) => p.species_id)
           .filter((id) => coach.tera_captains.includes(id)),
+        problems: coach.problems ?? [],
       })),
   );
 }

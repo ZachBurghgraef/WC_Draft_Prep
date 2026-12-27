@@ -93,6 +93,8 @@ drafts = Table(
     metadata,
     Column("pool_id", ForeignKey("pool.id"), primary_key=True),
     Column("status", String(16), nullable=False),  # "live" | "paused" | "done"
+    # What it was run with. The Season's may be corrected afterwards, and the turns depend on it.
+    Column("roster_size", Integer, nullable=False),
     Column("version", Integer, nullable=False),  # goes up with every change
     Column("turn_ends_at", UtcDateTime),  # while live
     Column("seconds_left", Integer),  # while paused

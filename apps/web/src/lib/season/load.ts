@@ -3,9 +3,12 @@ import { api, ApiError } from "@/lib/access/api";
 import { requireCoach, sessionToken } from "@/lib/access/session";
 import { listDraftableSpecies } from "@/lib/dex";
 import { getFormat } from "@/lib/format";
+import { searchFacts } from "./search-facts";
+import type { SearchFacts } from "./mon-search";
 import { draftedTeams, teamsSoFar, type Team } from "./teams";
 import type {
   BattleStats,
+  DefenseBoost,
   Board,
   DraftMon,
   DraftRoom,
@@ -14,6 +17,7 @@ import type {
   PoolStandings,
   SavedBattle,
   Season,
+  SeasonName,
   SeasonPokemon,
   TierEntry,
   TimeRange,
@@ -31,12 +35,44 @@ export async function currentSeason(): Promise<Season | null> {
 
 /** A League's current Season, or null before there is one. */
 export async function leagueSeason(leagueId: number): Promise<Season | null> {
-  // The site can be deployed before the server has sign_ups.
-  type Answer = Omit<Season, "sign_ups"> & Partial<Season>;
-  const season = await api<Answer | null>(`/leagues/${leagueId}/season`, {
+  const season = await api<SeasonAnswer | null>(`/leagues/${leagueId}/season`, {
     token: await sessionToken(),
   });
-  return season && { ...season, sign_ups: season.sign_ups ?? [] };
+  return season && filledIn(season);
+}
+
+/** One of a League's Seasons by its id, or null if the League has no such Season. */
+export async function pastSeason(leagueId: number, seasonId: number): Promise<Season | null> {
+  if (!Number.isInteger(seasonId)) return null;
+  try {
+    const season = await api<SeasonAnswer>(`/seasons/${seasonId}`, { token: await sessionToken() });
+    return season.league_id === leagueId ? filledIn(season) : null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** Every Season of a League, newest first. */
+export async function leagueSeasons(leagueId: number): Promise<SeasonName[]> {
+  try {
+    return await api<SeasonName[]>(`/leagues/${leagueId}/seasons`, { token: await sessionToken() });
+  } catch (error) {
+    // The site can be deployed before the server has this.
+    if (error instanceof ApiError && error.status === 404) return [];
+    throw error;
+  }
+}
+
+// The site can be deployed before the server has these.
+type SeasonAnswer = Omit<Season, "sign_ups" | "rules_fixed"> & Partial<Season>;
+
+function filledIn(season: SeasonAnswer): Season {
+  return {
+    ...season,
+    sign_ups: season.sign_ups ?? [],
+    rules_fixed: season.rules_fixed ?? season.drafting_started,
+  };
 }
 
 /** Every finished Roster in the Season, from all of its Pools. */
@@ -126,6 +162,19 @@ export async function seasonPokemon(season: Season): Promise<SeasonPokemon[]> {
   }
 }
 
+/** Every move like Iron Defense used in the Season, for `flipsMatchup` to judge. */
+export async function defenseBoosts(season: Season): Promise<DefenseBoost[]> {
+  try {
+    return await api<DefenseBoost[]>(`/seasons/${season.id}/defense-boosts`, {
+      token: await sessionToken(),
+    });
+  } catch (error) {
+    // The site can be deployed before the server has these.
+    if (error instanceof ApiError && error.status === 404) return [];
+    throw error;
+  }
+}
+
 export async function battleStats(leagueId: number, battleId: number): Promise<BattleStats> {
   return api<BattleStats>(`/leagues/${leagueId}/battles/${battleId}/stats`, {
     token: await sessionToken(),
@@ -160,6 +209,26 @@ export async function seasonMons(season: Season): Promise<DraftMon[]> {
     teraPoints: e.tera_points,
     banned: e.banned,
   }));
+}
+
+// Working these out takes a few seconds, and they only change with the format or the League's bans.
+let everyone: { key: string; facts: Promise<SearchFacts> } | undefined;
+
+/** What the free agent search knows about these Pokémon. */
+export async function monFacts(season: Season, mons: readonly DraftMon[]): Promise<SearchFacts> {
+  const { battle_bans: bans } = season.settings;
+  const key = JSON.stringify([season.format_id, bans]);
+  if (everyone?.key !== key) {
+    const format = getFormat(season.format_id);
+    const draftable = new Set(listDraftableSpecies(format).map((s) => s.id));
+    const species = format.species().filter((s) => draftable.has(s.id));
+    everyone = { key, facts: searchFacts(format, species, bans) };
+  }
+  const { groups, mons: all } = await everyone.facts;
+  return {
+    groups,
+    mons: Object.fromEntries(mons.flatMap(({ id }) => (all[id] ? [[id, all[id]]] : []))),
+  };
 }
 
 export async function myBoards(season: Season): Promise<Board[]> {

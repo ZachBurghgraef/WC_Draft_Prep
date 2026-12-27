@@ -151,20 +151,40 @@ function toFormatSpecies(s: Specie): FormatSpecies {
   };
 }
 
-function toCalc({ species, tera, ...set }: Fighter) {
-  return new Pokemon(9, species, {
+function toCalc({ species, tera, hp = 1, status, ...set }: Fighter) {
+  const pokemon = new Pokemon(9, species, {
     ...set,
     teraType: tera as State.Pokemon["teraType"],
+    status: status as State.Pokemon["status"],
   });
+  pokemon.originalCurHP = Math.max(1, Math.round(hp * pokemon.maxHP()));
+  return pokemon;
 }
 
+/** Recovery whose amount Showdown keeps as code, because weather changes it. This is without any. */
+const CODED_RECOVERY: Readonly<Record<string, number | undefined>> = {
+  Moonlight: 0.5,
+  "Morning Sun": 0.5,
+  "Shore Up": 0.5,
+  Synthesis: 0.5,
+};
+
+/** What a status takes each turn. Bad poison gets worse, so this is its first few turns' average. */
+const STATUS_DAMAGE: Readonly<Record<string, number | undefined>> = {
+  brn: 1 / 16,
+  psn: 1 / 8,
+  tox: 1 / 8,
+};
+
 function toFormatMove(move: Move): FormatMove {
+  const [healed, outOf = 1] = move.heal ?? [];
   return {
     name: move.name,
     type: move.type,
     description: move.shortDesc || move.desc,
     traits: moveTraits(move),
     attack: toAttack(move),
+    heals: healed ? healed / outOf : CODED_RECOVERY[move.name],
   };
 }
 
@@ -178,6 +198,8 @@ export function createGen9Singles(): GameFormat {
   let types: FormatType[] | undefined;
   let moves: FormatMove[] | undefined;
   let berries: Map<string, string> | undefined;
+  /** Ids of the moves each species can have. */
+  const learnsets = new Map<string, Promise<ReadonlySet<string>>>();
 
   return {
     id: "gen9-singles-6v6",
@@ -208,9 +230,16 @@ export function createGen9Singles(): GameFormat {
       const move = gen.moves.get(name);
       return move && toFormatMove(move);
     },
-    learns(name, move) {
-      // Moves from older games don't come along to Scarlet and Violet.
-      return gen.learnsets.canLearn(name, move, "Paldea");
+    async learns(name, move) {
+      let learnable = learnsets.get(name);
+      if (!learnable) {
+        // Moves from older games don't come along to Scarlet and Violet.
+        learnable = gen.learnsets
+          .learnable(name, "Paldea")
+          .then((all) => new Set(Object.keys(all ?? {})));
+        learnsets.set(name, learnable);
+      }
+      return (await learnable).has(toID(move));
     },
     withAbility(ability, attackingType, multiplier) {
       // Terapagos resists everything it isn't immune to while its health is full.
@@ -299,6 +328,19 @@ export function createGen9Singles(): GameFormat {
       });
       const [low, high] = calculate(9, toCalc(attacker), defender, move).range();
       return { low: low / defender.maxHP(), high: high / defender.maxHP() };
+    },
+    speed(fighter) {
+      const pokemon = toCalc(fighter);
+      // The calculator works out Speed on the way to any damage.
+      return calculate(9, pokemon, pokemon, new CalcMove(9, "Tackle")).attacker.stats.spe;
+    },
+    endOfTurn({ species, tera, item, ability, status = "" }) {
+      const types = tera && tera !== "Stellar" ? [tera] : (gen.species.get(species)?.types ?? []);
+      const fed = item === "Leftovers" || (item === "Black Sludge" && types.includes("Poison"));
+      const heals = fed ? 1 / 16 : 0;
+      const poisoned = status === "psn" || status === "tox";
+      if (ability === "Poison Heal" && poisoned) return heals + 1 / 8;
+      return ability === "Magic Guard" ? heals : heals - (STATUS_DAMAGE[status] ?? 0);
     },
     calcStat(stat, base, evs, nature) {
       return gen.stats.calc(stat, base, 31, evs, 100, nature ? gen.natures.get(nature) : undefined);

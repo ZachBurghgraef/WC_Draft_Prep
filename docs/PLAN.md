@@ -274,6 +274,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     edited one by one or pasted from a spreadsheet. Schema migrations (`docs/migrations.md`).
   - [x] Smogon's latest Gen 9 draft point values (Autumn Seasonal 2026) as the default
     **Tier List**. `wcd_api.dev.smogon_tier_list` makes a new snapshot from a newer sheet.
+  - [x] **Admins** can open a past **Season** at `/admin/season` and correct its rules and **Tier List** once every
+    **Draft** in it is finished. A **Roster** that no longer fits is labelled, never changed (ADR 0015).
 - [x] **M2 Draft planner and live draft.** Planner with point budget, type coverage and saved
   boards. Live snake draft room with the pick timer, skipped and catch-up picks, admin pause and
   undo, Tera Captains chosen with the pick or after the draft (ADR 0015). Both show the Tier List as a draft board, one
@@ -292,6 +294,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   times, catch-up week, automatic results from the battle server, standings, free-agent trades.
   - [x] **Free Agent Trades** from the league page, limited by the **Point Budget**, a number per
     **Coach** and a last day, both set at `/admin/season`. The whole **League** sees every trade.
+  - [x] Filter **Free Agents** with blocks a **Coach** adds: type combo, ability, base stats and kinds of
+    move (such as pivoting or hazard removal).
   - [x] Show the **Schedule** and standings on the league page: this week's **Matches** first, every
     **Pool's** table beside them, and a **Rivalry Week** hidden until it begins.
   - [x] A **Battle** on our server, or a replay link from the main Showdown site, decides its **Match**.
@@ -335,8 +339,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   - [x] Per-Pokémon stats (KOs, indirect KOs, faints, damage, switches, what was revealed) from our own
     **Battles** and from replays: a page for each **Match** with both **Teams**, and **Coach** stats and
     the best offense, defense and support on Results.
-  - [ ] Count moves like Iron Defense toward best defense when they flip the 1v1 against the Pokémon in front. Needs
-    the 1v1 calculation (`.scratch/player-skill/spec.md`).
+  - [x] Moves like Iron Defense count toward best defense when they flip the 1v1 against the Pokémon in front. The
+    1v1 calculation (`apps/web/src/lib/one-on-one/`) is for the win bar and the other matchup stats to build on.
 - [ ] **M7 Draft recommender v1.** One recommended pick per turn: top-point star first, then
   offensive synergy (placeholder score) unless a high-value Pokémon is still on the board, then
   low-point picks that fill weaknesses for picks 6 to 8.
