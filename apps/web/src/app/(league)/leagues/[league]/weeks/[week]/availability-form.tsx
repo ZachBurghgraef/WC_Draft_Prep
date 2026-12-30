@@ -78,7 +78,7 @@ export function AvailabilityForm({
               {its.map((hour) => (
                 <label
                   key={hour}
-                  className="cursor-pointer rounded border border-border px-1 py-1.5 text-center hover:bg-surface-2 has-checked:border-accent has-checked:bg-accent has-checked:font-medium has-checked:text-background has-focus-visible:outline-2"
+                  className="cursor-pointer rounded-control border border-border px-1 py-1.5 text-center hover:bg-surface-2 has-checked:border-accent has-checked:bg-accent has-checked:font-medium has-checked:text-on-accent has-focus-visible:outline-2"
                 >
                   <input
                     type="checkbox"
@@ -102,16 +102,11 @@ export function AvailabilityForm({
           type="button"
           disabled={pending || free.size === 0}
           onClick={() => save(asTimes(free))}
-          className="rounded bg-accent px-3 py-1.5 font-medium text-background disabled:opacity-50"
+          className="btn-main"
         >
           Save these times
         </button>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => save([])}
-          className="rounded border border-border px-3 py-1.5 hover:bg-surface-2 disabled:opacity-50"
-        >
+        <button type="button" disabled={pending} onClick={() => save([])} className="btn-quiet">
           I can&apos;t play this week
         </button>
         {saved && !changed && (

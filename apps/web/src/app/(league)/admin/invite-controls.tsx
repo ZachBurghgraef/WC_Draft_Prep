@@ -33,11 +33,11 @@ export function InviteControls({ slotId, label }: { slotId: number; label: strin
           aria-label={`Invite link for ${label}`}
           value={state.link}
           onFocus={(e) => e.currentTarget.select()}
-          className="w-full rounded border border-border bg-surface px-2 py-1 font-mono text-xs"
+          className="field w-full bg-surface px-2 py-1 font-mono text-xs"
         />
       )}
       {state.error && (
-        <p role="alert" className="text-red-400">
+        <p role="alert" className="text-bad">
           {state.error}
         </p>
       )}

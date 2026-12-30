@@ -35,13 +35,13 @@ async function supportMoves(matchup: Rosters) {
   return { hazards, removal, status, jobs };
 }
 
-const CARD = "overflow-hidden rounded-xl border border-t-[3px] border-border bg-surface";
+const CARD = "panel overflow-hidden border-t-[3px] bg-surface";
 
 const STATUS_EDGES: Record<string, string> = {
-  Burn: "border-t-[#d9653f]",
-  Sleep: "border-t-[#7183c9]",
-  Paralysis: "border-t-[#e0b13e]",
-  "Poison / Toxic": "border-t-[#a45bc4]",
+  Burn: "border-t-hue-orange",
+  Sleep: "border-t-hue-indigo",
+  Paralysis: "border-t-hue-yellow",
+  "Poison / Toxic": "border-t-hue-purple",
 };
 
 /** The words and color around each job's table. */
@@ -53,49 +53,49 @@ const JOB_LOOKS: Record<
     eyebrow: "Momentum",
     note: "Ways to switch out and still keep the upper hand",
     column: "Pivoting tool",
-    edge: "border-t-[#4a86b8]",
+    edge: "border-t-hue-blue",
   },
   Setup: {
     eyebrow: "Snowballing",
     note: "Ways to raise stats. The answers are under Momentum control",
     column: "Setup tool",
-    edge: "border-t-[#d9653f]",
+    edge: "border-t-hue-orange",
   },
   "Momentum control": {
     eyebrow: "Stopping setup",
     note: "Ways to undo boosts, interrupt a plan or force a switch",
     column: "Control tool",
-    edge: "border-t-[#e0b13e]",
+    edge: "border-t-hue-yellow",
   },
   "Screens and damage reduction": {
     eyebrow: "Taking less damage",
     note: "Protection for the whole team, and attacks that weaken the target",
     column: "Screen",
-    edge: "border-t-[#7183c9]",
+    edge: "border-t-hue-indigo",
   },
   Trapping: {
     eyebrow: "No way out",
     note: "Moves and abilities that stop or punish a switch",
     column: "Trapping tool",
-    edge: "border-t-[#b04f9a]",
+    edge: "border-t-hue-magenta",
   },
   Healing: {
     eyebrow: "Team recovery",
     note: "Ways to heal teammates. Moves that only heal the user aren't listed",
     column: "Healing tool",
-    edge: "border-t-[#4f9e6c]",
+    edge: "border-t-hue-green",
   },
   "Speed control": {
     eyebrow: "Turn order",
     note: "Ways to change who moves first",
     column: "Speed tool",
-    edge: "border-t-[#4a86b8]",
+    edge: "border-t-hue-blue",
   },
   "Major support moves": {
     eyebrow: "Utility",
     note: "Includes moves that only matter in doubles",
     column: "Support move",
-    edge: "border-t-[#66758a]",
+    edge: "border-t-hue-slate",
   },
 };
 
@@ -109,13 +109,13 @@ export async function SupportMoves({ matchup }: { matchup: Rosters }) {
           Hover a move or a Pokémon to see more
         </SectionHeading>
         <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,3fr)] gap-3">
-          <article className={`${CARD} border-t-[#7fae3c]`}>
+          <article className={`${CARD} border-t-hue-leaf`}>
             <CardHeading tag="Field control" title="Removal" big />
             <Rows group="removal" rows={removal} middle="8rem" />
           </article>
           <div className="grid grid-cols-3 grid-rows-2 gap-3">
             {hazards.map((row) => (
-              <article key={row.label} className={`${CARD} flex flex-col border-t-[#b9cf4a]`}>
+              <article key={row.label} className={`${CARD} flex flex-col border-t-hue-lime`}>
                 <CardHeading tag="Hazard" title={<RowName group="hazards" row={row} />} />
                 <div className="grid flex-1 grid-cols-2 divide-x divide-border">
                   {(["you", "opponent"] as const).map((side) => (
@@ -259,7 +259,7 @@ function Holders({
           <li
             key={name}
             title={text}
-            className={`grid size-10 place-items-center rounded-lg border ${SIDES[side].tile}`}
+            className={`grid size-10 place-items-center rounded-card border ${SIDES[side].tile}`}
           >
             <Sprite id={sprite} size={34} />
             <span className="sr-only">{text}</span>

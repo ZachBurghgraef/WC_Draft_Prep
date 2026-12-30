@@ -28,22 +28,19 @@ export function ShowdownNameForm({
           defaultValue={pending?.showdown_userid ?? current ?? ""}
           maxLength={18}
           required
-          className="rounded border border-border bg-surface px-3 py-1.5 text-sm"
+          className="field bg-surface text-sm"
         />
-        <button
-          disabled={busy}
-          className="rounded bg-accent px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
-        >
+        <button disabled={busy} className="btn-main text-sm">
           {current ? "Change" : "Link"}
         </button>
       </form>
       {state.error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-bad">
           {state.error}
         </p>
       )}
       {state.request ? (
-        <div className="space-y-2 rounded-lg border border-border bg-surface p-4 text-sm">
+        <div className="card space-y-2 bg-surface p-4 text-sm">
           <p>
             Your code:{" "}
             <code className="text-lg font-semibold text-accent">{state.request.code}</code>

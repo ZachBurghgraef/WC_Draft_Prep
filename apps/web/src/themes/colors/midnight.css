@@ -1,0 +1,39 @@
+/* The dark, dense prep workspace the site started with. */
+[data-colors="midnight"] {
+  color-scheme: dark;
+
+  /* Look */
+  --background: #090b10;
+  --surface: #11141b;
+  --surface-2: #181c25;
+  --border: #252a36;
+  --foreground: #e6e8ee;
+  --muted: #8a91a3;
+  --accent: #f2c94c;
+  --on-accent: #090b10;
+  --scrim: #000000;
+
+  /* Meaning. The first three are chart colors, checked together for color blindness on --surface. */
+  --you: #3987e5;
+  --opponent: #e34948;
+  --plus-one: #199e70;
+  --good: #34d399;
+  --bad: #f87171;
+  --warn: #fcd34d;
+  --weak: #df6a72;
+  --on-weak: #210608;
+  --very-weak: #a90814;
+  --on-very-weak: #ffffff;
+  --resist: #9bc78e;
+  --on-resist: #0c2009;
+  --resist-well: #347a26;
+  --on-resist-well: #ffffff;
+  --immune: #000000;
+  --on-immune: #ffe0a0;
+  --even: #2b3037;
+  --on-even: #aeb6bf;
+  --stat-elite: #c3f07e;
+  --stat-high: #8fe3da;
+  --stat-mid: #ffd98a;
+  --stat-low: #ffa9b1;
+}

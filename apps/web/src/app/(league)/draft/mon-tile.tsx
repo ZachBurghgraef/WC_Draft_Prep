@@ -56,7 +56,7 @@ export function MonFace({
   );
 }
 
-const FACE = "flex h-full w-full flex-col items-center gap-1 rounded-lg border px-1 py-2 text-xs";
+const FACE = "flex h-full w-full flex-col items-center gap-1 rounded-card border px-1 py-2 text-xs";
 
 /** A Pokémon to choose. `refused` says why it can't be, in place of its points. */
 export function MonButton({
@@ -88,7 +88,7 @@ export function MonButton({
       className={`${FACE} text-center disabled:opacity-40 ${
         pressed
           ? leaving
-            ? `${BOXES.out} font-bold ring-2 ring-red-400`
+            ? `${BOXES.out} font-bold ring-2 ring-bad`
             : "border-accent bg-accent/10 font-bold ring-2 ring-accent"
           : "border-border bg-surface enabled:hover:bg-surface-2"
       }`}
@@ -120,7 +120,7 @@ export function MonOnBoard({
 }) {
   return (
     <div
-      className={`${FACE} relative bg-surface text-center ${problem ? "border-red-400" : "border-border"}`}
+      className={`${FACE} relative bg-surface text-center ${problem ? "border-bad" : "border-border"}`}
     >
       <MonFace mon={mon} captain={captain} />
       {onCaptain && (captain || mon.teraPoints !== null) && (
@@ -143,7 +143,7 @@ export function MonOnBoard({
           Tera
         </label>
       )}
-      {problem && <span className="text-red-400">{problem}</span>}
+      {problem && <span className="text-bad">{problem}</span>}
       <button
         type="button"
         onClick={onRemove}

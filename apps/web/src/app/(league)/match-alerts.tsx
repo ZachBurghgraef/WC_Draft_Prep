@@ -13,7 +13,7 @@ export async function MatchAlerts({ season, weeks }: { season: Season; weeks: We
     weeks.flatMap((week) => week.matches.map((match) => [match.id, { week, match }] as const)),
   );
   return (
-    <section className="space-y-3 rounded-lg border border-accent bg-surface p-4">
+    <section className="card space-y-3 border-accent bg-surface p-4">
       <h2 className="text-lg font-medium">Matches that need an admin</h2>
       <ul aria-label="Matches that need an admin" className="space-y-2 text-sm">
         {alerts.map((alert) => {

@@ -32,7 +32,7 @@ export default async function LeaguesPage() {
           <li key={slot.id}>
             <Link
               href={`/leagues/${slot.league_id}`}
-              className="block rounded-lg border border-border bg-surface p-5 transition hover:border-accent/60 hover:bg-surface-2"
+              className="card block bg-surface p-5 transition hover:border-accent/60 hover:bg-surface-2"
             >
               <h2 className="font-medium">{slot.league_name}</h2>
               <p className="mt-1 text-sm text-muted">{seasonNote(season)}</p>

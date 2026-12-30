@@ -3,7 +3,7 @@ export function DiscordButton({ href }: { href: string }) {
   return (
     <a
       href={href}
-      className="inline-flex items-center gap-2 rounded-md bg-[#5865f2] px-4 py-2 font-medium text-white hover:bg-[#4752c4]"
+      className="inline-flex items-center gap-2 rounded-tile bg-discord px-4 py-2 font-medium text-on-discord hover:bg-discord-hover"
     >
       Sign in with Discord
     </a>

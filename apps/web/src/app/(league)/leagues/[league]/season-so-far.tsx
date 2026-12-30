@@ -85,7 +85,7 @@ function Matches({ week, season }: { week: Week; season: Season }) {
           return (
             <li
               key={match.id}
-              className={`flex flex-wrap justify-between gap-x-4 rounded border bg-surface px-3 py-2 ${
+              className={`flex flex-wrap justify-between gap-x-4 rounded-control border bg-surface px-3 py-2 ${
                 mine ? "border-accent" : "border-border"
               }`}
             >
