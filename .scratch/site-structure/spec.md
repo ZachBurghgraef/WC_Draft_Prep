@@ -175,7 +175,8 @@ What still waits for its data, and says so on the page: **Schedule**, standings,
 
 ## Open Questions
 
-1. How do playoffs work, and do they bring **Pools** together? Not designed yet.
+1. How do playoffs work with more than one **Pool**? The rest is settled in
+   `../league-platform-v1/issues/04-standings-tiebreakers.md`.
 2. How did the Excel sheets rank the MVP race, and which past stats can be imported? Waiting for Zach
    to share them.
 3. After the hand-written first set, should new scenarios be made from real league **Battles**? They're open

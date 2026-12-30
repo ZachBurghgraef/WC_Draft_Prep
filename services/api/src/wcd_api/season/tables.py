@@ -18,7 +18,7 @@ from sqlalchemy import (
     String,
     Table,
     UniqueConstraint,
-    false,
+    true,
 )
 
 from wcd_api.db import UtcDateTime, metadata
@@ -38,6 +38,10 @@ seasons = Table(
     Column("tera_budget", Integer, nullable=False),
     Column("battle_bans", JSON, nullable=False),  # moves, abilities and items, by name
     Column("free_agent_trades", Integer, nullable=False),  # how many each Coach may make
+    # How many Tera Captains each Coach may change after the Draft (`captains.py`).
+    Column("captain_changes", Integer, nullable=False, server_default="2"),
+    # Whether replacing a captain dropped in a trade leaves that number alone.
+    Column("free_captain_replacement", Boolean, nullable=False, server_default=true()),
     Column("last_trade_day", Date),  # in deadline_zone; none: no end set yet
     Column("deadline_day", Integer, nullable=False),  # 0 is the day the week starts
     Column("deadline_time", String(5), nullable=False),  # "23:59"
@@ -134,12 +138,24 @@ free_agent_trades = Table(
     Column("dropped", String(64), nullable=False),
     Column("added", String(64), nullable=False),
     Column("points", Integer, nullable=False),
-    # Who stays a Tera Captain until the trade starts (`rosters.py`).
-    Column("dropped_captain", Boolean, nullable=False, server_default=false()),
     Column("at", UtcDateTime, nullable=False),
     # `at`, or the next week if it was made after a Weekly Deadline. Settled when it's made, so
     # changing the Schedule or the deadline never takes back a trade that already counts.
     Column("starts_at", UtcDateTime, nullable=False),
+)
+
+# What happened to `tera_captain` after the Draft, in order. A trade that drops one has a row too.
+captain_changes = Table(
+    "captain_change",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("pool_id", ForeignKey("pool.id"), nullable=False),
+    Column("slot_id", ForeignKey("coach_slot.id"), nullable=False),
+    Column("dropped", String(64)),
+    Column("added", String(64)),
+    Column("by_trade", Boolean, nullable=False),
+    Column("at", UtcDateTime, nullable=False),
+    Column("starts_at", UtcDateTime, nullable=False),  # as for `free_agent_trade`
 )
 
 planner_boards = Table(

@@ -69,6 +69,7 @@ export default async function TradePage({ params }: PageProps<"/leagues/[league]
             facts={await monFacts(season, draftable)}
             takenBy={takenIn(teams, mine.poolId)}
             left={left}
+            freeReplacement={season.settings.free_captain_replacement ?? false}
             {...typeChart(format)}
             stats={baseStatsById(format)}
             formatId={format.id}

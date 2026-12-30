@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Sprite } from "@/components/sprite";
 import { draftRules, limitsOf, rosterOf } from "@/lib/season/draft-rules";
+import { captainChanges } from "@/lib/season/trades";
 import type { DraftCoach, DraftMon, SeasonSettings } from "@/lib/season/types";
 import { nameTeraCaptains } from "./actions";
 
@@ -30,6 +31,8 @@ export function TeraCaptains({
   const refused = rules.whyNotCaptains(roster);
   const { pointsLeft, captainPoints } = rules.tally(roster);
   const saved = chosen.length > 0 && [...chosen].sort().join() === [...named].sort().join();
+  const changes = captainChanges(me, settings, chosen);
+  const tooMany = changes !== null && changes.cost > changes.left;
   return (
     <section className="card space-y-3 bg-surface p-4 text-sm">
       <h2 className="text-base font-medium">Your Tera Captains</h2>
@@ -39,6 +42,14 @@ export function TeraCaptains({
         {settings.point_budget} points. Only captains can Terastallize this season. The ones you
         chose while drafting are ticked.
       </p>
+      {changes && (
+        <p className="text-muted">
+          You have {changes.left} of {settings.captain_changes} changes left. Each new captain uses
+          one, except in a place you never filled
+          {settings.free_captain_replacement && " or after trading a captain away"}. A change made
+          after the weekly deadline starts with the next week.
+        </p>
+      )}
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         {mons.map((p) => (
           <label key={p.species_id} className="flex items-center gap-2">
@@ -65,16 +76,21 @@ export function TeraCaptains({
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          disabled={refused !== null || saved || pending}
+          disabled={refused !== null || tooMany || saved || pending}
           onClick={() => start(async () => setError(await nameTeraCaptains(poolId, chosen)))}
           className="btn-main"
         >
           {saved ? "Saved" : "Save Tera Captains"}
         </button>
-        <span className={refused ? "text-bad" : "text-muted"}>
+        <span className={refused || tooMany ? "text-bad" : "text-muted"}>
           {chosen.length} chosen, {captainPoints} of {settings.tera_budget} captain points.{" "}
           {pointsLeft} of your {settings.point_budget} points left.
           {refused && ` Not allowed: ${refused.message}.`}
+          {changes &&
+            changes.cost > 0 &&
+            (tooMany
+              ? ` That takes ${changes.cost} changes and you have ${changes.left} left.`
+              : ` Saving uses ${changes.cost} of your ${changes.left} changes left.`)}
         </span>
       </div>
       {error && (

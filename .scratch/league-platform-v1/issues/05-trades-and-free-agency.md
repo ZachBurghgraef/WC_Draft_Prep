@@ -29,7 +29,23 @@ Can Coaches trade Pokémon with each other or swap with undrafted ones during a 
 - **When it counts (Zach, voice call 2026-12-27; until then it was always at once):** a trade made in
   the first half of a week counts in that week, and one made in the second half counts from the next
   week. "Half" is the week's Weekly Deadline (Zach, voice call 2026-12-30). A Tera Captain who is traded away
-  late stays one until the trade starts, unless the Coach names someone who takes that place already.
+  late stays one until the trade starts, and whoever replaces them starts then too.
   Outside the Schedule's weeks, a trade counts at once.
 - A Tera Captain counts at its captain price. Dropping one gives that price back, the new Pokémon
   comes in at its normal price, and naming a new captain has to fit the Point Budget.
+
+## Tera Captain changes (Zach, voice call 2026-12-30)
+
+- Changing a Tera Captain after the Draft works like a Free Agent Trade, with **its own limit of two** per
+  Coach. The whole League sees each change.
+- Replacing a Tera Captain who was dropped in a Free Agent Trade is **free**.
+- An Admin sets both, the number and whether that replacement is free, in the Season's settings.
+
+As built, with our own choices where Zach hasn't said:
+
+- Each newly named captain is one change, so replacing both at once uses both.
+- Filling a place a Coach never used in the Draft is free. Taking a captain off without naming another
+  is free too, but naming someone in that place later uses a change.
+- A change after the Weekly Deadline counts from the next week, and changes stop after the last day for
+  trades. Free ones are still allowed then, so nobody is left without a captain.
+- Reopening the Draft starts the count again.

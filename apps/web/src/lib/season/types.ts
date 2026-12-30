@@ -10,6 +10,11 @@ export interface SeasonSettings {
   battle_bans: string[];
   /** How many each Coach may make in the Season. */
   free_agent_trades: number;
+  /** How many Tera Captains each Coach may change after the Draft. The site can be deployed before
+   * the server sends this and the next one. */
+  captain_changes?: number;
+  /** Whether replacing a captain dropped in a trade leaves that number alone. */
+  free_captain_replacement?: boolean;
   /** "2027-02-14", in the deadline's time zone. null: no last day is set yet. */
   last_trade_day: string | null;
   /** 0 is the day a week starts. */
@@ -97,6 +102,11 @@ export interface DraftCoach {
    * from these. The site can be deployed before the server sends them. */
   upcoming?: { species_id: string; points: number }[];
   upcoming_captains?: string[];
+  /** Changes of Tera Captain that count against the Season's limit. The site can be deployed before
+   * the server sends this and the next one. */
+  captain_changes_made?: number;
+  /** How many more they can name without using a change. */
+  free_captains?: number;
   /** Why a finished Roster doesn't fit the Season's rules as they are now. The site can be
    * deployed before the server sends it. */
   problems?: string[];
@@ -131,11 +141,25 @@ export interface Trade {
   starts_at?: string;
 }
 
+/** A Coach changing a Tera Captain after the Draft. */
+export interface CaptainChange {
+  slot_id: number;
+  coach_name: string;
+  /** Species ids. null: the place was empty, or was left empty. */
+  dropped: string | null;
+  added: string | null;
+  at: string;
+  /** The next week if it was made after a Weekly Deadline. */
+  starts_at: string;
+}
+
 export interface Trades {
   /** Whether Coaches can still make them. */
   open: boolean;
   /** Newest first. */
   trades: Trade[];
+  /** Newest first, without captains dropped in a trade. The server may not send them yet. */
+  captain_changes?: CaptainChange[];
 }
 
 /** A Pokémon with what the planner and draft room show about it. */

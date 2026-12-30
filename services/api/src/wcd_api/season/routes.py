@@ -64,6 +64,8 @@ class SettingsBody(BaseModel):
     tera_budget: int = Field(ge=0, le=999)
     battle_bans: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(max_length=100)
     free_agent_trades: int = Field(ge=0, le=99)
+    captain_changes: int = Field(default=2, ge=0, le=99)  # after the Draft
+    free_captain_replacement: bool = True  # of one dropped in a trade
     last_trade_day: date | None
     deadline_day: int = Field(ge=0, le=6)  # 0 is the day the week starts
     deadline_time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
@@ -230,6 +232,8 @@ class DraftCoach(BaseModel):
     tera_captains: list[str]  # this week
     upcoming: list[RosterMon]  # with every trade made. Trades and captains are chosen from these
     upcoming_captains: list[str]
+    captain_changes_made: int  # that count against the Season's limit
+    free_captains: int  # how many more they can name without using one
     problems: list[str]  # why a finished Roster doesn't fit the Season's rules as they are now
 
 
@@ -242,9 +246,19 @@ class TradeOut(BaseModel):
     starts_at: datetime  # the next week if it was made after a Weekly Deadline
 
 
+class CaptainChangeOut(BaseModel):
+    slot_id: int
+    coach_name: str
+    dropped: str | None  # None: the place was empty
+    added: str | None  # None: it was left empty
+    at: datetime
+    starts_at: datetime
+
+
 class TradesOut(BaseModel):
     open: bool
     trades: list[TradeOut]
+    captain_changes: list[CaptainChangeOut]  # newest first, without those a trade dropped
 
 
 class TurnOut(BaseModel):
@@ -311,6 +325,8 @@ class RoomOut(BaseModel):
                     tera_captains=list(theirs.now.tera_captains) if theirs else [],
                     upcoming=_mons(theirs.upcoming) if theirs else [],
                     upcoming_captains=list(theirs.upcoming.tera_captains) if theirs else [],
+                    captain_changes_made=theirs.captain_count.made if theirs else 0,
+                    free_captains=theirs.captain_count.free if theirs else 0,
                     problems=list(theirs.problems) if theirs else [],
                 )
                 for s in room.pool.order
@@ -414,6 +430,17 @@ def list_trades(season_id: int, member: InSeason, store: Seasons) -> TradesOut:
                 starts_at=t.starts_at,
             )
             for t in store.trades(member.season)
+        ],
+        captain_changes=[
+            CaptainChangeOut(
+                slot_id=c.change.slot_id,
+                coach_name=c.coach_name,
+                dropped=c.change.dropped,
+                added=c.change.added,
+                at=c.at,
+                starts_at=c.starts_at,
+            )
+            for c in store.captain_changes(member.season)
         ],
     )
 

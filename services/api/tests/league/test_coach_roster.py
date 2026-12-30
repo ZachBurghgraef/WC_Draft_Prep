@@ -184,6 +184,8 @@ def test_a_captain_on_the_way_out_never_makes_one_too_many(in_season: Room) -> N
     room.league.clock.advance(TO_FRIDAY)
     seasons.trade(room.pool, room.misty_slot, "mon1", "mon9")
     seasons.name_tera_captains(room.pool, room.misty_slot, ["mon2"])
+    assert roster(room, room.misty_slot).now.tera_captains == ("mon1",)
+    room.league.clock.advance(TO_NEXT_MONDAY)
     assert roster(room, room.misty_slot).now.tera_captains == ("mon2",)
 
 

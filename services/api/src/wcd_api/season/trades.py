@@ -23,7 +23,6 @@ class Trade:
     dropped: str  # species id
     added: str
     points: int  # what the added one costs
-    dropped_captain: bool = False
 
 
 def after_trades(drafted: Rosters, trades: Iterable[Trade]) -> dict[int, list[Pick]]:
@@ -74,4 +73,4 @@ def check_trade(
         raise DraftError(
             "over-budget", f"That costs {entry.points} points and you'd have {left} to spend."
         )
-    return Trade(slot_id, drop, add, entry.points, dropped_captain=drop in captains)
+    return Trade(slot_id, drop, add, entry.points)

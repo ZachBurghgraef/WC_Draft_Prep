@@ -209,7 +209,8 @@ the core spec, ADR 0008 and the question tickets.
   items unreleased in SV. 5-minute pick timer: if it runs out the turn is skipped and the coach
   makes a catch-up pick on their next turn, never sooner. Missed picks add up. Async drafting comes later.
 - **Free agency:** up to five free-agent trades per coach in the first half of the season; no
-  coach-to-coach trades. A trade made after a week's deadline counts from the next week.
+  coach-to-coach trades. A trade made after a week's deadline counts from the next week. Tera
+  Captain changes work the same way with their own limit of two, and replacing one traded away is free.
 - **Schedule:** an admin enters the matchups (a round robin can be the starting point), and can
   hide a rivalry week's matchups until that week, plus a catch-up week at the end.
 - **Matches:** coaches enter availability by a weekly deadline (set at season setup, default
@@ -248,9 +249,9 @@ Everything below has its tables, routes and rule functions, but no behaviour. Pa
 | **Win Bar** | `apps/web/src/lib/win-bar/` | M9 |
 | **Events** and History | `home.py` | none yet |
 
-To build one, follow `not_built.py`. Not in the skeleton, because they aren't designed: playoffs, best
-defense and the player skill score. Also left out: the saved job queue (M3), which waits on Postgres,
-the recommender's edge table, which waits on its data source, and the graph explorer's queries (M10).
+To build one, follow `not_built.py`. Not in the skeleton, because they aren't fully designed: playoffs,
+best defense and the player skill score. Also left out: the saved job queue (M3), which waits on
+Postgres, the recommender's edge table, which waits on its data source, and the graph explorer's queries (M10).
 
 ## Milestones
 
@@ -296,6 +297,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
   times, catch-up week, automatic results from the battle server, standings, free-agent trades.
   - [x] **Free Agent Trades** from the league page, limited by the **Point Budget**, a number per
     **Coach** and a last day, both set at `/admin/season`. The whole **League** sees every trade.
+  - [x] Limit **Tera Captain** changes after the **Draft**, two per **Coach** by default, set there too.
+  - [ ] Playoffs and face-offs (`.scratch/league-platform-v1/issues/04-standings-tiebreakers.md`).
   - [x] Filter **Free Agents** with blocks a **Coach** adds: type combo, ability, base stats and kinds of
     move (such as pivoting or hazard removal).
   - [x] Show the **Schedule** and standings on the league page: this week's **Matches** first, every

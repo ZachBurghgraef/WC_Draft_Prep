@@ -111,8 +111,33 @@ def test_a_trade_from_before_still_counts_from_when_it_was_made(tmp_path: Path) 
     bring_up_to_date(engine)
 
     with engine.connect() as db:
-        [kept] = db.execute(text("select at, starts_at, dropped_captain from free_agent_trade"))
-    assert tuple(kept) == ("2026-12-25 12:00:00", "2026-12-25 12:00:00", 0)
+        [kept] = db.execute(text("select at, starts_at from free_agent_trade"))
+    assert tuple(kept) == ("2026-12-25 12:00:00", "2026-12-25 12:00:00")
+
+
+def test_a_captain_on_the_way_out_stays_one_until_the_trade_starts(tmp_path: Path) -> None:
+    engine = database(tmp_path, BEFORE_MIGRATIONS.read_text())
+    bring_up_to_date(engine, "0014")
+    with engine.begin() as db:
+        for dropped, captain, starts in (
+            ("mon1", 1, "2020-01-01 00:00:00"),
+            ("mon2", 0, "2999-01-01 00:00:00"),
+            ("mon3", 1, "2999-01-01 00:00:00"),
+        ):
+            db.execute(
+                text(
+                    "insert into free_agent_trade"
+                    " (pool_id, slot_id, dropped, added, points, dropped_captain, at, starts_at)"
+                    " values (1, 1, :dropped, 'mon9', 1, :captain, '2019-12-31', :starts)"
+                ),
+                {"dropped": dropped, "captain": captain, "starts": starts},
+            )
+
+    bring_up_to_date(engine)
+
+    with engine.connect() as db:
+        kept = db.execute(text("select dropped, added, by_trade, starts_at from captain_change"))
+        assert [tuple(r) for r in kept] == [("mon3", None, 1, "2999-01-01 00:00:00")]
 
 
 def test_a_second_start_changes_nothing(tmp_path: Path) -> None:
