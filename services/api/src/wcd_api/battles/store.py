@@ -43,13 +43,6 @@ class BattleError(Refused):
 
 
 @dataclass(frozen=True)
-class CoachRoster:
-    now: frozenset[str]
-    ever: frozenset[str]  # with everything traded away since the Draft
-    tera_captains: frozenset[str]
-
-
-@dataclass(frozen=True)
 class TeamCheck:
     problems: list[str]
     may_tera: list[int]  # which of the Team, from 0
@@ -170,16 +163,19 @@ class BattleStore:
         # They may have logged in long before the Match Window.
         with self._engine.begin() as db:
             note_arrival(db, [slot_id], self._now())
-        roster = self._roster(season, slot_id)
-        if roster is None:
+        roster = self._seasons.roster(season.id, slot_id)
+        if roster is None or not roster.final:
             return TeamCheck(["Your pool's draft isn't finished."], [])
         listed = self._listed(season)
         return TeamCheck(
-            team_problems(team, roster.now, season.settings.battle_bans, listed, self._format),
+            team_problems(
+                team, roster.now.species, season.settings.battle_bans, listed, self._format
+            ),
             [
                 i
                 for i, p in enumerate(team)
-                if held_as(p.species, roster.now, listed, self._format) in roster.tera_captains
+                if held_as(p.species, roster.now.species, listed, self._format)
+                in roster.now.tera_captains
             ],
         )
 
@@ -222,8 +218,7 @@ class BattleStore:
         listed = self._listed(found.season)
         species: dict[tuple[Side, str], str] = {}
         for side, slot_id in found.slot_ids.items():
-            roster = self._roster(found.season, slot_id)
-            held = roster.ever if roster else frozenset()
+            held = self._ever_held(found.season, slot_id)
             for p in parsed.pokemon:
                 if p.side == side:
                     # The Team was checked beforehand, so one we can't place is kept as it is.
@@ -320,17 +315,14 @@ class BattleStore:
     ) -> tuple[dict[Side, int], dict[tuple[Side, str], str]]:
         """Which Coach was which player, by whose Roster each Team came from."""
         listed = self._listed(season)
-        rosters = {slot: self._roster(season, slot) for slot in pair}
+        ever_held = {slot: self._ever_held(season, slot) for slot in pair}
         fits = []
         fewest: list[str] | None = None
         for a, b in (pair, pair[::-1]):
             slot_of: dict[Side, int] = {"p1": a, "p2": b}
             species, strangers = {}, []
             for p in parsed.pokemon:
-                roster = rosters[slot_of[p.side]]
-                held = held_as(
-                    p.species, roster.ever if roster else frozenset(), listed, self._format
-                )
+                held = held_as(p.species, ever_held[slot_of[p.side]], listed, self._format)
                 if held is None:
                     strangers.append(p.species)
                 else:
@@ -509,21 +501,10 @@ class BattleStore:
                 return season, slot.id
         return None
 
-    def _roster(self, season: Season, slot_id: int) -> CoachRoster | None:
-        """None until their Pool's Draft is over."""
-        pool = next((p for p in season.pools if slot_id in {s.slot_id for s in p.order}), None)
-        if pool is None or pool.draft_status != "done":
-            return None
-        room = self._seasons.room(pool.id)
-        assert room.draft is not None
-        now = {p.species_id for p in room.rosters[slot_id]}
-        drafted = {p.species_id for p in room.draft.rosters[slot_id]}
-        added = {t.trade.added for t in self._seasons.trades(season) if t.trade.slot_id == slot_id}
-        return CoachRoster(
-            now=frozenset(now),
-            ever=frozenset(now | drafted | added),
-            tera_captains=frozenset(room.tera_captains.get(slot_id, ())),
-        )
+    def _ever_held(self, season: Season, slot_id: int) -> frozenset[str]:
+        """Every Pokémon this Coach has had. Nothing until their Pool's Draft is over."""
+        roster = self._seasons.roster(season.id, slot_id)
+        return roster.ever if roster and roster.final else frozenset()
 
     def _listed(self, season: Season) -> frozenset[str]:
         """What the Tier List has a line for, banned ones too."""

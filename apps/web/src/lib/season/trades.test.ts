@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Team } from "./teams";
-import { dayText, takenIn, tradesLeft } from "./trades";
+import { dayText, joiningNextWeek, takenIn, tradesLeft } from "./trades";
 import type { Season, Trade } from "./types";
+
+const picksOf = (ids: string[]) => ids.map((speciesId) => ({ speciesId, points: 1 }));
 
 const team = (poolId: number, ...ids: string[]): Team => ({
   slotId: poolId,
@@ -10,14 +12,25 @@ const team = (poolId: number, ...ids: string[]): Team => ({
   poolName: "",
   pointsLeft: 0,
   drafting: false,
-  picks: ids.map((speciesId) => ({ speciesId, points: 1 })),
+  picks: picksOf(ids),
   teraCaptains: [],
+  upcoming: { picks: picksOf(ids), teraCaptains: [] },
   problems: [],
 });
 
 describe("Pokémon taken in a Pool", () => {
   it("are the ones on its own Rosters", () => {
     expect([...takenIn([team(1, "toxapex"), team(2, "garchomp")], 1).keys()]).toEqual(["toxapex"]);
+  });
+
+  it("count a trade at once, even if it starts next week", () => {
+    const late: Team = {
+      ...team(1, "toxapex", "garchomp"),
+      upcoming: { picks: picksOf(["pelipper", "garchomp"]), teraCaptains: [] },
+    };
+    expect([...takenIn([late], 1).keys()]).toEqual(["pelipper", "garchomp"]);
+    expect(joiningNextWeek(late)).toEqual(["pelipper"]);
+    expect(joiningNextWeek(team(1, "toxapex"))).toEqual([]);
   });
 });
 

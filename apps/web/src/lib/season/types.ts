@@ -85,14 +85,18 @@ export interface RosterPick {
 export interface DraftCoach {
   slot_id: number;
   name: string;
-  /** Now, after Free Agent Trades and with Tera Captains at their captain price. */
+  /** After every Free Agent Trade, and with Tera Captains at their captain price. */
   points_left: number;
   owed: number;
   /** As drafted. */
   roster: RosterPick[];
-  /** After Free Agent Trades. */
+  /** This week, with the Free Agent Trades that have started. */
   current: { species_id: string; points: number }[];
   tera_captains: string[];
+  /** With every trade made, also those that start next week. Trades and Tera Captains are chosen
+   * from these. The site can be deployed before the server sends them. */
+  upcoming?: { species_id: string; points: number }[];
+  upcoming_captains?: string[];
   /** Why a finished Roster doesn't fit the Season's rules as they are now. The site can be
    * deployed before the server sends it. */
   problems?: string[];
@@ -123,6 +127,8 @@ export interface Trade {
   dropped: string;
   added: string;
   at: string;
+  /** The next week if it was made after a Weekly Deadline. The server may not send it yet. */
+  starts_at?: string;
 }
 
 export interface Trades {

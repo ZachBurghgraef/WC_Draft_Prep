@@ -36,7 +36,7 @@ from pydantic import AwareDatetime, BaseModel, Field
 
 from wcd_api.access.store import Coach
 from wcd_api.membership import InLeague, InPool, InSeason, LeagueAdmin, PoolAdmin, SeasonAdmin
-from wcd_api.season.draft import points_spent
+from wcd_api.season.rosters import Held
 from wcd_api.season.store import (
     Board,
     DraftRoom,
@@ -222,12 +222,14 @@ class RosterMon(BaseModel):
 class DraftCoach(BaseModel):
     slot_id: int
     name: str
-    points_left: int  # now, with Tera Captains at their captain price
+    points_left: int  # after every trade, with Tera Captains at their captain price
     most_for_next_pick: int
     owed: int
     roster: list[RosterPick]  # as drafted
-    current: list[RosterMon]  # after Free Agent Trades
-    tera_captains: list[str]
+    current: list[RosterMon]  # this week, with the Free Agent Trades that have started
+    tera_captains: list[str]  # this week
+    upcoming: list[RosterMon]  # with every trade made. Trades and captains are chosen from these
+    upcoming_captains: list[str]
     problems: list[str]  # why a finished Roster doesn't fit the Season's rules as they are now
 
 
@@ -237,6 +239,7 @@ class TradeOut(BaseModel):
     dropped: str
     added: str
     at: datetime
+    starts_at: datetime  # the next week if it was made after a Weekly Deadline
 
 
 class TradesOut(BaseModel):
@@ -270,9 +273,9 @@ class RoomOut(BaseModel):
     def of(cls, room: DraftRoom, coach: Coach, slot_id: int) -> RoomOut:
         draft = room.draft
         budget = room.season.settings.point_budget
-        rosters: dict[int, list[RosterPick]] = {}
+        drafted: dict[int, list[RosterPick]] = {}
         for p in draft.log if draft else []:
-            rosters.setdefault(p.pick.slot_id, []).append(
+            drafted.setdefault(p.pick.slot_id, []).append(
                 RosterPick(
                     species_id=p.pick.species_id,
                     points=p.pick.points,
@@ -300,18 +303,18 @@ class RoomOut(BaseModel):
                 DraftCoach(
                     slot_id=s.slot_id,
                     name=s.coach_name or s.label,
-                    points_left=budget - _spent(room, s.slot_id),
+                    points_left=theirs.points_left if theirs else budget,
                     most_for_next_pick=draft.most_for_next_pick(s.slot_id) if draft else budget,
                     owed=draft.owed(s.slot_id) if draft else 0,
-                    roster=rosters.get(s.slot_id, []),
-                    current=[
-                        RosterMon(species_id=p.species_id, points=p.points)
-                        for p in room.rosters.get(s.slot_id, [])
-                    ],
-                    tera_captains=room.tera_captains.get(s.slot_id, []),
-                    problems=room.problems.get(s.slot_id, []),
+                    roster=drafted.get(s.slot_id, []),
+                    current=_mons(theirs.now) if theirs else [],
+                    tera_captains=list(theirs.now.tera_captains) if theirs else [],
+                    upcoming=_mons(theirs.upcoming) if theirs else [],
+                    upcoming_captains=list(theirs.upcoming.tera_captains) if theirs else [],
+                    problems=list(theirs.problems) if theirs else [],
                 )
                 for s in room.pool.order
+                for theirs in [room.rosters.get(s.slot_id)]
             ],
             last_was_skip=bool(
                 draft and draft.events and (not draft.log or draft.events[-1] != draft.log[-1].pick)
@@ -321,15 +324,8 @@ class RoomOut(BaseModel):
         )
 
 
-def _spent(room: DraftRoom, slot_id: int) -> int:
-    """What this Coach's Roster costs now, after any Free Agent Trades."""
-    if room.draft is None:
-        return 0
-    return points_spent(
-        room.rosters[slot_id],
-        room.tera_captains.get(slot_id, []),
-        room.draft.rules.captain_prices,
-    )
+def _mons(held: Held) -> list[RosterMon]:
+    return [RosterMon(species_id=p.species_id, points=p.points) for p in held.pokemon]
 
 
 # --- Seasons, for every Coach ----------------------------------------------------------------
@@ -415,6 +411,7 @@ def list_trades(season_id: int, member: InSeason, store: Seasons) -> TradesOut:
                 dropped=t.trade.dropped,
                 added=t.trade.added,
                 at=t.at,
+                starts_at=t.starts_at,
             )
             for t in store.trades(member.season)
         ],
