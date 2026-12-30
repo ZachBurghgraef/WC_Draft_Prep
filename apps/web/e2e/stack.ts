@@ -7,13 +7,16 @@ import { expect, type Page } from "@playwright/test";
 const sitePort = Number(process.env.PORT ?? 3100);
 const apiPort = 8100;
 const discordPort = 8099;
+const showdownPort = 8157;
 const database = join(tmpdir(), "wcd-e2e.sqlite3");
 
 export const E2E = {
   sitePort,
   apiPort,
   discordPort,
+  showdownPort,
   database,
+  loginKey: join(tmpdir(), "wcd-e2e-login-key.pem"), // signs Showdown names, made for each run
   siteUrl: `http://localhost:${sitePort}`,
   apiUrl: `http://localhost:${apiPort}`,
   discordUrl: `http://localhost:${discordPort}`,
@@ -35,17 +38,18 @@ export const E2E = {
   },
 };
 
+/** Runs one of the API's command-line modules against the e2e database and returns its output. */
+export function runApiModule(module: string, ...args: string[]): string {
+  return execFileSync("uv", ["run", "python", "-m", module, ...args], {
+    cwd: join(__dirname, "../../../services/api"),
+    env: { ...process.env, ...E2E.apiEnv },
+    encoding: "utf8",
+  });
+}
+
 /** Runs the admin CLI against the e2e database and returns the invite link it prints. */
 export function createLeague(name: string): string {
-  const out = execFileSync(
-    "uv",
-    ["run", "python", "-m", "wcd_api.access.cli", "create-league", name],
-    {
-      cwd: join(__dirname, "../../../services/api"),
-      env: { ...process.env, ...E2E.apiEnv },
-      encoding: "utf8",
-    },
-  );
+  const out = runApiModule("wcd_api.access.cli", "create-league", name);
   const link = out.split("\n").find((l) => l.includes("/invite/"));
   if (!link) throw new Error(`no invite link in:\n${out}`);
   return link.trim();

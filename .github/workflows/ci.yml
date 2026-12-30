@@ -43,6 +43,9 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
         working-directory: services/api
+      # The full-match tests start the real Battle Server.
+      - run: npm ci
+        working-directory: services/showdown
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: ../../scripts/verify.sh web-e2e
