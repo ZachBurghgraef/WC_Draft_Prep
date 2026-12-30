@@ -191,6 +191,10 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `docs/deployment-checklist.md` (2026-12-21)
 - **Status:** open
 
+### Testing whole battles in Showdown's own client
+
+The browser tests play a whole **Match** and **Scrimmage** with two scripted **Coaches**, because loading the real client would make every pull request depend on play.pokemonshowdown.com. A one-time run on 2026-12-30 played Scrimmages through that client and worked. Open: is it worth a run on a schedule, so we notice when a client update breaks something?
+
 ### How long to keep saved Battles
 
 - **Question:** When M3 starts saving each **Battle**'s **Full Log**, how long are they kept, and what happens to a **Coach**'s name in them once the Coach has left (ADR 0013)?
