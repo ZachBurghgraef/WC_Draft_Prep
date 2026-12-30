@@ -53,6 +53,8 @@ battle_stats = Table(
     Column(
         "absorbed", Integer, nullable=False, server_default="0"
     ),  # from the opponent's move as it switched in
+    # The part of `absorbed` it only survived because of an item. Zero before migration 0015.
+    Column("saved_by_item", Integer, nullable=False, server_default="0"),
     Column("healed", Integer, nullable=False, server_default="0"),  # teammates it healed too
     Column("statuses", Integer, nullable=False, server_default="0"),  # given to opponents
     Column("status_damage", Integer, nullable=False, server_default="0"),

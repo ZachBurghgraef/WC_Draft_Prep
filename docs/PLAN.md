@@ -342,6 +342,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     the best offense, defense and support on Results.
   - [x] Moves like Iron Defense count toward best defense when they flip the 1v1 against the Pokémon in front. The
     1v1 calculation (`apps/web/src/lib/one-on-one/`) is for the win bar and the other matchup stats to build on.
+  - [x] A hit a Pokémon only survived because of an item, such as Focus Sash, counts for half in best defense.
 - [ ] **M7 Draft recommender v1.** One recommended pick per turn: top-point star first, then
   offensive synergy (placeholder score) unless a high-value Pokémon is still on the board, then
   low-point picks that fill weaknesses for picks 6 to 8.

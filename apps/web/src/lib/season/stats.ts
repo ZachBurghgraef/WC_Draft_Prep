@@ -33,15 +33,20 @@ function byAveragePlace<Stat extends string, P extends SeasonPokemon & Record<St
     );
 }
 
+/** What a hit counts for when only an item, such as Focus Sash, kept the Pokémon standing. */
+const SAVED_BY_ITEM = 0.5;
+
 export type Defender = SeasonPokemon & { flipped: number };
 
-/** `flips` are the moves like Iron Defense that won their user the 1v1 in front of it. */
+/** `absorbed` comes back with item saves already counted for less.
+ * `flips` are the moves like Iron Defense that won their user the 1v1 in front of it. */
 export function bestDefense(
   pokemon: readonly SeasonPokemon[],
   flips: readonly Pick<DefenseBoost, "slot_id" | "species_id">[],
 ): Placed<Defender>[] {
   const defenders = pokemon.map((p) => ({
     ...p,
+    absorbed: Math.round(p.absorbed - (1 - SAVED_BY_ITEM) * p.saved_by_item),
     flipped: flips.filter((f) => f.slot_id === p.slot_id && f.species_id === p.species_id).length,
   }));
   return byAveragePlace(defenders, ["absorbed", "healed", "flipped"]);

@@ -82,6 +82,7 @@ class SavedPokemon:
     damage_taken: int
     switches_in: int
     absorbed: int
+    saved_by_item: int
     healed: int
     statuses: int
     status_damage: int
@@ -116,6 +117,7 @@ class SeasonTotals:
     damage_taken: int
     switches_in: int
     absorbed: int
+    saved_by_item: int
     healed: int
     statuses: int
     status_damage: int
@@ -387,6 +389,7 @@ class BattleStore:
                     damage_taken=r.damage_taken,
                     switches_in=r.switches_in,
                     absorbed=r.absorbed,
+                    saved_by_item=r.saved_by_item,
                     healed=r.healed,
                     statuses=r.statuses,
                     status_damage=r.status_damage,
@@ -436,6 +439,7 @@ class BattleStore:
                 damage_taken=sum(r.damage_taken for r in all_),
                 switches_in=sum(r.switches_in for r in all_),
                 absorbed=sum(r.absorbed for r in all_),
+                saved_by_item=sum(r.saved_by_item for r in all_),
                 healed=sum(r.healed for r in all_),
                 statuses=sum(r.statuses for r in all_),
                 status_damage=sum(r.status_damage for r in all_),
@@ -594,6 +598,7 @@ class BattleStore:
                     "damage_taken": p.damage_taken,
                     "switches_in": p.switches_in,
                     "absorbed": p.absorbed,
+                    "saved_by_item": p.saved_by_item,
                     "healed": p.healed,
                     "statuses": p.statuses,
                     "status_damage": p.status_damage,
