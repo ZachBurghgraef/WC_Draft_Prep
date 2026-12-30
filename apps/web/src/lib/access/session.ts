@@ -13,7 +13,7 @@ export async function currentCoach(): Promise<Coach | null> {
   const token = await sessionToken();
   if (!token) return null;
   try {
-    return await api<Coach>("/me", { token });
+    return await api("GET /me", { token });
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) return null;
     throw err;

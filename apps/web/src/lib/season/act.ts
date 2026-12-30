@@ -1,11 +1,15 @@
 import "server-only";
 import { api, ApiError } from "@/lib/access/api";
+import type { ApiRequest, Route } from "@/lib/access/api-routes";
 import { sessionToken } from "@/lib/access/session";
 
 /** Ask the API for a change from a Server Action. Answers null, or what to tell the person. */
-export async function act(method: string, path: string, body?: unknown): Promise<string | null> {
+export async function act<R extends Route>(
+  route: R,
+  request: ApiRequest<R>,
+): Promise<string | null> {
   try {
-    await api(path, { method, token: await sessionToken(), body });
+    await api(route, { ...request, token: await sessionToken() });
     return null;
   } catch (err) {
     return refusal(err);

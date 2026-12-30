@@ -10,7 +10,10 @@ export async function makeTrade(
   drop: string,
   add: string,
 ): Promise<string | null> {
-  const refused = await act("POST", `/pools/${poolId}/trades`, { drop, add });
+  const refused = await act("POST /pools/{pool_id}/trades", {
+    path: { pool_id: poolId },
+    body: { drop, add },
+  });
   if (refused) return refused;
   redirect(`/leagues/${leagueId}`);
 }

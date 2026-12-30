@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { api } from "@/lib/access/api";
 import { sessionToken } from "@/lib/access/session";
 import { currentSeason, myBoards, pastSeason, seasonMons } from "@/lib/season/load";
-import type { DraftRoom } from "@/lib/season/types";
 import { DraftTabs } from "../tabs";
 import { Room } from "./room";
 
@@ -38,7 +37,7 @@ async function PoolRoom({ searchParams }: { searchParams: Search }) {
     return <p className="text-sm text-muted">There&apos;s no draft yet.</p>;
   }
   const [room, mons, boards] = await Promise.all([
-    api<DraftRoom>(`/pools/${pool.id}/draft`, { token: await sessionToken() }),
+    api("GET /pools/{pool_id}/draft", { path: { pool_id: pool.id }, token: await sessionToken() }),
     seasonMons(season),
     myBoards(season),
   ]);

@@ -28,6 +28,7 @@ ANY_COACH = {
     "DELETE /me",
     "POST /me/showdown-link",
     "POST /me/battle-ticket",
+    "POST /me/scrimmage-stats",
     "GET /jobs/kinds",
     "POST /jobs",
     "GET /jobs/{job_id}",

@@ -15,11 +15,10 @@ export async function GET(request: NextRequest) {
   let target: string;
   try {
     if (match) {
-      const season = Number(searchParams.get("season"));
-      await api(`/seasons/${season}/matches/${Number(match)}/pass`, { method: "PUT", token });
+      const path = { season_id: Number(searchParams.get("season")), match_id: Number(match) };
+      await api("PUT /seasons/{season_id}/matches/{match_id}/pass", { path, token });
     }
-    const { ticket } = await api<{ ticket: string }>("/me/battle-ticket", {
-      method: "POST",
+    const { ticket } = await api("POST /me/battle-ticket", {
       token,
     });
     target = `${apiUrl()}/battle-pass/${ticket}`;

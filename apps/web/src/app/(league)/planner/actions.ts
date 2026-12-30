@@ -16,14 +16,17 @@ export async function saveBoard(
   teraCaptains: string[],
 ): Promise<Saved> {
   try {
-    const board = await api<Board>(
-      `/seasons/${seasonId}/boards${boardId === null ? "" : `/${boardId}`}`,
-      {
-        method: boardId === null ? "POST" : "PUT",
-        token: await sessionToken(),
-        body: { name, species, tera_captains: teraCaptains },
-      },
-    );
+    const body = { name, species, tera_captains: teraCaptains };
+    const token = await sessionToken();
+    const path = { season_id: seasonId };
+    const board =
+      boardId === null
+        ? await api("POST /seasons/{season_id}/boards", { path, body, token })
+        : await api("PUT /seasons/{season_id}/boards/{board_id}", {
+            path: { ...path, board_id: boardId },
+            body,
+            token,
+          });
     refresh();
     return { board };
   } catch (err) {
@@ -32,7 +35,9 @@ export async function saveBoard(
 }
 
 export async function deleteBoard(seasonId: number, boardId: number): Promise<string | null> {
-  const error = await act("DELETE", `/seasons/${seasonId}/boards/${boardId}`);
+  const error = await act("DELETE /seasons/{season_id}/boards/{board_id}", {
+    path: { season_id: seasonId, board_id: boardId },
+  });
   if (!error) refresh();
   return error;
 }

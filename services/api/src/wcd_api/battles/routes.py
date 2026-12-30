@@ -5,6 +5,10 @@ The Battle Server, with its key:
 - `POST /battle-server/team-check`      may this Coach bring this Team, and who on it may Tera
 - `POST /battle-server/match`           the Match these two are about to play, and may they
 - `POST /battle-server/battles`         a finished Battle: it decides their Match
+- `POST /battle-server/scrimmages`      a finished scrimmage: kept in memory, never saved
+
+A signed-in Coach:
+- `POST /me/scrimmage-stats`            their last scrimmage's stats, handed over once
 
 Any Coach in the League:
 - `GET  /leagues/{id}/battles/{battle}/stats`   what each Pokémon did, with its Set
@@ -30,8 +34,9 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from wcd_api.access.routes import require_battle_server
 from wcd_api.battles.replays import ReplaySite
 from wcd_api.battles.rosters import TeamMember
-from wcd_api.battles.store import BattleStore, Report
-from wcd_api.membership import InLeague, InSeason
+from wcd_api.battles.scrimmages import ScrimmageResults
+from wcd_api.battles.store import BattleError, BattleStore, Report
+from wcd_api.membership import CurrentCoach, InLeague, InSeason
 from wcd_api.not_built import NotBuiltYet
 from wcd_api.replays.timeline import Side
 from wcd_api.season.format import shipped_format
@@ -52,6 +57,12 @@ def get_replay_site() -> ReplaySite:
     return ReplaySite()
 
 
+@lru_cache(maxsize=1)
+def get_scrimmages() -> ScrimmageResults:
+    return ScrimmageResults(get_engine())
+
+
+Scrimmages = Annotated[ScrimmageResults, Depends(get_scrimmages)]
 Battles = Annotated[BattleStore, Depends(get_battles)]
 Replays = Annotated[ReplaySite, Depends(get_replay_site)]
 
@@ -69,7 +80,11 @@ class Member(BaseModel):
 class PokemonSet(Member):
     """A Set, as the simulator had it."""
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(
+        extra="ignore",
+        # Answers always have every field, and the site's generated types should say so.
+        json_schema_serialization_defaults_required=True,
+    )
 
     nature: Name = ""
     evs: dict[str, int] = {}
@@ -127,6 +142,35 @@ class BattleSaved(BaseModel):
     battle_id: int
 
 
+class ScrimmageReport(BaseModel):
+    p1: str = Field(max_length=18)  # Showdown usernames
+    p2: str = Field(max_length=18)
+    spectator_view: str = Field(max_length=LONGEST_LOG)
+
+
+class ScrimmageKept(BaseModel):
+    saved: Literal[False] = False
+
+
+class ScrimmagePokemon(BaseModel):
+    side: Side
+    species: str  # as Showdown names it; a scrimmage needn't use a Roster
+    kos: int
+    indirect_kos: int
+    fainted: bool
+    damage_dealt: int  # % of max HP
+    damage_taken: int
+    switches_in: int
+
+
+class ScrimmageStats(BaseModel):
+    names: dict[Side, str]
+    you: Side
+    winner: Side | None  # none: a tie
+    margin: int  # the winner's Pokémon left, counted as for a Match
+    pokemon: list[ScrimmagePokemon]
+
+
 class BattleSummary(BaseModel):
     id: int
     source: Literal["battle-server", "showdown-replay"]
@@ -157,13 +201,13 @@ class BattlePokemon(BaseModel):
     damage_dealt: int  # % of max HP
     damage_taken: int
     switches_in: int
-    absorbed: int
+    absorbed: int  # % of max HP lost to the opponent's move as it switched in
     saved_by_item: int  # the part of `absorbed` it only survived because of an item
-    healed: int
-    statuses: int
-    status_damage: int
+    healed: int  # % of max HP, teammates it healed included
+    statuses: int  # times it gave an opponent one
+    status_damage: int  # from its poison, burns, Leech Seed and Curse
     hazard_damage: int
-    turns_lost: int
+    turns_lost: int  # by opponents, to its paralysis, sleep or freeze
     revealed: dict[str, int]  # "move: Knock Off" -> the turn it was first shown
     set: PokemonSet | None  # none for a replay
 
@@ -179,6 +223,8 @@ class BattleStats(BaseModel):
 
 
 class PokemonStatsOut(BaseModel):
+    """What a Pokémon did for one Coach over the Season, counted as in `BattlePokemon`."""
+
     slot_id: int | None
     species_id: str
     battles: int
@@ -250,6 +296,32 @@ def report_battle(body: BattleReport, store: Battles) -> BattleSaved:
         **body.model_dump(exclude={"p1", "p2", "teams"}),
     )
     return BattleSaved(battle_id=store.record(report))
+
+
+@router.post("/battle-server/scrimmages", dependencies=[Depends(require_battle_server)])
+def report_scrimmage(body: ScrimmageReport, results: Scrimmages) -> ScrimmageKept:
+    """Read the same way as a Match, but never saved: see `battles/scrimmages.py`."""
+    try:
+        results.add({"p1": body.p1, "p2": body.p2}, body.spectator_view)
+    except ValueError:
+        raise BattleError("not-a-battle", "That isn't a finished 1v1 battle.") from None
+    return ScrimmageKept()
+
+
+@router.post("/me/scrimmage-stats")
+def take_scrimmage_stats(coach: CurrentCoach, results: Scrimmages) -> ScrimmageStats | None:
+    """The Coach's newest scrimmage, handed over once. A POST, because it's gone after."""
+    result = results.take(coach.id)
+    if result is None:
+        return None
+    battle = result.battle
+    return ScrimmageStats(
+        names=result.names,
+        you=result.you,
+        winner=battle.winner,
+        margin=battle.margin if battle.winner else 0,
+        pokemon=[ScrimmagePokemon.model_validate(p, from_attributes=True) for p in battle.pokemon],
+    )
 
 
 @router.post("/seasons/{season_id}/matches/{match_id}/replay", status_code=201)

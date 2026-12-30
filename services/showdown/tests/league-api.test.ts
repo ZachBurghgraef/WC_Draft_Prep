@@ -15,6 +15,7 @@ interface LeagueApi {
   checkTeam: (name: string, team: object[]) => Promise<object>;
   startMatch: (p1: object, p2: object) => Promise<object>;
   report: (battle: object) => Promise<object>;
+  reportScrimmage: (battle: object) => Promise<object>;
 }
 const { leagueApi, Refused } = require("../chat-plugins/wcd-league-api.js") as {
   leagueApi: (opts: { apiUrl: string; key?: string; fetchImpl: unknown }) => LeagueApi;
@@ -112,6 +113,12 @@ describe("the link to the league API", () => {
     );
     expect(err).toBeInstanceOf(Refused);
     expect(err.code).toBe("not-your-match");
+  });
+
+  it("sends a finished scrimmage", async () => {
+    const { request, answer } = examples["finished scrimmage"];
+    const api = answering("finished scrimmage");
+    expect(await api.reportScrimmage(request.body)).toEqual(answer);
   });
 
   it("tells a refusal from an API that's away or has the wrong key", async () => {

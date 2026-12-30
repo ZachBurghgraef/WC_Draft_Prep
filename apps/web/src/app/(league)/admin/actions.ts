@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { api, ApiError, type CreatedInvite, type Slot } from "@/lib/access/api";
+import { api, ApiError } from "@/lib/access/api";
 import { sessionToken } from "@/lib/access/session";
 import { formText } from "@/lib/form-text";
 
@@ -20,8 +20,8 @@ function message(err: unknown): string {
 export async function addSlot(leagueId: number, form: FormData): Promise<void> {
   const label = formText(form, "label");
   if (!label) return;
-  await api<Slot>(`/admin/leagues/${leagueId}/slots`, {
-    method: "POST",
+  await api("POST /admin/leagues/{league_id}/slots", {
+    path: { league_id: leagueId },
     token: await sessionToken(),
     body: { label },
   });
@@ -30,8 +30,8 @@ export async function addSlot(leagueId: number, form: FormData): Promise<void> {
 
 export async function createInvite(slotId: number, origin: string): Promise<InviteState> {
   try {
-    const invite = await api<CreatedInvite>(`/admin/slots/${slotId}/invite`, {
-      method: "POST",
+    const invite = await api("POST /admin/slots/{slot_id}/invite", {
+      path: { slot_id: slotId },
       token: await sessionToken(),
     });
     return { link: `${origin}/invite/${invite.token}`, expires: invite.expires_at };
@@ -42,7 +42,10 @@ export async function createInvite(slotId: number, origin: string): Promise<Invi
 
 export async function removeCoach(slotId: number): Promise<string | null> {
   try {
-    await api(`/admin/slots/${slotId}/coach`, { method: "DELETE", token: await sessionToken() });
+    await api("DELETE /admin/slots/{slot_id}/coach", {
+      path: { slot_id: slotId },
+      token: await sessionToken(),
+    });
   } catch (err) {
     return message(err);
   }
@@ -52,7 +55,10 @@ export async function removeCoach(slotId: number): Promise<string | null> {
 
 export async function revokeInvite(slotId: number): Promise<InviteState> {
   try {
-    await api(`/admin/slots/${slotId}/invite`, { method: "DELETE", token: await sessionToken() });
+    await api("DELETE /admin/slots/{slot_id}/invite", {
+      path: { slot_id: slotId },
+      token: await sessionToken(),
+    });
     return {};
   } catch (err) {
     return { error: message(err) };

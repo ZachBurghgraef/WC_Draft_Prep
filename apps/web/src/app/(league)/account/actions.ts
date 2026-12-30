@@ -18,8 +18,7 @@ export interface FormState {
 export async function requestShowdownLink(_: FormState, form: FormData): Promise<FormState> {
   const name = formText(form, "name");
   try {
-    const request = await api<LinkRequest>("/me/showdown-link", {
-      method: "POST",
+    const request = await api("POST /me/showdown-link", {
       token: await sessionToken(),
       body: { name },
     });
@@ -33,7 +32,7 @@ export async function requestShowdownLink(_: FormState, form: FormData): Promise
 /** Deletes the signed-in Coach's account. Answers an error to show, or goes to the front page. */
 export async function deleteAccount(): Promise<string | null> {
   try {
-    await api("/me", { method: "DELETE", token: await sessionToken() });
+    await api("DELETE /me", { token: await sessionToken() });
   } catch (err) {
     return err instanceof ApiError ? err.message : "Couldn't delete your account.";
   }

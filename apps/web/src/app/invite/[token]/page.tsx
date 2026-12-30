@@ -23,7 +23,7 @@ async function Invite({ params, searchParams }: PageProps<"/invite/[token]">) {
   const { error } = await searchParams;
   let invite: InvitePreview | null = null;
   try {
-    invite = await api<InvitePreview>(`/invites/${encodeURIComponent(token)}`);
+    invite = await api("GET /invites/{token}", { path: { token } });
   } catch (err) {
     if (!(err instanceof ApiError) || err.status !== 404) throw err;
   }

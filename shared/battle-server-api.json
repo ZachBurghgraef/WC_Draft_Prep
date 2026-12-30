@@ -115,6 +115,19 @@
           "message": "These two aren't the match's coaches."
         }
       }
+    },
+    "finished scrimmage": {
+      "request": {
+        "method": "POST",
+        "path": "/scrimmages",
+        "body": {
+          "p1": "zachattack",
+          "p2": "mistyw",
+          "spectator_view": "|player|p1|Zach Attack|1|\n|player|p2|Misty W|2|\n|teamsize|p1|1\n|teamsize|p2|1\n|poke|p1|Star|\n|poke|p2|Mon 1|\n|start\n|switch|p1a: Star|Star|100/100\n|switch|p2a: Mon 1|Mon 1|100/100\n|turn|1\n|move|p1a: Star|Earthquake|p2a: Mon 1\n|-damage|p2a: Mon 1|0 fnt\n|faint|p2a: Mon 1\n|win|Zach Attack"
+        }
+      },
+      "status": 200,
+      "answer": { "saved": false }
     }
   }
 }

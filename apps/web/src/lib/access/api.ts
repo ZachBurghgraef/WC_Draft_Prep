@@ -1,44 +1,16 @@
 import "server-only";
+import type { components } from "./api-schema";
+import { fillIn, type Answer, type ApiRequest, type Route } from "./api-routes";
 
 // The site's server talks to the API with the Coach's session token; browsers never call the
 // API directly, so the token stays in an httpOnly cookie on the site's own domain.
 
-export interface Slot {
-  id: number;
-  league_id: number;
-  league_name: string;
-  label: string;
-  is_admin: boolean;
-  coach_name: string | null;
-}
+type Schemas = components["schemas"];
 
-export interface Coach {
-  id: number;
-  display_name: string;
-  discord_username: string;
-  showdown_userid: string | null;
-  pending_showdown_link: { showdown_userid: string; expires_at: string } | null;
-  slots: Slot[];
-}
-
-export interface LinkRequest {
-  showdown_userid: string;
-  code: string;
-  expires_at: string;
-}
-
-export interface InvitePreview {
-  status: "valid" | "used" | "expired" | "revoked";
-  league_name: string;
-  slot_label: string;
-  expires_at: string;
-}
-
-export interface CreatedInvite {
-  token: string;
-  slot_id: number;
-  expires_at: string;
-}
+export type Slot = Schemas["SlotOut"];
+export type Coach = Schemas["CoachOut"];
+export type LinkRequest = Schemas["LinkRequestOut"];
+export type InvitePreview = Schemas["InvitePreview"];
 
 export class ApiError extends Error {
   constructor(
@@ -54,25 +26,30 @@ export function apiUrl(): string {
   return (process.env.WCD_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 }
 
-export async function api<T>(
-  path: string,
-  init: { method?: string; token?: string | null; body?: unknown } = {},
-): Promise<T> {
+/** Ask the API for one of its routes: `api("GET /seasons/{season_id}", { path: { season_id } })`.
+ * The types come from the API itself, so a wrong address, body or answer fails the type check. */
+export async function api<R extends Route>(
+  route: R,
+  request: ApiRequest<R> & { token?: string | null },
+): Promise<Answer<R>> {
+  const { method, address } = fillIn(route, request);
+  const token = request.token;
+  const sent: unknown = request.body;
   const headers: Record<string, string> = {};
-  if (init.token) headers.Authorization = `Bearer ${init.token}`;
-  if (init.body !== undefined) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (sent !== undefined) headers["Content-Type"] = "application/json";
   let res: Response;
   try {
-    res = await fetch(`${apiUrl()}${path}`, {
-      method: init.method ?? "GET",
+    res = await fetch(`${apiUrl()}${address}`, {
+      method,
       headers,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      body: sent === undefined ? undefined : JSON.stringify(sent),
       cache: "no-store",
     });
   } catch {
     throw new ApiError(503, "api-unavailable", "The league server didn't answer.");
   }
-  if (res.status === 204) return undefined as T;
+  if (res.status === 204) return undefined as Answer<R>;
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const detail = (body as { detail?: unknown } | null)?.detail;
@@ -83,5 +60,5 @@ export async function api<T>(
     const message = [d.message, detail].find((m) => typeof m === "string") ?? res.statusText;
     throw new ApiError(res.status, code, message);
   }
-  return body as T;
+  return body as Answer<R>;
 }

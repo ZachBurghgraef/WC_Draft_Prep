@@ -10,6 +10,7 @@ import type {
   BattleStats,
   DefenseBoost,
   Board,
+  BoardAnswer,
   DraftMon,
   DraftRoom,
   DraftStatus,
@@ -17,9 +18,9 @@ import type {
   PoolStandings,
   SavedBattle,
   Season,
+  SeasonAnswer,
   SeasonName,
   SeasonPokemon,
-  TierEntry,
   TimeRange,
   Trades,
   Week,
@@ -35,7 +36,8 @@ export async function currentSeason(): Promise<Season | null> {
 
 /** A League's current Season, or null before there is one. */
 export async function leagueSeason(leagueId: number): Promise<Season | null> {
-  const season = await api<SeasonAnswer | null>(`/leagues/${leagueId}/season`, {
+  const season = await api("GET /leagues/{league_id}/season", {
+    path: { league_id: leagueId },
     token: await sessionToken(),
   });
   return season && filledIn(season);
@@ -45,7 +47,10 @@ export async function leagueSeason(leagueId: number): Promise<Season | null> {
 export async function pastSeason(leagueId: number, seasonId: number): Promise<Season | null> {
   if (!Number.isInteger(seasonId)) return null;
   try {
-    const season = await api<SeasonAnswer>(`/seasons/${seasonId}`, { token: await sessionToken() });
+    const season = await api("GET /seasons/{season_id}", {
+      path: { season_id: seasonId },
+      token: await sessionToken(),
+    });
     return season.league_id === leagueId ? filledIn(season) : null;
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
@@ -56,7 +61,10 @@ export async function pastSeason(leagueId: number, seasonId: number): Promise<Se
 /** Every Season of a League, newest first. */
 export async function leagueSeasons(leagueId: number): Promise<SeasonName[]> {
   try {
-    return await api<SeasonName[]>(`/leagues/${leagueId}/seasons`, { token: await sessionToken() });
+    return await api("GET /leagues/{league_id}/seasons", {
+      path: { league_id: leagueId },
+      token: await sessionToken(),
+    });
   } catch (error) {
     // The site can be deployed before the server has this.
     if (error instanceof ApiError && error.status === 404) return [];
@@ -67,7 +75,8 @@ export async function leagueSeasons(leagueId: number): Promise<SeasonName[]> {
 /** Older Seasons of a League that still have Matches to play, newest first. */
 export async function unfinishedSeasons(leagueId: number): Promise<Season[]> {
   try {
-    const names = await api<SeasonName[]>(`/leagues/${leagueId}/unfinished-seasons`, {
+    const names = await api("GET /leagues/{league_id}/unfinished-seasons", {
+      path: { league_id: leagueId },
       token: await sessionToken(),
     });
     const seasons = await Promise.all(names.map(({ id }) => pastSeason(leagueId, id)));
@@ -102,9 +111,6 @@ export async function seasonOfMatch(
   return null;
 }
 
-// The site can be deployed before the server has these.
-type SeasonAnswer = Omit<Season, "sign_ups" | "rules_fixed"> & Partial<Season>;
-
 function filledIn(season: SeasonAnswer): Season {
   return {
     ...season,
@@ -128,13 +134,16 @@ async function draftRooms(season: Season, statuses: readonly DraftStatus[]): Pro
   return Promise.all(
     season.pools
       .filter((pool) => statuses.includes(pool.draft_status))
-      .map((pool) => api<DraftRoom>(`/pools/${pool.id}/draft`, { token })),
+      .map((pool) => api("GET /pools/{pool_id}/draft", { path: { pool_id: pool.id }, token })),
   );
 }
 
 /** Every Free Agent Trade in the Season, and whether there can be more. */
 export async function seasonTrades(season: Season): Promise<Trades> {
-  return api<Trades>(`/seasons/${season.id}/trades`, { token: await sessionToken() });
+  return api("GET /seasons/{season_id}/trades", {
+    path: { season_id: season.id },
+    token: await sessionToken(),
+  });
 }
 
 /** The Season's weeks with their Matches, and every Pool's standings. No weeks: none are entered. */
@@ -144,8 +153,8 @@ export async function seasonSchedule(
   const token = await sessionToken();
   try {
     const [weeks, standings] = await Promise.all([
-      api<Week[]>(`/seasons/${season.id}/schedule`, { token }),
-      api<PoolStandings[]>(`/seasons/${season.id}/standings`, { token }),
+      api("GET /seasons/{season_id}/schedule", { path: { season_id: season.id }, token }),
+      api("GET /seasons/{season_id}/standings", { path: { season_id: season.id }, token }),
     ]);
     return { weeks, standings };
   } catch (error) {
@@ -162,10 +171,10 @@ export async function myAvailability(
   week: number,
 ): Promise<TimeRange[] | null | undefined> {
   try {
-    const answer = await api<{ times: TimeRange[] } | null>(
-      `/seasons/${season.id}/weeks/${week}/availability`,
-      { token: await sessionToken() },
-    );
+    const answer = await api("GET /seasons/{season_id}/weeks/{number}/availability", {
+      path: { season_id: season.id, number: week },
+      token: await sessionToken(),
+    });
     return answer && answer.times;
   } catch (error) {
     // The site can be deployed before the server has this.
@@ -177,7 +186,8 @@ export async function myAvailability(
 /** Every Match an Admin should look at. */
 export async function matchAlerts(season: Season): Promise<MatchAlert[]> {
   try {
-    return await api<MatchAlert[]>(`/admin/seasons/${season.id}/match-alerts`, {
+    return await api("GET /admin/seasons/{season_id}/match-alerts", {
+      path: { season_id: season.id },
       token: await sessionToken(),
     });
   } catch (error) {
@@ -190,7 +200,8 @@ export async function matchAlerts(season: Season): Promise<MatchAlert[]> {
 /** What each Pokémon has done for each Coach so far, in no order. */
 export async function seasonPokemon(season: Season): Promise<SeasonPokemon[]> {
   try {
-    return await api<SeasonPokemon[]>(`/seasons/${season.id}/pokemon-stats`, {
+    return await api("GET /seasons/{season_id}/pokemon-stats", {
+      path: { season_id: season.id },
       token: await sessionToken(),
     });
   } catch (error) {
@@ -203,7 +214,8 @@ export async function seasonPokemon(season: Season): Promise<SeasonPokemon[]> {
 /** Every move like Iron Defense used in the Season, for `flipsMatchup` to judge. */
 export async function defenseBoosts(season: Season): Promise<DefenseBoost[]> {
   try {
-    return await api<DefenseBoost[]>(`/seasons/${season.id}/defense-boosts`, {
+    return await api("GET /seasons/{season_id}/defense-boosts", {
+      path: { season_id: season.id },
       token: await sessionToken(),
     });
   } catch (error) {
@@ -214,7 +226,8 @@ export async function defenseBoosts(season: Season): Promise<DefenseBoost[]> {
 }
 
 export async function battleStats(leagueId: number, battleId: number): Promise<BattleStats> {
-  return api<BattleStats>(`/leagues/${leagueId}/battles/${battleId}/stats`, {
+  return api("GET /leagues/{league_id}/battles/{battle_id}/stats", {
+    path: { league_id: leagueId, battle_id: battleId },
     token: await sessionToken(),
   });
 }
@@ -222,7 +235,8 @@ export async function battleStats(leagueId: number, battleId: number): Promise<B
 /** A finished Battle to watch again. null: the server can't send it yet. */
 export async function savedBattle(leagueId: number, battleId: number): Promise<SavedBattle | null> {
   try {
-    return await api<SavedBattle>(`/leagues/${leagueId}/battles/${battleId}`, {
+    return await api("GET /leagues/{league_id}/battles/{battle_id}", {
+      path: { league_id: leagueId, battle_id: battleId },
       token: await sessionToken(),
     });
   } catch (error) {
@@ -234,7 +248,8 @@ export async function savedBattle(leagueId: number, battleId: number): Promise<S
 
 /** Every Pokémon in the Season's format with its picture, types and Point Value, sorted by name. */
 export async function seasonMons(season: Season): Promise<DraftMon[]> {
-  const entries = await api<TierEntry[]>(`/seasons/${season.id}/tier-list`, {
+  const entries = await api("GET /seasons/{season_id}/tier-list", {
+    path: { season_id: season.id },
     token: await sessionToken(),
   });
   const species = new Map(listDraftableSpecies(getFormat(season.format_id)).map((s) => [s.id, s]));
@@ -271,9 +286,8 @@ export async function monFacts(season: Season, mons: readonly DraftMon[]): Promi
 }
 
 export async function myBoards(season: Season): Promise<Board[]> {
-  // The site can be deployed before the server has tera_captains.
-  type Answer = Omit<Board, "tera_captains"> & Partial<Board>;
-  const boards = await api<Answer[]>(`/seasons/${season.id}/boards`, {
+  const boards: BoardAnswer[] = await api("GET /seasons/{season_id}/boards", {
+    path: { season_id: season.id },
     token: await sessionToken(),
   });
   return boards.map((b) => ({ ...b, tera_captains: b.tera_captains ?? [] }));
