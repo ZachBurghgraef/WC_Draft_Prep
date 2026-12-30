@@ -14,7 +14,7 @@ export function useAct(): {
     run: (action) => start(async () => setError(await action())),
     pending,
     problem: error && (
-      <p role="alert" className="text-sm text-red-400">
+      <p role="alert" className="text-sm text-bad">
         {error}
       </p>
     ),

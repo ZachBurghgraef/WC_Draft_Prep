@@ -24,7 +24,7 @@ import { SeasonSoFar } from "./season-so-far";
 
 export const metadata: Metadata = { title: "League" };
 
-const BUTTON = "inline-block rounded bg-accent px-3 py-1.5 text-sm font-medium text-background";
+const BUTTON = "btn-main inline-block text-sm";
 
 export default async function LeaguePage({ params }: PageProps<"/leagues/[league]">) {
   const { league } = await params;
@@ -150,7 +150,7 @@ async function WhenYoureFree({ season, week }: { season: Season; week: Week }) {
     );
   }
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent bg-surface p-4 text-sm">
+    <div className="card flex flex-wrap items-center justify-between gap-3 border-accent bg-surface p-4 text-sm">
       <p>
         Say when you can play in week {week.number} by <LocalTime iso={week.deadline} />. If you
         don&apos;t, and haven&apos;t agreed a time, you forfeit your match.
@@ -197,7 +197,7 @@ function MyRoster({
             mon && (
               <li
                 key={speciesId}
-                className={`flex flex-col items-center gap-1 rounded-lg border bg-surface px-1 py-2 text-center text-xs ${
+                className={`card flex flex-col items-center gap-1 bg-surface px-1 py-2 text-center text-xs ${
                   captain ? "border-accent" : "border-border"
                 }`}
               >
@@ -238,7 +238,7 @@ function TeamRow({
   canPrep: boolean;
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-border bg-surface px-4 py-3 text-sm">
+    <li className="card flex flex-wrap items-center gap-x-6 gap-y-2 bg-surface px-4 py-3 text-sm">
       <span className="w-32">
         <span className="block truncate font-medium">{team.coach}</span>
         {showPool && <span className="text-muted">{team.poolName}</span>}
@@ -252,7 +252,7 @@ function TeamRow({
             <li
               key={speciesId}
               title={label}
-              className={`rounded border ${captain ? "border-accent" : "border-transparent"}`}
+              className={`rounded-control border ${captain ? "border-accent" : "border-transparent"}`}
             >
               <Sprite id={mon?.sprite ?? speciesId} size={44} />
               <span className="sr-only">{label}</span>

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { requireCoach } from "@/lib/access/session";
 import { ConfirmButton } from "@/components/confirm-button";
 import { deleteAccount } from "./actions";
+import { LookPicker } from "@/themes/look-picker";
 import { ShowdownNameForm } from "./showdown-name-form";
 
 export const metadata: Metadata = { title: "Account" };
@@ -45,6 +46,11 @@ async function AccountDetails() {
           the battle server while logged in as that name.
         </p>
         <ShowdownNameForm current={coach.showdown_userid} pending={coach.pending_showdown_link} />
+      </div>
+      <div className="space-y-2">
+        <h2 className="font-medium">How the site looks</h2>
+        <p className="text-sm text-muted">Only you see this, and only in this browser.</p>
+        <LookPicker />
       </div>
       <form action="/auth/sign-out" method="post">
         <button className="text-sm text-muted underline hover:text-foreground">Sign out</button>

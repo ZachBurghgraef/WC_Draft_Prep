@@ -6,18 +6,14 @@ import { useReplayFrame } from "@/components/battle-scene/use-replay-frame";
 
 type Props = { id: string; log: string[]; turns: number };
 
-const BUTTON =
-  "rounded-md border border-border px-3 py-1.5 hover:border-accent/60 hover:bg-surface-2 disabled:opacity-50";
+const BUTTON = "btn-quiet";
 
 /** A finished Battle, to watch again. Showdown's scripts only load once someone asks for it. */
 export function ReplayPlayer(props: Props) {
   const [open, setOpen] = useState(false);
   if (open) return <Player {...props} />;
   return (
-    <button
-      onClick={() => setOpen(true)}
-      className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-background hover:opacity-90"
-    >
+    <button onClick={() => setOpen(true)} className="btn-main text-sm">
       Watch the battle
     </button>
   );
@@ -48,7 +44,7 @@ function Player({ id, log, turns }: Props) {
     <section aria-label="Battle replay" className="space-y-3 text-sm">
       {/* The scene is 16 by 9. The play-by-play gets the rest: 20rem beside it, or 14rem below. */}
       <div className="@container">
-        <div className="relative h-[calc(56.25cqw+14rem)] overflow-hidden rounded-lg border border-border bg-surface @3xl:h-[calc((100cqw-20rem)*0.5625)]">
+        <div className="card relative h-[calc(56.25cqw+14rem)] overflow-hidden bg-surface @3xl:h-[calc((100cqw-20rem)*0.5625)]">
           <iframe
             ref={frame}
             title="Battle replay"
@@ -106,7 +102,7 @@ function Player({ id, log, turns }: Props) {
               setSpeed(chosen);
               send({ type: "speed", speed: chosen });
             }}
-            className="rounded-md border border-border bg-surface px-2 py-1.5"
+            className="field bg-surface px-2 py-1.5"
           >
             <option value="slow">Slow</option>
             <option value="normal">Normal</option>

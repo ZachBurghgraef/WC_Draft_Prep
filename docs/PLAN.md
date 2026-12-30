@@ -18,6 +18,7 @@ This is the overview. The detail lives in the files the repo's Matt Pocock skill
 | `docs/research-questions.md` | Project-wide log of open experiments and research questions. |
 | `.scratch/site-structure/spec.md` | The site's sections, landing page, pools and matchup entry. Draft with open questions. |
 | `docs/migrations.md` | How a change to a database table reaches the live server without losing data. |
+| `docs/themes.md` | The site's color and shape themes, and how to add one. |
 | `docs/pr-review.md` | How pull requests are reviewed out loud, and the evidence each one must state. |
 | `docs/agents/` | Config for the skills (local-markdown issues, default triage labels, one domain). |
 

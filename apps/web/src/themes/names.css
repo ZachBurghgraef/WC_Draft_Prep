@@ -1,0 +1,113 @@
+/* The names pages use. A color theme and a shape theme fill them in, and neither knows the other. */
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-scrim: var(--scrim);
+
+  --color-you: var(--you);
+  --color-opponent: var(--opponent);
+  --color-plus-one: var(--plus-one);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-weak: var(--weak);
+  --color-on-weak: var(--on-weak);
+  --color-very-weak: var(--very-weak);
+  --color-on-very-weak: var(--on-very-weak);
+  --color-resist: var(--resist);
+  --color-on-resist: var(--on-resist);
+  --color-resist-well: var(--resist-well);
+  --color-on-resist-well: var(--on-resist-well);
+  --color-immune: var(--immune);
+  --color-on-immune: var(--on-immune);
+  --color-even: var(--even);
+  --color-on-even: var(--on-even);
+  --color-stat-elite: var(--stat-elite);
+  --color-stat-high: var(--stat-high);
+  --color-stat-mid: var(--stat-mid);
+  --color-stat-low: var(--stat-low);
+
+  --radius-control: var(--control-radius);
+  --radius-tile: var(--tile-radius);
+  --radius-card: var(--card-radius);
+  --radius-panel: var(--panel-radius);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Fixed: the same in every theme. Pokémon type colors are in components/type-badge.tsx. */
+@theme inline {
+  --color-discord: #5865f2;
+  --color-discord-hover: #4752c4;
+  --color-on-discord: #ffffff;
+
+  /* Only tell the prep sheet's cards apart, so they mean nothing on their own. */
+  --color-hue-orange: #d9653f;
+  --color-hue-yellow: #e0b13e;
+  --color-hue-lime: #b9cf4a;
+  --color-hue-leaf: #7fae3c;
+  --color-hue-green: #4f9e6c;
+  --color-hue-blue: #4a86b8;
+  --color-hue-indigo: #7183c9;
+  --color-hue-purple: #a45bc4;
+  --color-hue-magenta: #b04f9a;
+  --color-hue-slate: #66758a;
+}
+
+/* Shared parts. A page adds its own layout, and any class beside these wins over them. */
+
+/** The main step on a page. */
+@utility btn-main {
+  border-radius: var(--button-radius);
+  background-color: var(--accent);
+  padding: var(--button-pad-y) var(--button-pad-x);
+  font-weight: var(--button-weight);
+  color: var(--on-accent);
+  box-shadow: var(--button-shadow);
+  &:hover {
+    opacity: 0.9;
+  }
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+/** Every other button that looks like one. */
+@utility btn-quiet {
+  border-radius: var(--button-radius);
+  border: var(--line) solid var(--border);
+  padding: var(--button-pad-y) var(--button-pad-x);
+  &:hover {
+    background-color: var(--surface-2);
+  }
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+/** Text boxes and menus. */
+@utility field {
+  border-radius: var(--field-radius);
+  border: var(--line) solid var(--border);
+  padding: var(--field-pad-y) var(--field-pad-x);
+}
+
+@utility card {
+  border-radius: var(--card-radius);
+  border: var(--line) solid var(--border);
+  box-shadow: var(--card-shadow);
+}
+
+/** A big card that holds a table or a window. */
+@utility panel {
+  border-radius: var(--panel-radius);
+  border: var(--line) solid var(--border);
+  box-shadow: var(--card-shadow);
+}

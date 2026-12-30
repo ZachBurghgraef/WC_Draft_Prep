@@ -9,7 +9,7 @@ import type { Pool, Season } from "@/lib/season/types";
 import { addPool, declineSignUp, removePool, savePool, setOrder, shuffleOrder } from "./actions";
 import { useAct } from "@/lib/season/use-act";
 
-const input = "rounded border border-border bg-surface px-3 py-1.5";
+const input = "field bg-surface";
 const button = `${input} hover:bg-surface-2 disabled:opacity-50`;
 const STATUS = {
   waiting: "Not started",
@@ -125,11 +125,7 @@ function PoolCard({ pool, seasonId }: { pool: Pool; seasonId: number }) {
     run(() => setOrder(pool.id, next));
   };
   return (
-    <div
-      role="group"
-      aria-label={pool.name}
-      className="space-y-3 rounded-lg border border-border bg-surface p-4 text-sm"
-    >
+    <div role="group" aria-label={pool.name} className="card space-y-3 bg-surface p-4 text-sm">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-base font-medium">{pool.name}</h3>
         <span className="text-muted">

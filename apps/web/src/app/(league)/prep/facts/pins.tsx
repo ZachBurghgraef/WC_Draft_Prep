@@ -100,7 +100,7 @@ function BoostMenu({
               router.replace(`${pathname}?${params}`, { scroll: false });
             });
           }}
-          className="h-8 rounded-md border border-border bg-surface-2 px-2 font-normal text-foreground"
+          className="field h-8 bg-surface-2 px-2 font-normal text-foreground"
         >
           <option value="">No boost</option>
           <option value="1">+1</option>
@@ -145,7 +145,7 @@ function PickButton({
       aria-label={`${name}, has a Pin on ${reached} of ${targets.length}${news}`}
       title={`${name} has a Pin on ${reached} of ${targets.length}${news}`}
       onClick={onPick}
-      className={`flex flex-col items-center rounded-lg border py-1 text-xs ${
+      className={`flex flex-col items-center rounded-card border py-1 text-xs ${
         picked
           ? `font-bold ring-2 ring-accent ${SIDES[side].tile}`
           : "border-border bg-surface text-muted hover:bg-surface-2"
@@ -330,7 +330,7 @@ function PinChip({
   const { move, type, item, accuracy, low, high, safer } = pin;
   return (
     <li
-      className={`rounded-md border px-1.5 py-1 whitespace-nowrap ${SIDES[side].tile} ${news ? "ring-1 ring-accent" : ""}`}
+      className={`rounded-tile border px-1.5 py-1 whitespace-nowrap ${SIDES[side].tile} ${news ? "ring-1 ring-accent" : ""}`}
     >
       <span className="flex items-center gap-1 font-bold">
         <TypeBadge type={type} className="w-8 text-[0.6rem]" />

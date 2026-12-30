@@ -24,7 +24,7 @@ export function Explain({
       <span
         id={id}
         popover="auto"
-        className="m-auto max-w-xs rounded-md border border-border bg-surface-2 p-4 text-left text-sm font-normal whitespace-pre-line text-foreground shadow-xl"
+        className="m-auto max-w-xs rounded-tile border border-border bg-surface-2 p-4 text-left text-sm font-normal whitespace-pre-line text-foreground shadow-xl"
       >
         <b className="block">{term}</b>
         {children}

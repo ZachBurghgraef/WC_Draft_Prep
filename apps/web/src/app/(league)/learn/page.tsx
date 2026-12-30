@@ -25,7 +25,7 @@ export default function LearnPage() {
               <li key={lesson.id}>
                 <Link
                   href={`/learn/${lesson.id}`}
-                  className="block h-full rounded-lg border border-border bg-surface p-4 transition hover:border-accent/60 hover:bg-surface-2"
+                  className="card block h-full bg-surface p-4 transition hover:border-accent/60 hover:bg-surface-2"
                 >
                   <h3 className="text-sm font-medium">{lesson.title}</h3>
                   <p className="mt-1 text-sm text-muted">{lesson.summary}</p>

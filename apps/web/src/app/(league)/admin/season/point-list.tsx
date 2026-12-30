@@ -7,10 +7,9 @@ import { importTierList, resetTierList, setTierEntry } from "./actions";
 import { useAct } from "@/lib/season/use-act";
 
 const SHOWN = 50;
-const number =
-  "w-16 rounded border border-border bg-surface px-2 py-1 text-right tabular-nums disabled:opacity-50";
+const number = "field w-16 bg-surface px-2 py-1 text-right tabular-nums disabled:opacity-50";
 const text = (points: number | null) => (points === null ? "" : String(points));
-const input = "rounded border border-border bg-surface px-3 py-1.5 disabled:opacity-50";
+const input = "field bg-surface disabled:opacity-50";
 
 export function PointList({ season, mons }: { season: Season; mons: DraftMon[] }) {
   const [query, setQuery] = useState("");
@@ -167,7 +166,7 @@ function Import({ season }: { season: Season }) {
         rows={8}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        className="w-full rounded border border-border bg-surface px-3 py-2 font-mono text-xs"
+        className="field w-full bg-surface px-3 py-2 font-mono text-xs"
       />
       <div className="flex flex-wrap items-start gap-3">
         <input
@@ -189,7 +188,7 @@ function Import({ season }: { season: Season }) {
               return result.error;
             })
           }
-          className="rounded bg-accent px-3 py-1.5 font-medium text-background disabled:opacity-50"
+          className="btn-main"
         >
           Replace the list
         </button>
@@ -201,7 +200,7 @@ function Import({ season }: { season: Season }) {
       </div>
       {problem}
       {problems.length > 0 && (
-        <div role="alert" className="text-red-400">
+        <div role="alert" className="text-bad">
           <p>Nothing was changed. These lines couldn&apos;t be read:</p>
           <ul className="list-disc pl-5">
             {problems.slice(0, 20).map((line, i) => (

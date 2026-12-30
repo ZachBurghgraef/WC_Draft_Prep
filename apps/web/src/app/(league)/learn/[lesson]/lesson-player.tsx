@@ -8,10 +8,9 @@ import { SpeedChart } from "@/components/speed-chart";
 import { advance, currentOption, start } from "@/lib/learn/progress";
 import type { PlayableLesson, PlayableOption } from "@/lib/learn/types";
 
-const primary =
-  "rounded-md bg-accent px-4 py-2 text-sm font-medium text-background hover:opacity-90 disabled:opacity-50";
+const primary = "btn-main text-sm";
 const secondary =
-  "rounded-md border border-border px-4 py-2 text-sm hover:border-accent/60 hover:bg-surface-2";
+  "rounded-tile border border-border px-4 py-2 text-sm hover:border-accent/60 hover:bg-surface-2";
 
 type Props = {
   lesson: PlayableLesson;
@@ -59,7 +58,7 @@ export function LessonPlayer({ lesson, next }: Props) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,640px)_minmax(18rem,1fr)]">
       <div className="space-y-2">
-        <div className="relative aspect-video overflow-hidden rounded-lg border border-border bg-surface">
+        <div className="card relative aspect-video overflow-hidden bg-surface">
           <iframe
             ref={frame}
             title="Battle replay"
@@ -87,10 +86,7 @@ export function LessonPlayer({ lesson, next }: Props) {
         </div>
       </div>
 
-      <div
-        aria-live="polite"
-        className="flex flex-col gap-4 self-start rounded-lg border border-border bg-surface p-5"
-      >
+      <div aria-live="polite" className="card flex flex-col gap-4 self-start bg-surface p-5">
         {phase === "intro" && (
           <>
             <p className="text-sm leading-6">{lesson.situation}</p>
@@ -125,7 +121,7 @@ export function LessonPlayer({ lesson, next }: Props) {
 
         {phase === "why" && (
           <>
-            <h2 className={`font-medium ${option.best ? "text-emerald-400" : "text-red-400"}`}>
+            <h2 className={`font-medium ${option.best ? "text-good" : "text-bad"}`}>
               {option.best ? "That's the better play" : isMistake ? "What went wrong" : "Not quite"}
             </h2>
             <p className="text-sm leading-6">{option.why}</p>

@@ -271,13 +271,19 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/site-structure/spec.md`, question 4 (2026-12-24)
 - **Status:** open
 
-### How far a site theme reaches, and who picks it
+### Who picks a site theme, and is a light one wanted
 
-- **Question:** Does a theme recolor the whole site or only Home, does the league or each **Coach** pick it, and is a light theme wanted? A trial on 2026-12-30 swapped the seven base colors on Home, the planner and the prep sheet: a second dark palette worked almost untouched, while a light one broke wherever a page writes its own colors (type chart, error text).
-- **Source:** the theming audit (2026-12-30)
+- **Question:** Each **Coach** picks colors and shapes in their own browser (`docs/themes.md`). Should the choice follow them to other devices, should the **League** have a weekly theme, and is a light color theme wanted? In a trial on 2026-12-30, a light palette broke wherever a page wrote its own colors; those now have names, but no light theme has been tried since.
+- **Source:** the theming work (2026-12-30)
 - **Status:** open
 
 ## Closed
+
+### How far a site theme reaches
+
+- **Question:** Does a theme change the whole site or only Home?
+- **Answer:** the whole site, as two separate themes, one for colors and one for shapes (Zach, 2026-12-30). Scenery stays on Home for now, which is our assumption. See `docs/themes.md`.
+- **Status:** closed
 
 ### Which week's Availability is the Weekly Deadline for?
 

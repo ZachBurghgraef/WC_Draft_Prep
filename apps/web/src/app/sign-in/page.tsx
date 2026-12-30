@@ -24,7 +24,7 @@ async function SignInForm({ searchParams }: Pick<PageProps<"/sign-in">, "searchP
   return (
     <div className="space-y-4">
       {error && (
-        <p role="alert" className="rounded border border-red-500/40 bg-red-500/10 p-3 text-sm">
+        <p role="alert" className="rounded-control border border-bad/40 bg-bad/10 p-3 text-sm">
           {error}
         </p>
       )}

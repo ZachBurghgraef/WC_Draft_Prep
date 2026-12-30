@@ -1,0 +1,20 @@
+/* Pill buttons and round cards that lift off the page. */
+[data-shapes="soft"] {
+  --control-radius: 0.5rem;
+  --tile-radius: 0.625rem;
+  --card-radius: 1rem;
+  --panel-radius: 1.25rem;
+
+  --button-radius: 999px;
+  --button-pad-x: 1.125rem;
+  --button-pad-y: 0.5rem;
+  --button-weight: 600;
+  --button-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+
+  --field-radius: 0.75rem;
+  --field-pad-x: 0.875rem;
+  --field-pad-y: 0.5rem;
+
+  --line: 1px;
+  --card-shadow: 0 6px 20px -8px rgb(0 0 0 / 0.45);
+}

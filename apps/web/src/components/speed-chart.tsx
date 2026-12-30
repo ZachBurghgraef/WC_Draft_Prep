@@ -208,7 +208,7 @@ export function SpeedChart({ rows, showPlusOne = true, boostMenu = true, line, o
                 className="absolute top-6 bottom-6 w-px bg-foreground/80"
                 style={{ left: left(at) }}
               >
-                <span className="absolute bottom-full -translate-x-1/2 rounded bg-surface-2 px-2 py-0.5 whitespace-nowrap tabular-nums">
+                <span className="absolute bottom-full -translate-x-1/2 rounded-control bg-surface-2 px-2 py-0.5 whitespace-nowrap tabular-nums">
                   Speed {at}
                 </span>
               </div>
@@ -300,7 +300,7 @@ function BoostMenu({
       aria-label={`Speed boost for ${name}`}
       value={boost}
       onChange={(event) => onChange(Number(event.target.value))}
-      className={`w-18 rounded-md border border-border px-1.5 py-1 scheme-dark ${
+      className={`field w-18 px-1.5 py-1 ${
         boost ? "bg-foreground text-background" : "bg-surface-2 text-muted"
       }`}
     >
@@ -362,7 +362,7 @@ function AssignSpeed({
       onKeyDown={(event) => {
         if (event.key === "Escape") onClose();
       }}
-      className="absolute top-full z-20 w-64 space-y-2 rounded-md border border-border bg-surface-2 p-3 text-sm shadow-xl outline-none"
+      className="absolute top-full z-20 w-64 space-y-2 rounded-tile border border-border bg-surface-2 p-3 text-sm shadow-xl outline-none"
       style={{ left: `clamp(0px, calc(${left} - 8rem), calc(100% - 16rem))` }}
     >
       <label className="flex items-center justify-between gap-2">
@@ -374,7 +374,7 @@ function AssignSpeed({
             setText(event.target.value);
             if (event.target.value) onSpeed(Math.round(event.target.valueAsNumber));
           }}
-          className="w-20 rounded-md border border-border bg-surface px-2 py-1 text-right tabular-nums scheme-dark"
+          className="field w-20 bg-surface px-2 py-1 text-right tabular-nums"
         />
       </label>
       {spreads.length === 0 && (
@@ -392,7 +392,7 @@ function AssignSpeed({
             onAssign(spread);
             onClose();
           }}
-          className="block w-full rounded-md border border-border px-3 py-2 text-left hover:border-accent/60"
+          className="block w-full rounded-tile border border-border px-3 py-2 text-left hover:border-accent/60"
         >
           <span className="block">
             Assign {spread.speed}
