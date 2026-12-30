@@ -55,6 +55,8 @@ router = APIRouter()
 
 # --- Models ---------------------------------------------------------------------------------
 
+DraftStatus = Literal["waiting", "live", "paused", "done"]
+
 
 class SettingsBody(BaseModel):
     roster_size: int = Field(ge=1, le=20)
@@ -86,7 +88,7 @@ class PoolOut(BaseModel):
     id: int
     name: str
     draft_at: datetime | None
-    draft_status: str
+    draft_status: DraftStatus
     order: list[PoolSlotOut]
 
     @classmethod
@@ -164,6 +166,10 @@ class TierEntryBody(BaseModel):
 class TierListImport(BaseModel):
     text: str = Field(max_length=100_000)
     source: str = Field(default="", max_length=200)
+
+
+class TierListImported(BaseModel):
+    problems: list[str]  # the lines that couldn't be read; if there are any, nothing was changed
 
 
 class NewPool(BaseModel):
@@ -271,7 +277,7 @@ class RoomOut(BaseModel):
     pool_id: int
     pool_name: str
     draft_at: datetime | None
-    status: Literal["waiting", "live", "paused", "done"]
+    status: DraftStatus
     version: int
     seconds_left: int | None
     pause_reason: str | None
@@ -497,9 +503,8 @@ def set_tier_entry(
 @router.post("/admin/seasons/{season_id}/tier-list/import")
 def import_tier_list(
     season_id: int, admin: SeasonAdmin, body: TierListImport, store: Seasons
-) -> dict[str, list[str]]:
-    """`problems` lists the lines that couldn't be read; if there are any, nothing was changed."""
-    return {"problems": store.import_tier_list(season_id, body.text, body.source)}
+) -> TierListImported:
+    return TierListImported(problems=store.import_tier_list(season_id, body.text, body.source))
 
 
 @router.post("/admin/seasons/{season_id}/tier-list/reset", status_code=204)

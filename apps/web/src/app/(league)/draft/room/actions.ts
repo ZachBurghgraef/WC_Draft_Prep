@@ -10,18 +10,24 @@ export async function makePick(
   speciesId: string,
   teraCaptain: boolean,
 ): Promise<string | null> {
-  return act("POST", `/pools/${poolId}/draft/picks`, {
-    species_id: speciesId,
-    tera_captain: teraCaptain,
+  return act("POST /pools/{pool_id}/draft/picks", {
+    path: { pool_id: poolId },
+    body: {
+      species_id: speciesId,
+      tera_captain: teraCaptain,
+    },
   });
 }
 
 export async function nameTeraCaptains(poolId: number, species: string[]): Promise<string | null> {
-  return act("PUT", `/pools/${poolId}/tera-captains`, { species_ids: species });
+  return act("PUT /pools/{pool_id}/tera-captains", {
+    path: { pool_id: poolId },
+    body: { species_ids: species },
+  });
 }
 
 export type DraftStep = "start" | "pause" | "resume" | "undo" | "finish";
 
 export async function runDraft(poolId: number, step: DraftStep): Promise<string | null> {
-  return act("POST", `/admin/pools/${poolId}/draft/${step}`);
+  return act("POST /admin/pools/{pool_id}/draft/{step}", { path: { pool_id: poolId, step } });
 }

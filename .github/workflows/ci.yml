@@ -59,6 +59,24 @@ jobs:
       - run: uv sync --locked
       - run: ../../scripts/verify.sh api
 
+  # The site's types are written from the API's own description of what it takes and answers.
+  api-types:
+    name: site and API agree
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+      - run: npm ci
+        working-directory: apps/web
+      - run: uv sync --locked
+        working-directory: services/api
+      - run: scripts/verify.sh api-types
+
   # The Node export and the Python graph builder must agree on dex.json's shape.
   dex-export:
     name: dex export feeds the knowledge graph

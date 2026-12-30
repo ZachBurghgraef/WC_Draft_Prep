@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { api, type Slot } from "@/lib/access/api";
+import { api } from "@/lib/access/api";
 import { adminLeagues, requireCoach, sessionToken } from "@/lib/access/session";
 import {
   leagueSeason,
@@ -67,7 +67,10 @@ async function Setup({ searchParams }: { searchParams: Search }) {
   const [mons, teams, slots] = await Promise.all([
     seasonMons(season),
     seasonTeams(season),
-    api<Slot[]>(`/admin/leagues/${league.league_id}/slots`, { token: await sessionToken() }),
+    api("GET /admin/leagues/{league_id}/slots", {
+      path: { league_id: league.league_id },
+      token: await sessionToken(),
+    }),
   ]);
   return (
     <>

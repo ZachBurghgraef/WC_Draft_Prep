@@ -11,7 +11,10 @@ export async function enterAvailability(
   week: number,
   times: TimeRange[],
 ): Promise<string | null> {
-  const refused = await act("PUT", `/seasons/${seasonId}/weeks/${week}/availability`, { times });
+  const refused = await act("PUT /seasons/{season_id}/weeks/{number}/availability", {
+    path: { season_id: seasonId, number: week },
+    body: { times },
+  });
   if (!refused) revalidatePath(`/leagues/${leagueId}`, "layout");
   return refused;
 }

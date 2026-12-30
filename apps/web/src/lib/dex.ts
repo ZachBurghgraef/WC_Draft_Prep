@@ -30,6 +30,17 @@ export function listDraftableSpecies(format: GameFormat): PlannerSpecies[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** The picture for a Pokémon as a battle log names it. A forme with no picture of its own here, such
+ * as "Gastrodon-East" or "Urshifu-*", gets the one it's a forme of. */
+export function spriteFor(format: GameFormat, name: string): string {
+  const known = format.species();
+  for (let n = name; n; n = n.slice(0, Math.max(n.lastIndexOf("-"), 0))) {
+    const found = known.find((s) => s.name === n);
+    if (found) return found.sprite;
+  }
+  return name.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
 export type BaseStats = Readonly<Record<StatId, number>>;
 
 /** Every species' base stats by id, in the form it fights in. */
