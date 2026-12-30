@@ -271,6 +271,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/site-structure/spec.md`, question 4 (2026-12-24)
 - **Status:** open
 
+### How far a site theme reaches, and who picks it
+
+- **Question:** Does a theme recolor the whole site or only Home, does the league or each **Coach** pick it, and is a light theme wanted? A trial on 2026-12-30 swapped the seven base colors on Home, the planner and the prep sheet: a second dark palette worked almost untouched, while a light one broke wherever a page writes its own colors (type chart, error text).
+- **Source:** the theming audit (2026-12-30)
+- **Status:** open
+
 ## Closed
 
 ### Which week's Availability is the Weekly Deadline for?
