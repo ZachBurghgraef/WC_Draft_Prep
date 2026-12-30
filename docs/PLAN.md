@@ -289,6 +289,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     **Roster** and the League bans, and only **Tera Captains** can Terastallize.
   - [x] Every finished **Match** is saved with its **Full Log**, input log, **Spectator View** and both exact **Teams**,
     and decides the result (ADR 0016).
+  - [x] The Battle page shows a scrimmage's stats when it ends, and saves nothing.
   - [ ] `/battle` page embedding the official client with an open-in-new-tab fallback.
 - [ ] **M4 Scheduling and results.** Admin-entered matchups with an optional
   round-robin start, hidden rivalry weeks, availability entry and time matching,
