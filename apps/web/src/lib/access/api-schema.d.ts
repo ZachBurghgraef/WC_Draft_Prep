@@ -1504,6 +1504,10 @@ export interface components {
             slot_id: number;
             /** Tera Captains */
             tera_captains: string[];
+            /** Upcoming */
+            upcoming: components["schemas"]["RosterMon"][];
+            /** Upcoming Captains */
+            upcoming_captains: string[];
         };
         /** EventBody */
         EventBody: {
@@ -2165,6 +2169,11 @@ export interface components {
             dropped: string;
             /** Slot Id */
             slot_id: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
         };
         /** TradesOut */
         TradesOut: {

@@ -191,3 +191,16 @@ def week_end(starts_on: date, next_starts_on: date | None, zone: str) -> datetim
     if next_starts_on is not None:
         after = min(after, next_starts_on)
     return datetime.combine(after, clock_time(), ZoneInfo(zone))
+
+
+def trade_starts(
+    made_at: datetime, weeks: Sequence[date], day: int, time: str, zone: str
+) -> datetime:
+    """When a Free Agent Trade counts: at once in the first half of a week, up to its Weekly
+    Deadline, and otherwise when that week is over. `weeks` are the days they start, in order. A
+    trade outside every week counts at once."""
+    for i, starts_on in enumerate(weeks):
+        end = week_end(starts_on, weeks[i + 1] if i + 1 < len(weeks) else None, zone)
+        if deadline(starts_on, day, time, zone) <= made_at < end:
+            return end
+    return made_at

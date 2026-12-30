@@ -16,6 +16,7 @@ from sqlalchemy import Connection, Engine, Row, delete, func, insert, select, up
 
 from wcd_api.access.store import Clock, utc_now
 from wcd_api.battles.tables import battles
+from wcd_api.refusals import Refused
 from wcd_api.schedule.rules import (
     FORFEIT_DIFFERENTIAL,
     MATCH_LENGTH,
@@ -57,12 +58,8 @@ TIMES_POSTPONED = (
 )
 
 
-class ScheduleError(Exception):
-    """A refused change. `code` is stable; the message is written for the person."""
-
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
+class ScheduleError(Refused):
+    """A refused change to the Schedule or a Match."""
 
 
 @dataclass(frozen=True)

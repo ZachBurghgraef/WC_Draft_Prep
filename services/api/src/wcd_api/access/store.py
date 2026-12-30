@@ -43,6 +43,7 @@ from sqlalchemy import (
 
 from wcd_api.db import UtcDateTime, metadata
 from wcd_api.prep.tables import prep_notes, prep_sets
+from wcd_api.refusals import Refused
 from wcd_api.schedule.arrivals import note_arrival
 from wcd_api.schedule.tables import (
     arrivals,
@@ -208,12 +209,8 @@ class BattlePasses:
             self._expiry = {k: end for k, end in self._expiry.items() if k[1] != session_id}
 
 
-class AccessError(Exception):
-    """A refused access step. `code` is stable and safe to show (the web app maps it to text)."""
-
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
+class AccessError(Refused):
+    """A refused access step."""
 
 
 @dataclass(frozen=True)

@@ -22,11 +22,14 @@ export type TierEntry = Schemas["TierEntryOut"];
 export type Board = Schemas["BoardOut"];
 export type BoardAnswer = FromOlderServer<Board, "tera_captains">;
 export type RosterPick = Schemas["RosterPick"];
-export type DraftCoach = FromOlderServer<Schemas["DraftCoach"], "problems">;
+export type DraftCoach = FromOlderServer<
+  Schemas["DraftCoach"],
+  "problems" | "upcoming" | "upcoming_captains"
+>;
 export type DraftRoom = Omit<Schemas["RoomOut"], "coaches"> & { coaches: DraftCoach[] };
 /** A Free Agent Trade. */
-export type Trade = Schemas["TradeOut"];
-export type Trades = Schemas["TradesOut"];
+export type Trade = FromOlderServer<Schemas["TradeOut"], "starts_at">;
+export type Trades = Omit<Schemas["TradesOut"], "trades"> & { trades: Trade[] };
 
 /** A Pokémon with what the planner and draft room show about it. */
 export interface DraftMon {

@@ -23,13 +23,11 @@ from __future__ import annotations
 import hmac
 import os
 from datetime import datetime
-from functools import lru_cache
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import Engine, create_engine
 
 from wcd_api.access.discord import DiscordClient, DiscordSettings, HttpDiscordClient
 from wcd_api.access.store import (
@@ -40,74 +38,25 @@ from wcd_api.access.store import (
     SlotInfo,
     client_network,
 )
-from wcd_api.db import bring_up_to_date
+from wcd_api.membership import AdminOfSlot, CurrentCoach, LeagueAdmin, bearer
+from wcd_api.refusals import Refused
+from wcd_api.stores import Store
 
-DEFAULT_DATABASE_URL = "sqlite:///wcd.sqlite3"
 DEFAULT_SITE_URL = "http://localhost:3000"
 DEFAULT_SHOWDOWN_CLIENT_URL = "https://play.pokemonshowdown.com/~~localhost:8000"
 
 router = APIRouter()
 
 
-@lru_cache(maxsize=1)
-def get_engine() -> Engine:
-    """The API's database, brought up to date before anything reads it."""
-    engine = create_engine(os.environ.get("WCD_DATABASE_URL", DEFAULT_DATABASE_URL))
-    bring_up_to_date(engine)
-    return engine
-
-
-@lru_cache(maxsize=1)
-def get_store() -> AccessStore:
-    id_key = os.environ.get("WCD_ID_KEY")
-    if not id_key:
-        raise RuntimeError("Set WCD_ID_KEY, the key that scrambles Discord IDs (deploy/README.md).")
-    return AccessStore(get_engine(), id_key=id_key)
-
-
 def get_discord() -> DiscordClient:
     settings = DiscordSettings.from_env()
     if settings is None:
-        raise HTTPException(503, "Discord sign-in isn't configured on this server.")
+        raise Refused("not-configured", "Discord sign-in isn't configured on this server.")
     return HttpDiscordClient(settings)
 
 
 def battle_server_key() -> str | None:
     return os.environ.get("WCD_BATTLE_SERVER_KEY") or None
-
-
-Store = Annotated[AccessStore, Depends(get_store)]
-
-
-def refuse(err: AccessError, status: int = 403) -> HTTPException:
-    return HTTPException(status, {"code": err.code, "message": str(err)})
-
-
-def _bearer(authorization: str | None) -> str | None:
-    if authorization and authorization.lower().startswith("bearer "):
-        return authorization[7:].strip() or None
-    return None
-
-
-def current_coach(store: Store, authorization: Annotated[str | None, Header()] = None) -> Coach:
-    """Every route that isn't public depends on this: no valid session, no access."""
-    token = _bearer(authorization)
-    coach = store.coach_for_session(token) if token else None
-    if coach is None:
-        raise HTTPException(
-            401,
-            {"code": "signed-out", "message": "Sign in first."},
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    return coach
-
-
-CurrentCoach = Annotated[Coach, Depends(current_coach)]
-
-
-def require_admin(coach: Coach, league_id: int) -> None:
-    if not coach.is_admin_of(league_id):
-        raise HTTPException(403, {"code": "admins-only", "message": "Only league admins can."})
 
 
 # --- Models ---------------------------------------------------------------------------------
@@ -216,11 +165,8 @@ def sign_in_with_discord(
     store: Store,
     discord: Annotated[DiscordClient, Depends(get_discord)],
 ) -> SessionOut:
-    try:
-        identity = discord.identify(body.code, body.redirect_uri)
-        result = store.sign_in(identity, body.invite)
-    except AccessError as err:
-        raise refuse(err) from None
+    identity = discord.identify(body.code, body.redirect_uri)
+    result = store.sign_in(identity, body.invite)
     return SessionOut(
         session_token=result.session_token,
         coach=CoachOut.of(result.coach),
@@ -230,7 +176,7 @@ def sign_in_with_discord(
 
 @router.post("/auth/sign-out", status_code=204)
 def sign_out(store: Store, authorization: Annotated[str | None, Header()] = None) -> None:
-    token = _bearer(authorization)
+    token = bearer(authorization)
     if token:
         store.sign_out(token)
 
@@ -242,19 +188,13 @@ def me(coach: CurrentCoach, store: Store) -> CoachOut:
 
 @router.delete("/me", status_code=204)
 def delete_me(coach: CurrentCoach, store: Store) -> None:
-    try:
-        store.delete_account(coach.id)
-    except AccessError as err:
-        raise refuse(err, 409) from None
+    store.delete_account(coach.id)
 
 
 @router.post("/me/showdown-link", status_code=201)
 def request_showdown_link(body: ShowdownName, coach: CurrentCoach, store: Store) -> LinkRequestOut:
     """Nothing is linked yet: the code proves ownership once typed on the Battle Server."""
-    try:
-        req = store.request_showdown_link(coach.id, body.name)
-    except AccessError as err:
-        raise refuse(err, 422) from None
+    req = store.request_showdown_link(coach.id, body.name)
     return LinkRequestOut(
         showdown_userid=req.showdown_userid, code=req.code, expires_at=req.expires_at
     )
@@ -281,10 +221,7 @@ class BattleTicketOut(BaseModel):
 def create_battle_ticket(
     _: CurrentCoach, store: Store, authorization: Annotated[str | None, Header()] = None
 ) -> BattleTicketOut:
-    try:
-        return BattleTicketOut(ticket=store.create_battle_ticket(_bearer(authorization) or ""))
-    except AccessError as err:
-        raise refuse(err, 401) from None
+    return BattleTicketOut(ticket=store.create_battle_ticket(bearer(authorization) or ""))
 
 
 @router.get("/battle-pass/{ticket}")
@@ -295,7 +232,7 @@ def open_battle_server(ticket: str, store: Store, network: Network) -> Response:
         store.use_battle_ticket(ticket, network)
     except AccessError as err:
         if err.code != "hidden-address":
-            raise refuse(err, 404) from None
+            raise
         site = (os.environ.get("WCD_SITE_URL") or DEFAULT_SITE_URL).rstrip("/")
         target = f"{site}/battle?problem=hidden-address"
     return RedirectResponse(target, 303, headers={"Cache-Control": "no-store"})
@@ -313,10 +250,7 @@ def battle_server_gate(store: Store, network: Network) -> None:
 
 @router.get("/invites/{token}")
 def invite_preview(token: str, store: Store) -> InvitePreview:
-    try:
-        info = store.invite_info(token)
-    except AccessError as err:
-        raise refuse(err, 404) from None
+    info = store.invite_info(token)
     return InvitePreview(
         status=info.status,
         league_name=info.league_name,
@@ -329,50 +263,30 @@ def invite_preview(token: str, store: Store) -> InvitePreview:
 
 
 @router.get("/admin/leagues/{league_id}/slots")
-def list_slots(league_id: int, coach: CurrentCoach, store: Store) -> list[SlotOut]:
-    require_admin(coach, league_id)
+def list_slots(league_id: int, admin: LeagueAdmin, store: Store) -> list[SlotOut]:
     return [SlotOut.of(s) for s in store.slots_in(league_id)]
 
 
 @router.post("/admin/leagues/{league_id}/slots", status_code=201)
-def create_slot(league_id: int, body: NewSlot, coach: CurrentCoach, store: Store) -> SlotOut:
-    require_admin(coach, league_id)
+def create_slot(league_id: int, body: NewSlot, admin: LeagueAdmin, store: Store) -> SlotOut:
     return SlotOut.of(store.create_slot(league_id, body.label))
 
 
-def _admin_slot(slot_id: int, coach: Coach, store: AccessStore) -> SlotInfo:
-    try:
-        slot = store.slot(slot_id)
-    except AccessError as err:
-        raise refuse(err, 404) from None
-    require_admin(coach, slot.league_id)
-    return slot
-
-
 @router.post("/admin/slots/{slot_id}/invite", status_code=201)
-def create_invite(slot_id: int, coach: CurrentCoach, store: Store) -> InviteOut:
-    _admin_slot(slot_id, coach, store)
-    try:
-        invite = store.create_invite(slot_id)
-    except AccessError as err:
-        raise refuse(err, 409) from None
+def create_invite(slot_id: int, slot: AdminOfSlot, store: Store) -> InviteOut:
+    invite = store.create_invite(slot_id)
     return InviteOut(token=invite.token, slot_id=invite.slot_id, expires_at=invite.expires_at)
 
 
 @router.delete("/admin/slots/{slot_id}/invite")
-def revoke_invite(slot_id: int, coach: CurrentCoach, store: Store) -> dict[str, int]:
-    _admin_slot(slot_id, coach, store)
+def revoke_invite(slot_id: int, slot: AdminOfSlot, store: Store) -> dict[str, int]:
     return {"revoked": store.revoke_invites(slot_id)}
 
 
 @router.delete("/admin/slots/{slot_id}/coach", status_code=204)
-def remove_coach(slot_id: int, coach: CurrentCoach, store: Store) -> None:
+def remove_coach(slot_id: int, slot: AdminOfSlot, store: Store) -> None:
     """Deletes the account too, unless the Coach holds a slot in another League."""
-    _admin_slot(slot_id, coach, store)
-    try:
-        store.remove_from_slot(slot_id)
-    except AccessError as err:
-        raise refuse(err, 409) from None
+    store.remove_from_slot(slot_id)
 
 
 # --- Battle Server --------------------------------------------------------------------------
@@ -400,8 +314,5 @@ def battle_server_admission(name: str, store: Store) -> dict[str, Any]:
 @router.post("/battle-server/showdown-link", dependencies=[Depends(require_battle_server)])
 def battle_server_confirm_link(body: LinkConfirm, store: Store) -> dict[str, Any]:
     """The owner of a registered Showdown name typed `/leaguelink CODE` while logged in as it."""
-    try:
-        coach = store.confirm_showdown_link(body.name, body.code)
-    except AccessError as err:
-        raise refuse(err, 422) from None
+    coach = store.confirm_showdown_link(body.name, body.code)
     return {"linked": True, "coach": coach.display_name}

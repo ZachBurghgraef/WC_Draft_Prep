@@ -12,9 +12,9 @@ from access_fixtures import BATTLE_SERVER_KEY, League
 from sqlalchemy import create_engine, text
 
 from wcd_api import main
-from wcd_api.access import routes
 from wcd_api.access.store import AccessError, AccessStore, DiscordIdentity
 from wcd_api.dev.fake_discord import user_for
+from wcd_api.stores import get_store
 
 
 def dump(league: League) -> str:
@@ -51,7 +51,7 @@ def test_the_same_person_is_recognized_only_with_the_same_key(league: League) ->
     league.admin()
     assert league.sign_in("zach")[0] == 200
     other = AccessStore(league.engine, id_key="another-key", clock=league.clock)
-    main.app.dependency_overrides[routes.get_store] = lambda: other
+    main.app.dependency_overrides[get_store] = lambda: other
     status, body = league.sign_in("zach")
     assert (status, body["detail"]["code"]) == (403, "needs-invite")  # type: ignore[index]
 
