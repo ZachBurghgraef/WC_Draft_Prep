@@ -1,7 +1,7 @@
 // Test helper: an overlay install of the pinned pokemon-showdown package in a temp folder, the
 // same files the Dockerfile copies in, started on a free port. Hard links keep the copy cheap.
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync, copyFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync, copyFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,7 +33,7 @@ export function buildOverlay(extraConfig: string): string {
   copyFileSync(join(here, "config/config.js"), config);
   writeFileSync(config, `${extraConfig}\n`, { flag: "a" });
   copyFileSync(join(here, "config/custom-formats.js"), join(dest, "dist/config/custom-formats.js"));
-  for (const file of ["wcd-roster-login.js", "wcd-privacy.js", "wcd-league-battles.js"]) {
+  for (const file of readdirSync(join(here, "chat-plugins"))) {
     const plugin = join(dest, "dist/server/chat-plugins", file);
     rmSync(plugin, { force: true });
     copyFileSync(join(here, "chat-plugins", file), plugin);

@@ -11,13 +11,15 @@ interface Report {
   ended_at: string;
 }
 const plugin = require("../chat-plugins/wcd-league-battles.js") as {
-  Refused: new (status: number, detail?: object) => Error;
-  apiClient: (opts: object) => { report: (battle: object) => Promise<unknown> };
   createQueue: (opts: object) => {
     add: (report: Report) => string;
     deliver: (file: string) => Promise<string>;
     retry: () => Promise<void>;
   };
+};
+
+const { Refused } = require("../chat-plugins/wcd-league-api.js") as {
+  Refused: new (status: number, detail?: object) => Error;
 };
 
 let dir: string;
@@ -58,7 +60,7 @@ describe("finished battles waiting for the API", () => {
     let refuse = true;
     let time = Date.parse(battle(1).ended_at);
     const send = vi.fn(() =>
-      refuse ? Promise.reject(new plugin.Refused(422)) : Promise.resolve({}),
+      refuse ? Promise.reject(new Refused(422)) : Promise.resolve({}),
     );
     const q = queue(send, () => time);
     await q.deliver(q.add(battle(1)));
@@ -76,19 +78,5 @@ describe("finished battles waiting for the API", () => {
     const send = vi.fn();
     await queue(send).retry();
     expect(send).not.toHaveBeenCalled();
-  });
-
-  it("tells a refusal from an API that's away or has the wrong key", async () => {
-    const answers = (status: number, body: string) => {
-      const fetchImpl = () => Promise.resolve(new Response(body, { status }));
-      return plugin.apiClient({ apiUrl: "http://api", key: "k", fetchImpl }).report({});
-    };
-    const detail = JSON.stringify({ detail: { code: "already-decided", message: "No match left." } });
-    await expect(answers(409, detail)).rejects.toThrow(plugin.Refused);
-    await expect(answers(409, detail)).rejects.toThrow("No match left.");
-    await expect(answers(422, '{"detail":[{"loc":[]}]}')).rejects.toThrow(plugin.Refused);
-    for (const status of [401, 500, 502]) {
-      await expect(answers(status, "<html>")).rejects.not.toThrow(plugin.Refused);
-    }
   });
 });

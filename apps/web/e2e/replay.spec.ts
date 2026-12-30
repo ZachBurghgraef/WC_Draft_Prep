@@ -79,7 +79,14 @@ test("a coach watches a finished battle again on the match's page", async ({ pag
     await coach.context().setExtraHTTPHeaders({ "X-WCD-Client-IP": "8.8.8.8" });
     await coach.goto("/leagues");
     await coach.getByRole("link", { name: /Replay Test League/ }).click();
-    await coach.getByRole("link", { name: /^(Surge vs Sabrina|Sabrina vs Surge)$/ }).click();
+    await coach
+      .getByText(/Week 1/)
+      .last()
+      .click(); // it's in the past, so it's folded up
+    await coach
+      .getByRole("link", { name: /^(Surge vs Sabrina|Sabrina vs Surge)$/ })
+      .last()
+      .click();
     const opened = coach.waitForEvent("popup");
     await coach.getByRole("link", { name: "Play this match" }).click();
     const client = await opened;

@@ -12,12 +12,12 @@
 // the API is down or this server restarts. The files hold Showdown names and chat, which the API
 // takes out (ADR 0013), so they aren't kept longer than needed.
 //
-// CommonJS, and copied into dist/server/chat-plugins/, like wcd-roster-login.js, which explains the
-// WCD_API_URL and WCD_BATTLE_SERVER_KEY settings.
+// CommonJS, and copied into dist/server/chat-plugins/, like wcd-roster-login.js.
 "use strict";
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { leagueApi, Refused } = require("./wcd-league-api.js");
 
 const MATCH_FORMAT = "gen9wcdraftmatch";
 const QUEUE = "logs/wcd-battles"; // in the volume that outlives the container
@@ -44,41 +44,6 @@ const messages = {
   notSaved: (why) => `Not saved to the league site: ${why}`,
   willRetry: "The league site didn't answer. The battle is kept here and will be sent again.",
 };
-
-/** The API refused, and asking again won't help. */
-class Refused extends Error {
-  constructor(status, detail) {
-    const { code = "", message = `the league site answered ${status}.` } = detail || {};
-    super(message);
-    this.code = code;
-  }
-}
-
-function apiClient({
-  apiUrl = process.env.WCD_API_URL || "http://api:8000",
-  key = process.env.WCD_BATTLE_SERVER_KEY,
-  fetchImpl = globalThis.fetch,
-} = {}) {
-  const call = async (path, body) => {
-    if (!key) throw new Error("WCD_BATTLE_SERVER_KEY is not set");
-    const res = await fetchImpl(`${apiUrl.replace(/\/$/, "")}/battle-server${path}`, {
-      method: body ? "POST" : "GET",
-      headers: { "X-WCD-Battle-Server-Key": key, "Content-Type": "application/json" },
-      body: body && JSON.stringify(body),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (res.ok) return res.json();
-    const { detail } = await res.json().catch(() => ({}));
-    // 401 is a wrong key: ours to fix, so keep the Battle and try again.
-    if (res.status >= 500 || res.status === 401) throw new Error(`answered ${res.status}`);
-    throw new Refused(res.status, detail);
-  };
-  return {
-    checkTeam: (name, team) => call("/team-check", { name, team }),
-    startMatch: (p1, p2) => call("/match", { p1, p2 }),
-    report: (battle) => call("/battles", battle),
-  };
-}
 
 const forCheck = ({ name, species, ability, item, moves }) => ({
   species: species || name,
@@ -253,7 +218,7 @@ function say(room, text) {
 }
 
 const log = (msg) => console.log(`[wcd-league-battles] ${msg}`);
-const api = apiClient();
+const api = leagueApi();
 const queue = createQueue({ dir: QUEUE, send: api.report, log });
 let stopCheckingTeams = () => {};
 let stopStartingMatches = () => {};
@@ -296,8 +261,6 @@ module.exports = {
     clearInterval(retrying);
   },
   // For tests:
-  Refused,
-  apiClient,
   checkTeams,
   startMatches,
   createQueue,

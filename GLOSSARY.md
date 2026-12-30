@@ -133,6 +133,10 @@ _Avoid_: Bye week, makeup week, overtime
 A scheduled meeting of two **Coaches** in a **Season**, played as one **Battle** (best of one), whose result counts toward standings.
 _Avoid_: Game, set, series
 
+**Match Pass**:
+What a **Coach** gets by pressing "Play this match" on a **Match's** page: it says which **Match** their next **Battle** in the league format is for. Both **Coaches** need one for the same **Match**.
+_Avoid_: License, code, ticket (the one that opens the **Battle Server** to a network)
+
 **Match Window**:
 The ±5 hours around a **Match's** agreed time in which both **Coaches** must show up; if the **Battle** doesn't happen inside it, the **Match** is **Postponed**.
 _Avoid_: Grace period, check-in window
@@ -168,6 +172,10 @@ _Avoid_: KO margin, diff, point differential
 **Battle**:
 One Pokémon Showdown battle between two **Teams**.
 _Avoid_: Game, fight
+
+**Scrimmage**:
+A **Battle** on the **Battle Server** that doesn't count, against another **Coach**, in a format of its own.
+_Avoid_: Practice battle, friendly, scrim (in writing)
 
 **Team**:
 The 6 Pokémon from a **Roster** brought to one **Battle**, each with a **Set**.

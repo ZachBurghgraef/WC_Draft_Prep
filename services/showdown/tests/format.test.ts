@@ -8,6 +8,9 @@ const SCRIMMAGE_FORMAT = "gen9wcdraftscrimmage";
 
 // Seam: the real validator and simulator, with our format file copied in as the Docker image does.
 const require = createRequire(import.meta.url);
+const { Refused } = require("../chat-plugins/wcd-league-api.js") as {
+  Refused: new (status: number, detail?: object) => Error;
+};
 const { MATCH_FORMAT, messages } = require("../chat-plugins/wcd-league-battles.js") as {
   MATCH_FORMAT: string;
   messages: Record<string, unknown>;
@@ -171,7 +174,6 @@ describe("checking a Team before a Match", () => {
 
 describe("starting a Match", () => {
   const plugin = require("../chat-plugins/wcd-league-battles.js") as {
-    Refused: new (status: number, detail?: object) => Error;
     startMatches: (opts: object) => () => void;
   };
   const fine = { problems: [], may_tera: [] as number[] };
@@ -221,7 +223,7 @@ describe("starting a Match", () => {
   it("doesn't start one that nobody pressed Play for, and tells both", async () => {
     const message = 'Surge has to press "Play this match" first.';
     const { started, told } = await begin(() =>
-      Promise.reject(new plugin.Refused(409, { code: "no-pass", message })),
+      Promise.reject(new Refused(409, { code: "no-pass", message })),
     );
     expect(started).toBe(false);
     for (const text of told) expect(text).toContain(message);
