@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createLeague, signInWithDiscord } from "./stack";
+import { createLeague, signInWithDiscord, startFromRoundRobin } from "./stack";
 
 // M4: an Admin enters the Schedule and results by hand, in a League of its own. Battles that decide
 // a Match are covered by services/showdown/tests and services/api/tests/battles.
@@ -38,8 +38,7 @@ test("an admin enters the schedule and results, and two coaches postpone a match
   // A round robin of two is one week. She adds a secret one, long before it starts.
   await page.goto("/admin");
   await page.getByRole("main").getByRole("link", { name: "Schedule", exact: true }).click();
-  await page.getByLabel("First day of week 1").fill("2026-01-05");
-  await page.getByRole("button", { name: "Start from a round robin" }).click();
+  await startFromRoundRobin(page, "2026-01-05");
   await expect(page.getByLabel("Kind of week 2")).toHaveValue("catch-up");
   await page.getByRole("button", { name: "Add a week" }).click();
   await page.getByLabel("Kind of week 2").selectOption("rivalry");

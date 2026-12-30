@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { pokemon, ScriptedCoach } from "./scripted-coach";
-import { createLeague, E2E, runApiModule, signInWithDiscord } from "./stack";
+import { createLeague, pressPlay, runApiModule, signInWithDiscord } from "./stack";
 
 // Whole battles through the real site, API and Battle Server (the pinned Showdown with our overlay).
 // Two scripted Coaches play them, so Showdown's own client isn't covered here. Surge attacks and
@@ -82,27 +82,22 @@ test("a league match is played for the season both coaches chose", async ({ page
     runApiModule("wcd_api.dev.two_seasons", league, surge.name, sabrina.name),
   ) as [{ match: number }, { match: number }];
   const matchPage = (match: number) => `/leagues/${league}/matches/${match}`;
-  async function pressPlay(coach: Page, match: number) {
-    await coach.context().setExtraHTTPHeaders({ "X-WCD-Client-IP": "8.8.8.8" });
+  async function choose(coach: Page, match: number) {
     await coach.goto(matchPage(match));
-    const opened = coach.waitForEvent("popup");
-    await coach.getByRole("link", { name: "Play this match" }).click();
-    const client = await opened;
-    await expect(client).toHaveURL(E2E.apiEnv.WCD_SHOWDOWN_CLIENT_URL);
-    await client.close();
+    await pressPlay(coach);
   }
 
   const format = "gen9wcdraftmatch";
   surge.send(`|/challenge ${sabrina.name}, ${format}`);
   await surge.waitFor(/\|popup\|[^]*Play this match/);
 
-  await pressPlay(page, season2.match);
-  await pressPlay(rivalPage, season1.match);
+  await choose(page, season2.match);
+  await choose(rivalPage, season1.match);
   await surge.challenge(sabrina, format);
   await sabrina.waitFor(/\|popup\|Your league match didn't start/);
   await surge.waitFor(/\|popup\|Your league match didn't start/);
 
-  await pressPlay(rivalPage, season2.match);
+  await choose(rivalPage, season2.match);
   await surge.challenge(sabrina, format);
   await surge.waitFor(/This is your Season 2 week 1 match/);
   const room = await playedRoom(surge, format);
