@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { createLeague, signInWithDiscord } from "./stack";
+import { createLeague, signInWithDiscord, startFromRoundRobin } from "./stack";
 
 // M1 season setup and M2 live draft, from an empty League to finished Rosters. It has a League of
 // its own, so it can't get in the way of the other tests.
@@ -299,8 +299,7 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await expect(page.getByText("Saved.")).toBeVisible();
   await page.goto("/admin/schedule");
   const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  await page.getByLabel("First day of week 1").fill(yesterday);
-  await page.getByRole("button", { name: "Start from a round robin" }).click();
+  await startFromRoundRobin(page, yesterday);
   await page.getByRole("button", { name: "Save the schedule" }).click();
   await expect(page.getByRole("status")).toHaveText("Everything is saved.");
   await page.goto("/leagues");

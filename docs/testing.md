@@ -15,8 +15,11 @@ seed and snapshot pair in the restart test. Install dependencies first (`npm ci`
 | `services/api` | `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy` (strict) | `uv run pytest` |
 | `services/showdown` | (plain JS plugin, no linter yet) | `npm test` (Vitest; `tests/end-to-end.test.ts` starts the real pinned server with our overlay) |
 
-The browser tests start three servers (`apps/web/playwright.config.ts`): the site, the API on a
-throwaway SQLite file, and the Discord stand-in, so they need `uv sync` in `services/api` too. A
+The browser tests start four servers (`apps/web/playwright.config.ts`): the site, the API on a
+throwaway SQLite file, the Discord stand-in and the real Battle Server
+(`services/showdown/tests/serve.ts`), so they need `uv sync` in `services/api` and `npm ci` in
+`services/showdown` too. `e2e/full-match.spec.ts` plays a whole league Match and a Scrimmage through
+all of them, with two scripted Coaches (`e2e/scripted-coach.ts`) in place of Showdown's client. A
 `setup` project creates the league and signs its first Admin in; other tests reuse that session.
 
 `npm run check` in `apps/web` runs lint, types, format and unit tests in one go. CI also runs

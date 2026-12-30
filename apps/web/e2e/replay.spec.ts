@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { createLeague, E2E, signInWithDiscord } from "./stack";
+import { createLeague, E2E, signInWithDiscord, startFromRoundRobin, pressPlay } from "./stack";
 
 // M6: watching a finished Battle again, from the Battle Server's report to the match page.
 
@@ -69,14 +69,12 @@ test("a coach watches a finished battle again on the match's page", async ({ pag
     ).toBeVisible();
   }
   await page.goto("/admin/schedule");
-  await page.getByLabel("First day of week 1").fill("2026-01-05");
-  await page.getByRole("button", { name: "Start from a round robin" }).click();
+  await startFromRoundRobin(page, "2026-01-05");
   await page.getByRole("button", { name: "Save the schedule" }).click();
   await expect(page.getByRole("status")).toHaveText("Everything is saved.");
 
   // Both press "Play this match", so the battle server knows which one they're about to play.
   for (const coach of [page, sabrina]) {
-    await coach.context().setExtraHTTPHeaders({ "X-WCD-Client-IP": "8.8.8.8" });
     await coach.goto("/leagues");
     await coach.getByRole("link", { name: /Replay Test League/ }).click();
     await coach
@@ -87,11 +85,7 @@ test("a coach watches a finished battle again on the match's page", async ({ pag
       .getByRole("link", { name: /^(Surge vs Sabrina|Sabrina vs Surge)$/ })
       .last()
       .click();
-    const opened = coach.waitForEvent("popup");
-    await coach.getByRole("link", { name: "Play this match" }).click();
-    const client = await opened;
-    await expect(client).toHaveURL(E2E.apiEnv.WCD_SHOWDOWN_CLIENT_URL);
-    await client.close();
+    await pressPlay(coach);
   }
   const started = await page.request.post(`${E2E.apiUrl}/battle-server/match`, {
     headers: key,
