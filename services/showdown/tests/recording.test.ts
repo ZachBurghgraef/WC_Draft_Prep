@@ -56,15 +56,7 @@ describe("finished battles waiting for the API", () => {
     expect(readdirSync(dir)).toEqual([]);
   });
 
-  it("are dropped if they weren't a match", async () => {
-    const q = queue(() =>
-      Promise.reject(new Refused(409, { code: "not-a-match", message: "No match left." })),
-    );
-    expect(await q.deliver(q.add(battle(1)))).toBe("No match left.");
-    expect(readdirSync(dir)).toEqual([]);
-  });
-
-  it("are set aside for two weeks if the API can't read them, and don't block the rest", async () => {
+  it("are set aside for two weeks if the API refuses them, and don't block the rest", async () => {
     let refuse = true;
     let time = Date.parse(battle(1).ended_at);
     const send = vi.fn(() =>

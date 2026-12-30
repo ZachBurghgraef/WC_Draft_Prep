@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
 import { requireCoach } from "@/lib/access/session";
 import { canAnswer, playableHours } from "@/lib/season/availability";
-import { leagueSeason, myAvailability, seasonSchedule } from "@/lib/season/load";
+import { leagueSeason, myAvailability, pastSeason, seasonSchedule } from "@/lib/season/load";
 import { AvailabilityForm } from "./availability-form";
 
 export const metadata: Metadata = { title: "When you can play" };
@@ -12,11 +12,16 @@ export const metadata: Metadata = { title: "When you can play" };
 /** Where a Coach says when they're free in one week, which nobody else sees. */
 export default async function AvailabilityPage({
   params,
+  searchParams,
 }: PageProps<"/leagues/[league]/weeks/[week]">) {
   const { league, week: number } = await params;
   const coach = await requireCoach();
   const slot = coach.slots.find((s) => String(s.league_id) === league);
-  const season = slot && (await leagueSeason(slot.league_id));
+  if (!slot) notFound();
+  const { season: asked } = await searchParams;
+  const season = asked
+    ? await pastSeason(slot.league_id, Number(asked))
+    : await leagueSeason(slot.league_id);
   if (!season) notFound();
   const { weeks } = await seasonSchedule(season);
   const week = weeks.find((w) => String(w.number) === number);
@@ -29,7 +34,8 @@ export default async function AvailabilityPage({
         <p className="text-sm">
           <Link href={`/leagues/${league}`} className="text-muted hover:text-foreground">
             ← {slot.league_name}
-          </Link>
+          </Link>{" "}
+          <span className="text-muted">· {season.name}</span>
         </p>
         <h1 className="text-2xl font-semibold">When can you play in week {week.number}?</h1>
       </header>

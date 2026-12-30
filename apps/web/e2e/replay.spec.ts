@@ -74,6 +74,32 @@ test("a coach watches a finished battle again on the match's page", async ({ pag
   await page.getByRole("button", { name: "Save the schedule" }).click();
   await expect(page.getByRole("status")).toHaveText("Everything is saved.");
 
+  // Both press "Play this match", so the battle server knows which one they're about to play.
+  for (const coach of [page, sabrina]) {
+    await coach.context().setExtraHTTPHeaders({ "X-WCD-Client-IP": "8.8.8.8" });
+    await coach.goto("/leagues");
+    await coach.getByRole("link", { name: /Replay Test League/ }).click();
+    await coach
+      .getByText(/Week 1/)
+      .last()
+      .click(); // it's in the past, so it's folded up
+    await coach
+      .getByRole("link", { name: /^(Surge vs Sabrina|Sabrina vs Surge)$/ })
+      .last()
+      .click();
+    const opened = coach.waitForEvent("popup");
+    await coach.getByRole("link", { name: "Play this match" }).click();
+    const client = await opened;
+    await expect(client).toHaveURL(E2E.apiEnv.WCD_SHOWDOWN_CLIENT_URL);
+    await client.close();
+  }
+  const started = await page.request.post(`${E2E.apiUrl}/battle-server/match`, {
+    headers: key,
+    data: { p1: { name: "replaysurge", team: [] }, p2: { name: "replaysabrina", team: [] } },
+  });
+  expect(started.status()).toBe(200);
+  const { match_id } = (await started.json()) as { match_id: number };
+
   // A Battle recorded from our real server: Garchomp against Blissey, over in 4 turns.
   const recorded = JSON.parse(
     readFileSync(
@@ -83,7 +109,7 @@ test("a coach watches a finished battle again on the match's page", async ({ pag
   ) as Record<string, unknown>;
   const report = await page.request.post(`${E2E.apiUrl}/battle-server/battles`, {
     headers: key,
-    data: { ...recorded, p1: "replaysurge", p2: "replaysabrina" },
+    data: { ...recorded, match_id, p1: "replaysurge", p2: "replaysabrina" },
   });
   expect(report.status()).toBe(201);
 

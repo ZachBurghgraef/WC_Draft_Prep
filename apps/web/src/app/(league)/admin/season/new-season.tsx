@@ -39,7 +39,7 @@ export function NewSeason({
           name.trim() && (
             <ConfirmButton
               label="Create season"
-              warning={`Everyone will see ${name.trim()} instead of ${replacing}. It copies these settings and point values, and coaches sign up again.`}
+              warning={`Everyone will see ${name.trim()} instead of ${replacing}. It copies these settings and point values, and coaches sign up again. Matches left in ${replacing} can still be played.`}
               action={() => createSeason(leagueId, name.trim())}
             />
           )

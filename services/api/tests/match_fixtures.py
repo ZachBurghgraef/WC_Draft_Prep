@@ -7,6 +7,7 @@ from datetime import date
 from typing import Any
 
 from access_fixtures import BATTLE_SERVER_KEY, League
+from httpx import Response
 from room_fixtures import Room
 from sqlalchemy import insert, update
 
@@ -64,6 +65,7 @@ def _set(species: str, **more: Any) -> dict[str, Any]:
 
 def report(**changes: Any) -> dict[str, Any]:
     return {
+        "match_id": 1,
         "room_id": "battle-gen9wcdraftmatch-1",
         "format_id": "gen9wcdraftmatch",
         "p1": "Zach Attack",
@@ -112,6 +114,30 @@ def the_match(room: Room, number: int = 1) -> dict[str, Any]:
     week = next(w for w in r.json() if w["number"] == number)
     found: dict[str, Any] = week["matches"][0]
     return found
+
+
+def press(room: Room, match_id: int, *who: str) -> None:
+    """ "Play this match" on the Match's page."""
+    for person in who or ("zach", "misty"):
+        path = f"/seasons/{room.season_id}/matches/{match_id}/pass"
+        r = room.league.client.put(path, headers=getattr(room, person))
+        assert r.status_code == 204, r.text
+
+
+def start(
+    room: Room,
+    p1: str = "Zach Attack",
+    p2: str = "Misty W",
+    teams: dict[str, list[str]] | None = None,
+) -> Response:
+    """What the Battle Server asks before a Battle."""
+    brought = teams or {"p1": ["Star", "Mon 3"], "p2": ["Mon 1", "Mon 2"]}
+    body = {
+        side: {"name": name, "team": [{"species": s} for s in brought[side]]}
+        for side, name in (("p1", p1), ("p2", p2))
+    }
+    r: Response = room.league.client.post("/battle-server/match", json=body, headers=SERVER)
+    return r
 
 
 def tell(room: Room, **changes: Any) -> tuple[int, dict[str, Any]]:

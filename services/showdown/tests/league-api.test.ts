@@ -13,7 +13,7 @@ interface LeagueApi {
   checkAdmission: (userid: string) => Promise<string>;
   confirmLink: (userid: string, code: string) => Promise<string | null>;
   checkTeam: (name: string, team: object[]) => Promise<object>;
-  nextMatch: (p1: string, p2: string) => Promise<object>;
+  startMatch: (p1: object, p2: object) => Promise<object>;
   report: (battle: object) => Promise<object>;
 }
 const { leagueApi, Refused } = require("../chat-plugins/wcd-league-api.js") as {
@@ -94,21 +94,24 @@ describe("the link to the league API", () => {
   });
 
   it("asks which match this is", async () => {
-    const found = await answering("match to play").nextMatch("zachattack", "mistyw");
-    expect(found).toEqual({ match_id: 1, week_number: 1 });
-    const err = await failure(answering("no match to play").nextMatch("mistyw", "brock"));
+    const start = (name: "match to play" | "match nobody pressed play for") => {
+      const { p1, p2 } = examples[name].request.body;
+      return answering(name).startMatch(p1, p2);
+    };
+    expect(await start("match to play")).toEqual(examples["match to play"].answer);
+    const err = await failure(start("match nobody pressed play for"));
     expect(err).toBeInstanceOf(Refused);
-    expect(err.message).toBe(examples["no match to play"].answer.detail.message);
+    expect(err.message).toBe(examples["match nobody pressed play for"].answer.detail.message);
   });
 
   it("sends a finished battle", async () => {
     const battle = { room_id: "battle-1" };
     expect(await answering("finished battle", battle).report(battle)).toEqual({ battle_id: 1 });
     const err = await failure(
-      answering("finished battle that wasn't a match", battle).report(battle),
+      answering("finished battle between two others", battle).report(battle),
     );
     expect(err).toBeInstanceOf(Refused);
-    expect(err.code).toBe("not-a-match"); // the queue deletes the battle on this code
+    expect(err.code).toBe("not-your-match");
   });
 
   it("tells a refusal from an API that's away or has the wrong key", async () => {

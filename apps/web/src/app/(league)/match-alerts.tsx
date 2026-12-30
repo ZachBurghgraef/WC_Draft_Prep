@@ -4,9 +4,19 @@ import { alertText, coachNames } from "@/lib/season/schedule";
 import type { Season, Week } from "@/lib/season/types";
 
 /** For Admins: the Matches that need them. Nothing when there are none. */
-export async function MatchAlerts({ season, weeks }: { season: Season; weeks: Week[] }) {
+export async function MatchAlerts({
+  season,
+  weeks,
+  older = false,
+}: {
+  season: Season;
+  weeks: Week[];
+  /** Whether a newer Season has started, so the heading has to say which one this is. */
+  older?: boolean;
+}) {
   const alerts = await matchAlerts(season);
   if (alerts.length === 0) return null;
+  const title = `Matches that need an admin${older ? ` in ${season.name}` : ""}`;
   const names = coachNames(season);
   const name = (slot: number) => names.get(slot) ?? "A coach who left";
   const matches = new Map(
@@ -14,8 +24,8 @@ export async function MatchAlerts({ season, weeks }: { season: Season; weeks: We
   );
   return (
     <section className="card space-y-3 border-accent bg-surface p-4">
-      <h2 className="text-lg font-medium">Matches that need an admin</h2>
-      <ul aria-label="Matches that need an admin" className="space-y-2 text-sm">
+      <h2 className="text-lg font-medium">{title}</h2>
+      <ul aria-label={title} className="space-y-2 text-sm">
         {alerts.map((alert) => {
           const found = matches.get(alert.match_id);
           if (!found) return null;

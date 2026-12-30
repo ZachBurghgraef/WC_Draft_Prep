@@ -65,8 +65,8 @@ function leagueApi({
     },
     /** What stops this Team from playing, and which places in it may Terastallize. */
     checkTeam: (name, team) => call("/team-check", { name, team }),
-    /** The Match these two are about to play. */
-    nextMatch: (p1, p2) => call(`/match?${new URLSearchParams({ p1, p2 })}`),
+    /** The Match these two ({ name, team }) are about to play, and what stops either Team. */
+    startMatch: (p1, p2) => call("/match", { p1, p2 }),
     /** A finished Battle. */
     report: (battle) => call("/battles", battle),
   };

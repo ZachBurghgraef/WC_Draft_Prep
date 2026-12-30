@@ -8,19 +8,21 @@ import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
 import {
   leagueSeason,
-  myAvailability,
   seasonMons,
   seasonSchedule,
   seasonTeams,
   seasonTrades,
+  unfinishedSeasons,
 } from "@/lib/season/load";
 import { weekToAnswer } from "@/lib/season/availability";
 import { opponentsOf, type Team } from "@/lib/season/teams";
 import { dayText, joiningNextWeek, tradesLeft } from "@/lib/season/trades";
-import type { DraftMon, Pool, Season, Trades, Week } from "@/lib/season/types";
+import type { DraftMon, Pool, Season, Trades } from "@/lib/season/types";
 import { MonFace, TILE_GRID } from "../../draft/mon-tile";
 import { MatchAlerts } from "../../match-alerts";
+import { Leftovers } from "./leftovers";
 import { SeasonSoFar } from "./season-so-far";
+import { WhenYoureFree } from "./when-youre-free";
 
 export const metadata: Metadata = { title: "League" };
 
@@ -31,7 +33,10 @@ export default async function LeaguePage({ params }: PageProps<"/leagues/[league
   const coach = await requireCoach();
   const slot = coach.slots.find((s) => String(s.league_id) === league);
   if (!slot) notFound();
-  const season = await leagueSeason(slot.league_id);
+  const [season, unfinished] = await Promise.all([
+    leagueSeason(slot.league_id),
+    unfinishedSeasons(slot.league_id),
+  ]);
   const pool = season?.pools.find((p) => p.id === season.my_pool_id);
   return (
     <section className="space-y-8">
@@ -49,6 +54,9 @@ export default async function LeaguePage({ params }: PageProps<"/leagues/[league
           </p>
         )}
       </header>
+      {unfinished.map((old) => (
+        <Leftovers key={old.id} season={old} isAdmin={slot.is_admin} />
+      ))}
       {season ? (
         <Rosters season={season} pool={pool} isAdmin={slot.is_admin} />
       ) : (
@@ -130,35 +138,6 @@ async function Rosters({
       )}
       {trades.trades.length > 0 && <TradeLog trades={trades} byId={byId} />}
     </>
-  );
-}
-
-/** Asks for the Coach's Availability, which they forfeit without. */
-async function WhenYoureFree({ season, week }: { season: Season; week: Week }) {
-  const times = await myAvailability(season, week.number);
-  if (times === undefined) return null;
-  const href = `/leagues/${season.league_id}/weeks/${week.number}`;
-  if (times) {
-    return (
-      <p className="text-sm text-muted">
-        You&apos;ve said when you can play in week {week.number}.{" "}
-        <Link href={href} className="text-accent underline">
-          Change it
-        </Link>{" "}
-        until <LocalTime iso={week.deadline} />.
-      </p>
-    );
-  }
-  return (
-    <div className="card flex flex-wrap items-center justify-between gap-3 border-accent bg-surface p-4 text-sm">
-      <p>
-        Say when you can play in week {week.number} by <LocalTime iso={week.deadline} />. If you
-        don&apos;t, and haven&apos;t agreed a time, you forfeit your match.
-      </p>
-      <Link href={href} className={BUTTON}>
-        Say when you&apos;re free
-      </Link>
-    </div>
   );
 }
 
