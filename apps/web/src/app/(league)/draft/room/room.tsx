@@ -45,7 +45,7 @@ export function Room({
       {room.am_admin && <AdminControls room={room} />}
       {room.status === "done" && me && me.current.length > 0 && (
         <TeraCaptains
-          key={me.tera_captains.join()}
+          key={(me.upcoming_captains ?? me.tera_captains).join()}
           poolId={room.pool_id}
           me={me}
           settings={settings}

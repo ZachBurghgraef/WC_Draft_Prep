@@ -208,7 +208,7 @@ the core spec, ADR 0008 and the question tickets.
   items unreleased in SV. 5-minute pick timer: if it runs out the turn is skipped and the coach
   makes a catch-up pick on their next turn, never sooner. Missed picks add up. Async drafting comes later.
 - **Free agency:** up to five free-agent trades per coach in the first half of the season; no
-  coach-to-coach trades.
+  coach-to-coach trades. A trade made after a week's deadline counts from the next week.
 - **Schedule:** an admin enters the matchups (a round robin can be the starting point), and can
   hide a rivalry week's matchups until that week, plus a catch-up week at the end.
 - **Matches:** coaches enter availability by a weekly deadline (set at season setup, default
@@ -276,8 +276,8 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     **Tier List**. `wcd_api.dev.smogon_tier_list` makes a new snapshot from a newer sheet.
   - [x] **Admins** can open a past **Season** at `/admin/season` and correct its rules and **Tier List** once every
     **Draft** in it is finished. A **Roster** that no longer fits is labelled, never changed (ADR 0015).
-- [x] **M2 Draft planner and live draft.** Planner with point budget, type coverage and saved
-  boards. Live snake draft room with the pick timer, skipped and catch-up picks, admin pause and
+- [x] **M2 Draft planner and live draft.** Planner with point budget, type coverage, saved
+  boards and two Pokémon compared side by side. Live snake draft room with the pick timer, skipped and catch-up picks, admin pause and
   undo, Tera Captains chosen with the pick or after the draft (ADR 0015). Planner, draft and trades
   follow one set of rules (`shared/draft-rules.json`). Both show the Tier List as a draft board, one
   column per Point Value with Tera Captain prices.

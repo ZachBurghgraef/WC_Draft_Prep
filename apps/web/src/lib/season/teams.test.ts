@@ -82,6 +82,26 @@ describe("drafted Rosters", () => {
     });
   });
 
+  it("keep a trade that starts next week apart from this week's Roster", () => {
+    const late = {
+      ...coach(1, ["garchomp", "clefable"], ["clefable"]),
+      upcoming: [
+        { species_id: "garchomp", points: 10 },
+        { species_id: "heatran", points: 12 },
+      ],
+      upcoming_captains: ["heatran"],
+    };
+    const [team] = draftedTeams([room(1, "done", [late])]);
+    expect(team).toMatchObject({
+      picks: [{ speciesId: "garchomp" }, { speciesId: "clefable" }],
+      teraCaptains: ["clefable"],
+      upcoming: {
+        picks: [{ speciesId: "garchomp" }, { speciesId: "heatran" }],
+        teraCaptains: ["heatran"],
+      },
+    });
+  });
+
   it("leave out a Coach who never picked anyone", () => {
     expect(draftedTeams([room(1, "done", [coach(1, []), coach(2, ["heatran"])])])).toHaveLength(1);
   });

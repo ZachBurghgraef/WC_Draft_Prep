@@ -15,20 +15,21 @@ from rdflib import Graph
 from rdflib.query import ResultRow
 from sqlalchemy.exc import SQLAlchemyError
 
-from wcd_api.access.routes import current_coach, get_store
 from wcd_api.access.routes import router as access_router
 from wcd_api.battles.routes import router as battles_router
 from wcd_api.home import router as home_router
 from wcd_api.jobs import JobRegistry
 from wcd_api.kg import build_graph, load_dex
 from wcd_api.kg.query import query_local
+from wcd_api.membership import current_coach
 from wcd_api.not_built import NotBuiltYet, answer_not_built
 from wcd_api.prep.routes import router as prep_router
 from wcd_api.recommender.routes import router as recommender_router
+from wcd_api.refusals import Refused, answer_refused
 from wcd_api.schedule.routes import get_schedules
 from wcd_api.schedule.routes import router as schedule_router
-from wcd_api.season.routes import get_seasons
 from wcd_api.season.routes import router as season_router
+from wcd_api.stores import get_seasons, get_store
 
 DEFAULT_CORS_ORIGINS = "http://localhost:3000"
 PURGE_SECONDS = 10 * 60
@@ -122,6 +123,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.add_exception_handler(Refused, answer_refused)
 
 jobs = JobRegistry()
 

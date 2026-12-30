@@ -1,6 +1,7 @@
 import { Sprite } from "@/components/sprite";
 import { TypeBadge } from "@/components/type-badge";
 import type { DraftMon } from "@/lib/season/types";
+import { BOXES } from "./swap/delta";
 
 /** A list of tiles that fits as many across as there's room for. */
 export const TILE_GRID = "grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2";
@@ -64,6 +65,7 @@ export function MonButton({
   refused,
   disabled = false,
   pressed,
+  leaving = false,
   onClick,
 }: {
   mon: DraftMon;
@@ -72,6 +74,8 @@ export function MonButton({
   refused?: string;
   disabled?: boolean;
   pressed?: boolean;
+  /** Choosing it takes it off the team, so it turns red. */
+  leaving?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -83,7 +87,9 @@ export function MonButton({
       onClick={onClick}
       className={`${FACE} text-center disabled:opacity-40 ${
         pressed
-          ? "border-accent bg-accent/10 font-bold ring-2 ring-accent"
+          ? leaving
+            ? `${BOXES.out} font-bold ring-2 ring-red-400`
+            : "border-accent bg-accent/10 font-bold ring-2 ring-accent"
           : "border-border bg-surface enabled:hover:bg-surface-2"
       }`}
     >

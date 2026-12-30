@@ -3,6 +3,8 @@
 After the Draft, a Coach may drop a Pokémon from their Roster and take one nobody in their Pool
 has. The Draft's own record never changes: a Roster is what was drafted with the trades applied in
 order.
+
+A trade made before a week's Weekly Deadline counts in that week, and a later one from the next.
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ class Trade:
     dropped: str  # species id
     added: str
     points: int  # what the added one costs
+    dropped_captain: bool = False
 
 
 def after_trades(drafted: Rosters, trades: Iterable[Trade]) -> dict[int, list[Pick]]:
@@ -71,4 +74,4 @@ def check_trade(
         raise DraftError(
             "over-budget", f"That costs {entry.points} points and you'd have {left} to spend."
         )
-    return Trade(slot_id, drop, add, entry.points)
+    return Trade(slot_id, drop, add, entry.points, dropped_captain=drop in captains)

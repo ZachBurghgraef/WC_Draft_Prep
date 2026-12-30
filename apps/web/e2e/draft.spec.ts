@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createLeague, signInWithDiscord } from "./stack";
 
 // M1 season setup and M2 live draft, from an empty League to finished Rosters. It has a League of
@@ -291,6 +291,41 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await gary.goto("/draft/room");
   await expect(gary.getByText(/This is how the draft went/)).toBeVisible();
 
+  // Once a week's deadline has passed, a trade waits for the next week.
+  await page.goto("/admin/season");
+  await page.getByLabel(/^Weekly deadline/).selectOption("First day of the week");
+  await page.getByLabel("Deadline time").fill("00:00");
+  await page.getByRole("button", { name: "Save rules" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.goto("/admin/schedule");
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  await page.getByLabel("First day of week 1").fill(yesterday);
+  await page.getByRole("button", { name: "Start from a round robin" }).click();
+  await page.getByRole("button", { name: "Save the schedule" }).click();
+  await expect(page.getByRole("status")).toHaveText("Everything is saved.");
+  await page.goto("/leagues");
+  await page.getByRole("link", { name: /Draft Test League/ }).click();
+  await page.getByRole("link", { name: "Trade for a free agent" }).click();
+  await page
+    .getByRole("region", { name: "Who to drop" })
+    .getByRole("button", { name: /Pelipper/ })
+    .click();
+  await page.getByRole("textbox", { name: "Search free agents" }).fill("Pikachu");
+  await agents
+    .getByRole("button", { name: /^Pikachu/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Trade Pelipper for Pikachu" }).click();
+  await page.getByRole("button", { name: "Yes, trade Pelipper for Pikachu" }).click();
+  await expect(page.getByText("Joining next week: Pikachu.")).toBeVisible();
+  await expect(mine).toContainText("Pelipper");
+  await expect(mine).not.toContainText("Pikachu");
+  await expect(page.getByRole("list", { name: "Free agent trades" })).toContainText(
+    /, for matches from /,
+  );
+  await page.getByRole("link", { name: "Trade for a free agent" }).click();
+  await expect(page.getByRole("region", { name: "Who to drop" })).toContainText("Pikachu");
+
   // A league you aren't in looks like it doesn't exist.
   await page.goto("/leagues/9999");
   await expect(page.getByText(/could not be found/)).toBeVisible();
@@ -487,6 +522,20 @@ test("the planner, the draft and trades all follow the same rules", async ({ pag
   const problems = page.getByRole("status", { name: "What the draft wouldn't allow" });
   await expect(problems).toHaveCount(0);
 
+  // Comparing two formes shows what a swap would do, and changes nothing on the board.
+  const compare = page.getByRole("region", { name: "Compare two Pokémon" });
+  await compare.getByLabel("First Pokémon to compare").fill("rotom-wash");
+  await compare.getByRole("button", { name: "Rotom-Mow" }).click();
+  await expect(compare.getByLabel("Second Pokémon to compare")).toHaveValue("Rotom-Mow");
+  await expect(compare.getByText(/14 → 18/)).toBeVisible();
+  const list = (within: Locator, name: string) => within.getByRole("list", { name, exact: true });
+  await expect(list(compare, "Team typing: worse")).toContainText("Fire: 1 weak, was 0");
+  await expect(list(compare, "Team typing: better")).toContainText("Ground: 0 weak, was 1");
+  await expect(list(compare, "Key moves: worse")).toHaveText("Hydro Pump");
+  await expect(list(compare, "Key moves: better")).toHaveText("Leaf Storm");
+  await expect(page.getByText("14 of 22 points left")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
+
   // When an Admin changes the rules, the board stays as saved and says what's wrong.
   await setPrices("ban");
   await page.goto("/planner");
@@ -524,8 +573,29 @@ test("the planner, the draft and trades all follow the same rules", async ({ pag
   await expect(mow).toBeDisabled();
   await expect(mow).toHaveAccessibleName(secondForme);
   await mine.getByRole("button", { name: /Rotom-Wash/ }).click();
+
+  // Pointing at a free agent, with the mouse or the keyboard, shows what the swap would change.
+  const changes = page.getByRole("region", { name: "What the trade changes" });
+  const types = list(changes, "Your team against each type");
+  await expect(types).not.toContainText(/better|worse/);
+  await mow.hover();
+  await expect(changes).toContainText("Rotom-Wash for Rotom-Mow");
+  await expect(changes).toContainText(/Points left 11 \+6/);
+  await expect(types).toContainText(/Ground: .* better/);
+  await expect(types).toContainText(/Fire: .* worse/);
+  await page.getByRole("heading", { name: "Free agent trade" }).hover();
+  await expect(types).not.toContainText(/better|worse/);
+  await mow.focus();
+  await expect(types).toContainText(/Fire: .* worse/);
+
+  // Choosing it opens the full comparison, which can be closed and opened again.
   await mow.click();
-  await expect(page.getByText("You'd have 11 points left.")).toBeVisible();
+  const both = page.getByRole("dialog", { name: "Rotom-Wash compared with Rotom-Mow" });
+  await expect(both.getByText(/5 → 11/)).toBeVisible();
+  await expect(list(both, "Key moves: better")).toHaveText("Leaf Storm");
+  await page.keyboard.press("Escape");
+  await expect(both).toHaveCount(0);
+  await page.getByRole("button", { name: "Compare them" }).click();
   await page.getByRole("button", { name: "Trade Rotom-Wash for Rotom-Mow" }).click();
   await page.getByRole("button", { name: "Yes, trade Rotom-Wash for Rotom-Mow" }).click();
   await expect(page.getByRole("list", { name: "Your roster" })).toContainText("Rotom-Mow");

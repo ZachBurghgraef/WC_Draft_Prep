@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DraftTabs } from "@/app/(league)/draft/tabs";
-import { listDraftableSpecies, typeChart } from "@/lib/dex";
+import { baseStatsById, listDraftableSpecies, typeChart } from "@/lib/dex";
 import { getFormat } from "@/lib/format";
 import { limitsOf } from "@/lib/season/draft-rules";
 import { currentSeason, myBoards, seasonMons } from "@/lib/season/load";
@@ -25,6 +25,7 @@ async function Planner() {
   const season = await currentSeason();
   const format = getFormat(season?.format_id);
   const { types, chart } = typeChart(format);
+  const facts = { types, chart, stats: baseStatsById(format), formatId: format.id };
   if (!season) {
     // Nothing to spend or save yet, but the type coverage still works.
     const mons = listDraftableSpecies(format).map((s) => ({
@@ -44,8 +45,7 @@ async function Planner() {
           mons={mons}
           boards={[]}
           limits={{ rosterSize: 8, pointBudget: null, teraCaptains: 0, teraBudget: 0 }}
-          types={types}
-          chart={chart}
+          {...facts}
         />
       </>
     );
@@ -63,8 +63,7 @@ async function Planner() {
         mons={mons}
         boards={boards}
         limits={limitsOf(season.settings)}
-        types={types}
-        chart={chart}
+        {...facts}
       />
     </>
   );
