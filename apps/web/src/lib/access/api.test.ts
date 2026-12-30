@@ -16,6 +16,6 @@ describe("what a refused request says", () => {
     ["a list of bad values, which isn't for people", [{ loc: ["name"] }], "As HTTP says it"],
   ])("%s", async (_, detail, message) => {
     answer(422, { detail });
-    await expect(api("/anything")).rejects.toMatchObject({ status: 422, message });
+    await expect(api("GET /me", {})).rejects.toMatchObject({ status: 422, message });
   });
 });
