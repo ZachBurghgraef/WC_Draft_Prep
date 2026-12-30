@@ -8,3 +8,4 @@ next-env.d.ts
 playwright-report/
 test-results/
 AGENTS.md
+src/lib/access/api-schema.d.ts

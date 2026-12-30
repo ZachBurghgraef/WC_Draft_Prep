@@ -8,8 +8,7 @@ import type { ScrimmageStats } from "@/lib/season/types";
 // hands it over, so the page that asked has the only copy.
 export async function POST() {
   try {
-    const stats = await api<Omit<ScrimmageStats, "sprites"> | null>("/me/scrimmage-stats", {
-      method: "POST",
+    const stats = await api("POST /me/scrimmage-stats", {
       token: await sessionToken(),
     });
     if (!stats) return Response.json(null);

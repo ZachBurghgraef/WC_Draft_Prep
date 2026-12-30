@@ -49,8 +49,11 @@ test("a lesson still works when Showdown can't be reached", async ({ page }) => 
   await page.route("https://play.pokemonshowdown.com/**", (route) => route.abort());
   await page.goto("/learn/status");
   await expect(page.getByText("Loading the replay")).toBeVisible();
-  await page.clock.fastForward(20_000);
-  await expect(page.getByText("The replay couldn't load")).toBeVisible();
+  // The server already sends "Loading", so the page may not have started its timer yet.
+  await expect(async () => {
+    await page.clock.fastForward(20_000);
+    await expect(page.getByText("The replay couldn't load")).toBeVisible({ timeout: 500 });
+  }).toPass();
   await page.getByRole("button", { name: "Watch the mistake" }).click();
   await expect(page.getByText("You took a hit for nothing")).toBeVisible();
 });

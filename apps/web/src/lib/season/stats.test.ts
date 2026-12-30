@@ -104,7 +104,7 @@ describe("the best defense", () => {
 
   it("counts hits in full from an API that doesn't send item saves yet", () => {
     const older = mon("dodrio", 0, 1, { absorbed: 99, healed: 0 });
-    delete (older as Partial<SeasonPokemon>).saved_by_item;
+    delete older.saved_by_item;
     expect(bestDefense([older], [])[0]?.absorbed).toBe(99);
   });
 });

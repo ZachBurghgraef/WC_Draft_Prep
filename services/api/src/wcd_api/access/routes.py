@@ -30,7 +30,14 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from wcd_api.access.discord import DiscordClient, DiscordSettings, HttpDiscordClient
-from wcd_api.access.store import AccessError, AccessStore, Coach, SlotInfo, client_network
+from wcd_api.access.store import (
+    AccessError,
+    AccessStore,
+    Coach,
+    InviteStatus,
+    SlotInfo,
+    client_network,
+)
 from wcd_api.membership import AdminOfSlot, CurrentCoach, LeagueAdmin, bearer
 from wcd_api.refusals import Refused
 from wcd_api.stores import Store
@@ -85,7 +92,7 @@ class CoachOut(BaseModel):
     display_name: str
     discord_username: str
     showdown_userid: str | None
-    pending_showdown_link: PendingLinkOut | None = None
+    pending_showdown_link: PendingLinkOut | None
     slots: list[SlotOut]
 
     @classmethod
@@ -143,7 +150,7 @@ class InviteOut(BaseModel):
 
 
 class InvitePreview(BaseModel):
-    status: str
+    status: InviteStatus
     league_name: str
     slot_label: str
     expires_at: datetime

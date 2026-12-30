@@ -9,7 +9,8 @@ import type { Pairing, ScheduleBody } from "@/lib/season/schedule-draft";
 /** Every Pool's round robin, a list for each week. Nothing is saved. */
 export async function suggestRoundRobin(seasonId: number): Promise<Pairing[][] | string> {
   try {
-    return await api<Pairing[][]>(`/admin/seasons/${seasonId}/round-robin`, {
+    return await api("GET /admin/seasons/{season_id}/round-robin", {
+      path: { season_id: seasonId },
       token: await sessionToken(),
     });
   } catch (err) {
@@ -19,7 +20,10 @@ export async function suggestRoundRobin(seasonId: number): Promise<Pairing[][] |
 
 /** Answers null, or what to tell the Admin. The API checks they are one. */
 export async function saveSchedule(seasonId: number, body: ScheduleBody): Promise<string | null> {
-  const refused = await act("PUT", `/admin/seasons/${seasonId}/schedule`, body);
+  const refused = await act("PUT /admin/seasons/{season_id}/schedule", {
+    path: { season_id: seasonId },
+    body: body,
+  });
   if (!refused) revalidatePath("/", "layout");
   return refused;
 }

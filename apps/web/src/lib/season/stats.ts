@@ -69,9 +69,7 @@ export function bestDefense(
   const defenders = pokemon.map((p) => ({
     ...p,
     // The API is deployed by hand, so the site can be live before it sends this.
-    absorbed: Math.round(
-      p.absorbed - (1 - SAVED_BY_ITEM) * ((p.saved_by_item as number | undefined) ?? 0),
-    ),
+    absorbed: Math.round(p.absorbed - (1 - SAVED_BY_ITEM) * (p.saved_by_item ?? 0)),
     flipped: flips.filter((f) => f.slot_id === p.slot_id && f.species_id === p.species_id).length,
   }));
   return byAveragePlace(defenders, ["absorbed", "healed", "flipped"]);
