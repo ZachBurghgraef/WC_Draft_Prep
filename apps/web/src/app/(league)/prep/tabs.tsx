@@ -26,10 +26,7 @@ export function PrepTabs() {
           </Link>
         ))}
       </nav>
-      <Link
-        href={withVs("/practice")}
-        className="mb-2 rounded bg-accent px-3 py-1.5 text-sm font-medium text-background"
-      >
+      <Link href={withVs("/practice")} className="btn-main mb-2 text-sm">
         Try it out
       </Link>
     </div>

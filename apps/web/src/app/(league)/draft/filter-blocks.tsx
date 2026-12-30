@@ -85,7 +85,7 @@ export function FilterBlocks({
             if (chosen) onChange([...filters, chosen]);
           }}
           aria-label="Add a filter"
-          className="rounded-lg border border-dashed border-accent bg-surface px-3 py-2 font-medium"
+          className="card border-dashed border-accent bg-surface px-3 py-2 font-medium"
         >
           <option value="">+ Add a filter</option>
           {plain.map(option)}
@@ -97,11 +97,7 @@ export function FilterBlocks({
           <span role="status">
             {available} available with {filters.length === 1 ? "this filter" : "these filters"}
           </span>
-          <button
-            type="button"
-            onClick={() => onChange([])}
-            className="rounded border border-border bg-surface px-3 py-1 hover:bg-surface-2"
-          >
+          <button type="button" onClick={() => onChange([])} className="btn-quiet">
             Clear filters
           </button>
         </p>
@@ -120,7 +116,7 @@ const TITLES = {
 /** Most abilities to offer at once. */
 const SHOWN = 8;
 
-const CHIP = "flex min-h-8 items-center rounded-md border px-2 py-1 text-xs";
+const CHIP = "flex min-h-8 items-center rounded-tile border px-2 py-1 text-xs";
 const CHIP_ON = "border-accent bg-accent/20 font-bold ring-1 ring-accent";
 const CHIP_OFF = "border-border bg-surface-2 hover:border-foreground/40";
 
@@ -136,18 +132,14 @@ function Block({
   children: ReactNode;
 }) {
   return (
-    <div
-      role="group"
-      aria-label={title}
-      className="max-w-md space-y-2 rounded-lg border border-border bg-surface p-3"
-    >
+    <div role="group" aria-label={title} className="card max-w-md space-y-2 bg-surface p-3">
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-medium">{title}</h3>
         <button
           type="button"
           onClick={onRemove}
           aria-label={`Remove the ${title} filter`}
-          className="-my-1.5 -mr-1.5 h-8 w-8 rounded text-base text-muted hover:text-foreground"
+          className="-my-1.5 -mr-1.5 h-8 w-8 rounded-control text-base text-muted hover:text-foreground"
         >
           ×
         </button>
@@ -266,7 +258,7 @@ function Abilities({
         }}
         aria-label="Ability name"
         placeholder="Such as Levitate"
-        className="w-full rounded border border-border bg-surface-2 px-2 py-1"
+        className="field w-full bg-surface-2 px-2 py-1"
       />
       {matches.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
@@ -287,7 +279,7 @@ function Abilities({
   );
 }
 
-const field = "rounded border border-border bg-surface-2 px-2 py-1";
+const field = "field bg-surface-2 px-2 py-1";
 
 /** Lines that each read as a sentence: HP, greater than, 80. */
 function Stats({
@@ -345,7 +337,7 @@ function Stats({
                 type="button"
                 onClick={() => onChange({ ...filter, rules: rules.filter((_, at) => at !== i) })}
                 aria-label={`Remove stat ${i + 1}`}
-                className="h-8 w-8 rounded text-muted hover:text-foreground"
+                className="h-8 w-8 rounded-control text-muted hover:text-foreground"
               >
                 ×
               </button>

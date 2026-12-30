@@ -1,33 +1,13 @@
 @import "tailwindcss";
+@import "../themes/names.css";
+@import "../themes/colors/midnight.css";
+@import "../themes/colors/harbor.css";
+@import "../themes/shapes/crisp.css";
+@import "../themes/shapes/soft.css";
 
-/* Dark, dense "prep workspace" palette. */
-:root {
-  --background: #090b10;
-  --surface: #11141b;
-  --surface-2: #181c25;
-  --border: #252a36;
-  --foreground: #e6e8ee;
-  --muted: #8a91a3;
-  --accent: #f2c94c;
-  /* Chart colors, checked together for color blindness on --surface. */
-  --you: #3987e5;
-  --opponent: #e34948;
-  --plus-one: #199e70;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-border: var(--border);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-you: var(--you);
-  --color-opponent: var(--opponent);
-  --color-plus-one: var(--plus-one);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Checkboxes, radio buttons and sliders. */
+:where(input) {
+  accent-color: var(--accent);
 }
 
 body {

@@ -5,8 +5,8 @@ import type { MatchOffer } from "@/lib/season/types";
 import { useAct } from "@/lib/season/use-act";
 import { dropOffer, suggestPostponing, suggestTime } from "./actions";
 
-const main = "rounded bg-accent px-3 py-1.5 font-medium text-background disabled:opacity-50";
-const quiet = "rounded border border-border px-3 py-1.5 hover:bg-surface-2 disabled:opacity-50";
+const main = "btn-main";
+const quiet = "btn-quiet";
 
 /** For the two Coaches: agree when to play, or to postpone. */
 export function TimeForm({
@@ -36,7 +36,7 @@ export function TimeForm({
   return (
     <div className="max-w-xl space-y-4 text-sm">
       {offer && (
-        <div className="space-y-2 rounded-lg border border-accent bg-surface p-3">
+        <div className="card space-y-2 border-accent bg-surface p-3">
           <p>
             {mine ? "You" : opponent} suggested{" "}
             {suggested ? (
@@ -85,7 +85,7 @@ export function TimeForm({
             type="datetime-local"
             name="when"
             required
-            className="rounded border border-border bg-background px-2 py-1.5"
+            className="field bg-background px-2 py-1.5"
           />
         </label>
         <button type="submit" disabled={pending} className={quiet}>

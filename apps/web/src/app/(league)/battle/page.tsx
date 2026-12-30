@@ -55,7 +55,7 @@ async function Problem({ searchParams }: { searchParams: Promise<{ problem?: str
   const text = problem ? PROBLEMS[problem] : undefined;
   if (!text) return null;
   return (
-    <p role="alert" className="text-sm text-red-400">
+    <p role="alert" className="text-sm text-bad">
       {text}
     </p>
   );

@@ -1,0 +1,20 @@
+/* Small corners, thin lines and tight buttons. */
+[data-shapes="crisp"] {
+  --control-radius: 0.25rem;
+  --tile-radius: 0.375rem;
+  --card-radius: 0.5rem;
+  --panel-radius: 0.75rem;
+
+  --button-radius: 0.25rem;
+  --button-pad-x: 0.75rem;
+  --button-pad-y: 0.375rem;
+  --button-weight: 500;
+  --button-shadow: none;
+
+  --field-radius: 0.25rem;
+  --field-pad-x: 0.75rem;
+  --field-pad-y: 0.375rem;
+
+  --line: 1px;
+  --card-shadow: none;
+}

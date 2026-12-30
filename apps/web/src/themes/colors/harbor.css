@@ -1,0 +1,39 @@
+/* Rain on the harbor: deep teal water with a warm lamp. */
+[data-colors="harbor"] {
+  color-scheme: dark;
+
+  /* Look */
+  --background: #0b1a20;
+  --surface: #12262e;
+  --surface-2: #1a333d;
+  --border: #2b4a55;
+  --foreground: #e3eef0;
+  --muted: #8fa9b0;
+  --accent: #ff9e6b;
+  --on-accent: #0b1a20;
+  --scrim: #02090c;
+
+  /* Meaning */
+  --you: #5aa2f2;
+  --opponent: #f26b69;
+  --plus-one: #2bb583;
+  --good: #4adea6;
+  --bad: #ff8a86;
+  --warn: #ffd76a;
+  --weak: #e2747b;
+  --on-weak: #210608;
+  --very-weak: #ab1420;
+  --on-very-weak: #ffffff;
+  --resist: #9ecfa0;
+  --on-resist: #0a2010;
+  --resist-well: #247a4c;
+  --on-resist-well: #ffffff;
+  --immune: #02090c;
+  --on-immune: #ffe0a0;
+  --even: #2a434d;
+  --on-even: #bccbd0;
+  --stat-elite: #c3f07e;
+  --stat-high: #8fe3da;
+  --stat-mid: #ffd98a;
+  --stat-low: #ffb3b9;
+}

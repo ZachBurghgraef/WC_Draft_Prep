@@ -23,7 +23,7 @@ export async function MatchAlerts({
     weeks.flatMap((week) => week.matches.map((match) => [match.id, { week, match }] as const)),
   );
   return (
-    <section className="space-y-3 rounded-lg border border-accent bg-surface p-4">
+    <section className="card space-y-3 border-accent bg-surface p-4">
       <h2 className="text-lg font-medium">{title}</h2>
       <ul aria-label={title} className="space-y-2 text-sm">
         {alerts.map((alert) => {
