@@ -52,10 +52,7 @@ function Result({ stats }: { stats: ScrimmageStats }) {
   const sides: BattleSide[] = you === "p1" ? ["p1", "p2"] : ["p2", "p1"];
   const loser = winner === "p1" ? "p2" : "p1";
   return (
-    <section
-      aria-labelledby="scrimmage-result"
-      className="space-y-4 rounded-lg border border-border p-5"
-    >
+    <section aria-labelledby="scrimmage-result" className="panel space-y-4 p-5">
       <header className="space-y-1">
         <h2 id="scrimmage-result" className="text-lg font-medium">
           Scrimmage: {winner ? `${names[winner]} beat ${names[loser]} by ${margin}` : "a tie"}
@@ -72,7 +69,7 @@ function Result({ stats }: { stats: ScrimmageStats }) {
               {mostKosFirst(pokemon.filter((p) => p.side === side)).map((p) => (
                 <li
                   key={p.species}
-                  className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+                  className="card flex items-center gap-3 bg-surface px-3 py-2 text-sm"
                 >
                   <Sprite id={sprites[p.species] ?? p.species} size={48} />
                   <p>
