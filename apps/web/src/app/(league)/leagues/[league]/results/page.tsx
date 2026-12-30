@@ -126,9 +126,9 @@ async function SeasonResults({ season }: { season: Season }) {
             <p className="text-sm text-muted">
               Average place is each Pokémon&apos;s place in the three numbers before it, averaged,
               so lower is better. Absorbed is what it took from the opponent&apos;s move as it
-              switched in, if it survived. Healed counts teammates too. Matchups flipped are the
-              times a move like Iron Defense won it the 1v1 in front of it, in matches on our own
-              server.
+              switched in, if it survived. A hit it only survived because of an item, such as Focus
+              Sash, counts for half. Healed counts teammates too. Matchups flipped are the times a
+              move like Iron Defense won it the 1v1 in front of it, in matches on our own server.
             </p>
             <RankingTable
               label="Best defense"
