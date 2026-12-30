@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
-from match_fixtures import SERVER, SPECTATOR_VIEW, add_match, report, tell, the_match
+from match_fixtures import SERVER, add_match, press, start, tell, the_match
 from room_fixtures import Room
 from sqlalchemy import select, update
 
@@ -32,14 +32,16 @@ def start_season(old: Room, name: str) -> Room:
     return Room(old.league, season["id"], pool, old.zach, old.misty, old.zach_slot, old.misty_slot)
 
 
-def draft(new: Room) -> None:
-    """Each Coach takes what the other had last Season."""
+def draft(
+    new: Room, misty: tuple[str, str] = ("star", "mon3"), zach: tuple[str, str] = ("mon1", "mon2")
+) -> None:
+    """Each Coach takes what the other had last Season, if nothing else is said."""
     assert new.admin("start") == "ok"
     for headers, species in (
-        (new.misty, "star"),
-        (new.zach, "mon1"),
-        (new.zach, "mon2"),
-        (new.misty, "mon3"),
+        (new.misty, misty[0]),
+        (new.zach, zach[0]),
+        (new.zach, zach[1]),
+        (new.misty, misty[1]),
     ):
         assert new.pick(headers, species) == "ok"
 
@@ -65,90 +67,106 @@ def check(room: Room, *species: str) -> dict[str, Any]:
 
 def next_match(room: Room, teams: dict[str, list[str]] | None = None) -> int | str:
     """The Match's id, or the refusal's code."""
-    params: dict[str, Any] = {"p1": "Zach Attack", "p2": "Misty W"}
-    for side, team in (teams or {}).items():
-        params[f"{side}_team"] = team
-    r = room.league.client.get("/battle-server/match", params=params, headers=SERVER)
+    r = start(room, teams=teams)
     body = r.json()
     return int(body["match_id"]) if r.status_code == 200 else str(body["detail"]["code"])
 
 
-def battle_with_new_teams() -> dict[str, Any]:
-    """The usual Battle, with each player's Pokémon the other's."""
-    log = SPECTATOR_VIEW
-    for a, b in (("Star", "Mon 1"), ("Mon 3", "Mon 2")):
-        log = log.replace(a, "\0").replace(b, a).replace("\0", b)
-    teams = report()["teams"]
-    return {
-        "room_id": "battle-new",
-        "spectator_view": log,
-        "teams": {"p1": teams["p2"], "p2": teams["p1"]},
-    }
-
-
 def test_a_new_season_does_not_stop_a_match_left_in_the_old_one(playing: Room) -> None:
     new = start_season(playing, "Season 2")  # nobody has drafted in it
+    press(playing, 1)
     assert check(playing, *OLD_TEAMS["p2"]) == {"problems": [], "may_tera": []}
     assert next_match(playing) == 1
     assert tell(playing)[0] == 201
     assert the_match(playing)["result"]["winner_slot_id"] == playing.zach_slot
 
-    # With nothing left in Season 1, only Season 2 counts.
+    # That pass is used up, and Season 2 has nobody's Roster yet.
+    assert next_match(new) == "no-pass"
+    add_match(new, 2, starts=date(2027, 1, 11))
+    press(new, 2)
     assert check(new, *OLD_TEAMS["p2"])["problems"] == ["Your pool's draft isn't finished."]
-    assert next_match(new) == "not-a-match"
 
 
-def test_a_team_may_be_from_either_season(new: Room) -> None:
-    assert check(new, *OLD_TEAMS["p2"])["problems"] == []
-    assert check(new, *NEW_TEAMS["p2"])["problems"] == []
-    assert check(new, "Star", "Mon 3", "Mon 9")["problems"] == [
-        "Mon 9 isn't on your roster.",
-        "This is compared with your Season 2 roster, the closest one.",
-    ]
+def test_every_match_needs_both_coaches_to_press_play(playing: Room) -> None:
+    how = (
+        'press "Play this match" on the match\'s page on the league site first, '
+        "then challenge again."
+    )
+    assert check(playing, *OLD_TEAMS["p2"])["problems"] == [f"To play a league match, {how}"]
+    press(playing, 1, "misty")
+    assert check(playing, *OLD_TEAMS["p2"])["problems"] == []
+    assert start(playing).json()["detail"] == {
+        "code": "no-pass",
+        "message": f"Zach Attack has to {how}",
+    }
+    press(playing, 1, "zach")
+    assert next_match(playing) == 1
 
 
-def test_tera_captains_are_those_of_the_teams_season(playing: Room, new: Room) -> None:
+def test_the_same_teams_two_seasons_in_a_row(playing: Room) -> None:
+    """Zach, 2026-12-30: Coaches like the same Pokémon, so only a Match Pass tells them apart."""
+    new = start_season(playing, "Season 2")
+    draft(new, misty=("mon1", "mon2"), zach=("star", "mon3"))
+    add_match(new, 2, starts=date(2027, 1, 11))
+    press(new, 2)
+    found = start(new).json()
+    assert (found["match_id"], found["season_name"], found["week_number"]) == (2, "Season 2", 2)
+
+    # They press the other one while the Battle is on. It's still for the one it started as.
+    press(playing, 1)
+    status, body = tell(new, match_id=2)
+    assert status == 201, body
+    assert the_match(new, 2)["battle_id"] == body["battle_id"]
+    assert the_match(playing)["result"] is None
+    assert next_match(playing) == 1
+
+
+def test_both_coaches_have_to_choose_the_same_match(playing: Room, new: Room) -> None:
+    press(playing, 1, "zach")
+    assert next_match(new) == "no-pass"
+    press(new, 2, "misty")
+    assert next_match(new) == "different-matches"
+    press(playing, 1, "misty")
+    assert next_match(new) == 1
+
+
+def test_a_team_has_to_be_from_the_matchs_season(playing: Room, new: Room) -> None:
     for room, captain in ((playing, "mon2"), (new, "star")):
         r = room.league.client.put(
             f"/pools/{room.pool}/tera-captains", json={"species_ids": [captain]}, headers=room.misty
         )
         assert r.status_code == 204, r.text
-    assert check(new, *OLD_TEAMS["p2"])["may_tera"] == [1]
-    assert check(new, *NEW_TEAMS["p2"])["may_tera"] == [0]
+    press(new, 2)
+    found = start(new, teams=NEW_TEAMS).json()
+    assert found["p2"] == {"problems": [], "may_tera": [0]}
+    found = start(new, teams={"p1": NEW_TEAMS["p1"], "p2": OLD_TEAMS["p2"]}).json()
+    assert found["p1"]["problems"] == []
+    assert found["p2"]["problems"] == [
+        "Mon 1 isn't on your roster.",
+        "Mon 2 isn't on your roster.",
+    ]
+    press(playing, 1)
+    assert start(new, teams=OLD_TEAMS).json()["p2"] == {"problems": [], "may_tera": [1]}
 
 
-def test_the_teams_say_which_seasons_match_it_is(playing: Room, new: Room) -> None:
-    assert next_match(new, OLD_TEAMS) == 1
-    assert next_match(new, NEW_TEAMS) == 2
-    assert next_match(new) == 1  # the older one, if nobody says
+def test_a_pass_is_only_for_a_match_of_yours_still_to_play(playing: Room, new: Room) -> None:
+    def ask(room: Room, match_id: int, headers: dict[str, str]) -> str:
+        path = f"/seasons/{room.season_id}/matches/{match_id}/pass"
+        return str(room.league.client.put(path, headers=headers).json()["detail"]["code"])
 
-    status, body = tell(new, **battle_with_new_teams())
-    assert status == 201, body
-    assert the_match(new, 2)["battle_id"] == body["battle_id"]
-    assert the_match(playing)["result"] is None
-
-    assert tell(playing)[0] == 201
-    assert the_match(playing)["result"] is not None
+    _, brock = playing.league.coach("brock")
+    assert ask(new, 2, brock) == "not-your-match"
+    assert ask(new, 1, new.misty) == "unknown-match"  # it's Season 1's
+    tell(playing, match_id=1)
+    assert ask(playing, 1, playing.misty) == "already-decided"
 
 
-def test_teams_from_two_seasons_decide_nothing(playing: Room, new: Room) -> None:
-    mixed = {"p1": OLD_TEAMS["p1"], "p2": NEW_TEAMS["p2"]}
-    assert next_match(new, mixed) == "wrong-season"
-    teams = report()["teams"]
-    status, body = tell(new, teams={"p1": teams["p1"], "p2": teams["p1"]})
-    assert (status, body["detail"]["code"]) == (409, "wrong-season")
-    assert the_match(playing)["result"] is None
-    assert the_match(new, 2)["result"] is None
-
-
-def test_an_old_team_cannot_play_a_match_only_the_new_season_has(playing: Room, new: Room) -> None:
-    """Misty still has a Season 1 Match, but not against Zach."""
+def test_a_battle_is_only_for_a_match_between_its_players(playing: Room, new: Room) -> None:
     brock, _ = playing.league.coach("brock")
     with playing.league.engine.begin() as db:
         db.execute(update(matches).where(matches.c.id == 1).values(slot_b_id=brock))
-    assert next_match(new, NEW_TEAMS) == 2
-    assert check(new, *OLD_TEAMS["p2"])["problems"] == []  # it could be for Brock
-    assert next_match(new, {"p1": NEW_TEAMS["p1"], "p2": OLD_TEAMS["p2"]}) == "wrong-season"
+    for match_id, code in ((1, "not-your-match"), (9, "unknown-match")):
+        assert tell(new, match_id=match_id)[1]["detail"]["code"] == code
 
 
 def test_logging_in_counts_for_the_old_seasons_match(playing: Room, new: Room) -> None:

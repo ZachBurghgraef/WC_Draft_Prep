@@ -40,6 +40,7 @@ from wcd_api.schedule.tables import (
     availabilities,
     late_notices,
     match_offers,
+    match_passes,
     matches,
     no_shows,
     postponements,
@@ -285,6 +286,13 @@ class ScheduleStore:
             raise ScheduleError("not-your-match", "Only the two coaches can do that.")
         deciding.refuse_decided(m)
         return m
+
+    def give_pass(self, season: Season, match_id: int, slot_id: int) -> None:
+        """This Coach's next Battle is for this Match, once their opponent has a pass for it too."""
+        with self._engine.begin() as db:
+            m = self._to_play(db, season, match_id, slot_id)
+            db.execute(delete(match_passes).where(match_passes.c.slot_id == slot_id))
+            db.execute(insert(match_passes).values(slot_id=slot_id, match_id=m.id, at=self._now()))
 
     def _offer(
         self, db: Connection, match: Row[Any], slot_id: int, plays_at: datetime | None
@@ -674,7 +682,7 @@ def _check_weeks(planned: Sequence[PlannedWeek]) -> None:
 
 def _delete_matches(db: Connection, ids: Iterable[int]) -> None:
     ids = list(ids)
-    for table in (postponements, late_notices, match_offers, arrivals, no_shows):
+    for table in (postponements, late_notices, match_offers, match_passes, arrivals, no_shows):
         db.execute(delete(table).where(table.c.match_id.in_(ids)))
     db.execute(delete(matches).where(matches.c.id.in_(ids)))
 

@@ -3,7 +3,7 @@ The Live Calc and Win Bar have none: the browser works them out.
 
 The Battle Server, with its key:
 - `POST /battle-server/team-check`      may this Coach bring this Team, and who on it may Tera
-- `GET  /battle-server/match`           the Match these two names are about to play
+- `POST /battle-server/match`           the Match these two are about to play, and may they
 - `POST /battle-server/battles`         a finished Battle: it decides their Match
 
 Any Coach in the League:
@@ -19,12 +19,12 @@ The two Coaches in a Match, or an Admin:
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from dataclasses import asdict
 from datetime import datetime
 from functools import lru_cache
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from wcd_api.access.routes import require_battle_server
@@ -57,7 +57,6 @@ Replays = Annotated[ReplaySite, Depends(get_replay_site)]
 
 
 Name = Annotated[str, Field(max_length=64)]
-Species = Annotated[Sequence[Name], Query(max_length=24)]
 
 
 class Member(BaseModel):
@@ -83,15 +82,26 @@ class TeamCheckBody(BaseModel):
     name: str = Field(max_length=18)  # a Showdown username
     team: list[Member] = Field(max_length=24)
 
+    def members(self) -> list[TeamMember]:
+        return [TeamMember(**p.model_dump()) for p in self.team]
+
 
 class TeamCheckOut(BaseModel):
     problems: list[str]  # none: the Team may play
     may_tera: list[int]  # places in the Team, from 0
 
 
-class NextMatch(BaseModel):
-    match_id: int
+class MatchStart(BaseModel):
+    p1: TeamCheckBody
+    p2: TeamCheckBody
+
+
+class StartedMatch(BaseModel):
+    match_id: int  # sent back with the finished Battle
+    season_name: str
     week_number: int
+    p1: TeamCheckOut  # against that Season's Roster. With a problem, the Battle doesn't start
+    p2: TeamCheckOut
 
 
 class Teams(BaseModel):
@@ -107,6 +117,7 @@ class BattleReport(BaseModel):
     teams: Teams
     started_at: AwareDatetime
     ended_at: AwareDatetime
+    match_id: int  # the one it was started for
     spectator_view: str = Field(max_length=LONGEST_LOG)
     full_log: str = Field(max_length=LONGEST_LOG)
     input_log: str = Field(max_length=LONGEST_LOG)
@@ -206,28 +217,30 @@ class DefenseBoostOut(BaseModel):
 
 @router.post("/battle-server/team-check", dependencies=[Depends(require_battle_server)])
 def check_team(body: TeamCheckBody, store: Battles) -> TeamCheckOut:
-    team = [TeamMember(**p.model_dump()) for p in body.team]
-    return TeamCheckOut.model_validate(store.check_team(body.name, team), from_attributes=True)
+    return TeamCheckOut(**asdict(store.check_team(body.name, body.members())))
 
 
-@router.get("/battle-server/match", dependencies=[Depends(require_battle_server)])
-def next_match(
-    p1: str, p2: str, store: Battles, p1_team: Species = (), p2_team: Species = ()
-) -> NextMatch:
-    """The species each brought tell two overlapping Seasons apart. Without them, it's the Match in
-    the older one."""
-    teams: dict[Side, Sequence[str]] = {}
-    if p1_team and p2_team:
-        teams = {"p1": p1_team, "p2": p2_team}
-    found = store.find_match({"p1": p1, "p2": p2}, teams)
-    return NextMatch.model_validate(found, from_attributes=True)
+@router.post("/battle-server/match", dependencies=[Depends(require_battle_server)])
+def start_match(body: MatchStart, store: Battles) -> StartedMatch:
+    """Asked just before a Battle. Refused with "no-pass" or "different-matches" unless both
+    Coaches have a Match Pass for the same Match."""
+    names: dict[Side, str] = {"p1": body.p1.name, "p2": body.p2.name}
+    teams: dict[Side, list[TeamMember]] = {"p1": body.p1.members(), "p2": body.p2.members()}
+    found = store.start(names, teams)
+    checks = {side: TeamCheckOut(**asdict(c)) for side, c in found.checks.items()}
+    return StartedMatch(
+        match_id=found.match.match_id,
+        season_name=found.match.season.name,
+        week_number=found.match.week_number,
+        p1=checks["p1"],
+        p2=checks["p2"],
+    )
 
 
 @router.post(
     "/battle-server/battles", status_code=201, dependencies=[Depends(require_battle_server)]
 )
 def report_battle(body: BattleReport, store: Battles) -> BattleSaved:
-    """Refused with "not-a-match" if these two have no Match left to play: nothing is saved."""
     teams: dict[Any, list[dict[str, Any]]] = body.teams.model_dump()
     report = Report(
         names={"p1": body.p1, "p2": body.p2},

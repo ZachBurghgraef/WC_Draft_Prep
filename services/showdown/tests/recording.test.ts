@@ -54,15 +54,7 @@ describe("finished battles waiting for the API", () => {
     expect(readdirSync(dir)).toEqual([]);
   });
 
-  it("are dropped if they weren't a match", async () => {
-    const q = queue(() =>
-      Promise.reject(new plugin.Refused(409, { code: "not-a-match", message: "No match left." })),
-    );
-    expect(await q.deliver(q.add(battle(1)))).toBe("No match left.");
-    expect(readdirSync(dir)).toEqual([]);
-  });
-
-  it("are set aside for two weeks if the API can't read them, and don't block the rest", async () => {
+  it("are set aside for two weeks if the API refuses them, and don't block the rest", async () => {
     let refuse = true;
     let time = Date.parse(battle(1).ended_at);
     const send = vi.fn(() =>
@@ -91,7 +83,7 @@ describe("finished battles waiting for the API", () => {
       const fetchImpl = () => Promise.resolve(new Response(body, { status }));
       return plugin.apiClient({ apiUrl: "http://api", key: "k", fetchImpl }).report({});
     };
-    const detail = JSON.stringify({ detail: { code: "not-a-match", message: "No match left." } });
+    const detail = JSON.stringify({ detail: { code: "already-decided", message: "No match left." } });
     await expect(answers(409, detail)).rejects.toThrow(plugin.Refused);
     await expect(answers(409, detail)).rejects.toThrow("No match left.");
     await expect(answers(422, '{"detail":[{"loc":[]}]}')).rejects.toThrow(plugin.Refused);

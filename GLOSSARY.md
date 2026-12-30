@@ -96,7 +96,7 @@ A draftable Pokémon on no **Roster** in the **Coach's** **Pool** in the current
 _Avoid_: Undrafted, waiver
 
 **Free Agent Trade**:
-A **Coach** swapping a Pokémon on their **Roster** for a **Free Agent**; allowed up to five times in the first half of a **Season**.
+A **Coach** swapping a Pokémon on their **Roster** for a **Free Agent**; allowed up to five times in the first half of a **Season**. Made before a week's **Weekly Deadline** it counts in that week, and after it from the next week.
 _Avoid_: Pickup, transaction, waiver claim
 
 **Star**:

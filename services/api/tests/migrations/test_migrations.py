@@ -97,6 +97,24 @@ def test_a_draft_from_before_keeps_its_seasons_roster_size(tmp_path: Path) -> No
     assert [tuple(r) for r in kept] == [(11, "done", 5, 8), (12, "done", 5, 6)]
 
 
+def test_a_trade_from_before_still_counts_from_when_it_was_made(tmp_path: Path) -> None:
+    engine = database(tmp_path, BEFORE_MIGRATIONS.read_text())
+    bring_up_to_date(engine, "0013")
+    with engine.begin() as db:
+        db.execute(
+            text(
+                "insert into free_agent_trade (pool_id, slot_id, dropped, added, points, at)"
+                " values (1, 1, 'mon1', 'mon9', 1, '2026-12-25 12:00:00')"
+            )
+        )
+
+    bring_up_to_date(engine)
+
+    with engine.connect() as db:
+        [kept] = db.execute(text("select at, starts_at, dropped_captain from free_agent_trade"))
+    assert tuple(kept) == ("2026-12-25 12:00:00", "2026-12-25 12:00:00", 0)
+
+
 def test_a_second_start_changes_nothing(tmp_path: Path) -> None:
     engine = database(tmp_path, BEFORE_MIGRATIONS.read_text())
     bring_up_to_date(engine)

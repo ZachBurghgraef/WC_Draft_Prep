@@ -18,6 +18,7 @@ from sqlalchemy import (
     String,
     Table,
     UniqueConstraint,
+    false,
 )
 
 from wcd_api.db import UtcDateTime, metadata
@@ -133,7 +134,12 @@ free_agent_trades = Table(
     Column("dropped", String(64), nullable=False),
     Column("added", String(64), nullable=False),
     Column("points", Integer, nullable=False),
+    # Who stays a Tera Captain until the trade starts (`rosters.py`).
+    Column("dropped_captain", Boolean, nullable=False, server_default=false()),
     Column("at", UtcDateTime, nullable=False),
+    # `at`, or the next week if it was made after a Weekly Deadline. Settled when it's made, so
+    # changing the Schedule or the deadline never takes back a trade that already counts.
+    Column("starts_at", UtcDateTime, nullable=False),
 )
 
 planner_boards = Table(

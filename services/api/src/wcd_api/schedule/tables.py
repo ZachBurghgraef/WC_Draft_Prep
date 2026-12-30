@@ -2,7 +2,7 @@
 
 Like the Season's other tables, these point at Coach Slots (ADR 0015). Weeks, Matches and
 Postponements stay when a Coach leaves. Availability, match offers, late notices,
-arrivals and No-shows are about a person's days, so they go when the slot is opened
+arrivals, No-shows and Match Passes are about a person's days, so they go when the slot is opened
 (`AccessStore._open_slots`).
 """
 
@@ -95,4 +95,14 @@ no_shows = Table(
     Column("match_id", ForeignKey("match.id"), primary_key=True),
     Column("slot_id", ForeignKey("coach_slot.id"), primary_key=True),
     Column("plays_at", UtcDateTime, primary_key=True),  # the time they missed
+)
+
+# The Match a Coach last said they're about to play. A new one replaces it, and one for a Match
+# that has a result means nothing.
+match_passes = Table(
+    "match_pass",
+    metadata,
+    Column("slot_id", ForeignKey("coach_slot.id"), primary_key=True),
+    Column("match_id", ForeignKey("match.id"), nullable=False),
+    Column("at", UtcDateTime, nullable=False),
 )

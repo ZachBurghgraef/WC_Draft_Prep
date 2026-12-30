@@ -11,6 +11,7 @@ The two Coaches in a Match:
 - `POST /seasons/{id}/matches/{match}/postpone`   the same, before the Weekly Deadline
 - `DELETE /seasons/{id}/matches/{match}/offer`    turn a suggestion down, or take it back
 - `POST /seasons/{id}/matches/{match}/late`       running late or can't make it, so not a No-show
+- `PUT  /seasons/{id}/matches/{match}/pass`       about to play it, so their Battle is for it
 
 Admins only:
 - `GET  /admin/seasons/{id}/round-robin`   a starting point to edit; saves nothing
@@ -220,6 +221,11 @@ def drop_offer(season_id: int, match_id: int, member: InSeason, store: Schedules
 @router.post("/seasons/{season_id}/matches/{match_id}/late", status_code=204)
 def running_late(season_id: int, match_id: int, member: InSeason, store: Schedules) -> None:
     store.running_late(member.season, match_id, member.slot_id)
+
+
+@router.put("/seasons/{season_id}/matches/{match_id}/pass", status_code=204)
+def give_pass(season_id: int, match_id: int, member: InSeason, store: Schedules) -> None:
+    store.give_pass(member.season, match_id, member.slot_id)
 
 
 @router.get("/admin/seasons/{season_id}/round-robin")

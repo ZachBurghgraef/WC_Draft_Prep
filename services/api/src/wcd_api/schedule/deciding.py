@@ -12,11 +12,11 @@ from collections.abc import Collection
 from datetime import datetime
 from typing import Any, Literal
 
-from sqlalchemy import Connection, Row, Select, func, or_, select, update
+from sqlalchemy import Connection, Row, Select, func, select, update
 
 from wcd_api.refusals import Refused
 from wcd_api.schedule.rules import is_secret
-from wcd_api.schedule.tables import matches, postponements, weeks
+from wcd_api.schedule.tables import match_passes, matches, postponements, weeks
 from wcd_api.season.store import Season
 
 ResultKind = Literal["battle", "forfeit", "double-forfeit", "admin"]
@@ -29,32 +29,17 @@ class ScheduleError(Refused):
 # --- Finding a Match ----------------------------------------------------------------------------
 
 
-def seasons_left(db: Connection, slot_id: int) -> set[int]:
-    """The Seasons in which this Coach Slot has a Match without a result, however old."""
-    mine = or_(matches.c.slot_a_id == slot_id, matches.c.slot_b_id == slot_id)
-    return set(
-        db.scalars(
-            select(weeks.c.season_id)
-            .join(matches, matches.c.week_id == weeks.c.id)
-            .where(matches.c.result.is_(None))
-            .where(mine)
-        )
-    )
-
-
-def next_between(
-    db: Connection, season: Season, pair: Collection[int], now: datetime
-) -> Row[Any] | None:
-    """The first Match these two Coach Slots have left in the Season, leaving out a secret one."""
-    left = db.execute(
-        _with_week()
-        .where(weeks.c.season_id == season.id)
-        .where(matches.c.slot_a_id.in_(pair))
-        .where(matches.c.slot_b_id.in_(pair))
+def newest_pass(db: Connection, slot_ids: Collection[int]) -> Row[Any] | None:
+    """The Match one of these Coach Slots said they're about to play, if it still has no result."""
+    held: Select[Any] = (
+        select(match_passes.c.slot_id, match_passes.c.match_id, weeks.c.season_id, weeks.c.number)
+        .join(matches, matches.c.id == match_passes.c.match_id)
+        .join(weeks, weeks.c.id == matches.c.week_id)
+        .where(match_passes.c.slot_id.in_(slot_ids))
         .where(matches.c.result.is_(None))
-        .order_by(weeks.c.number, matches.c.id)
+        .order_by(match_passes.c.at.desc())
     )
-    return next((m for m in left if not _secret(m, season, now)), None)
+    return db.execute(held).first()
 
 
 def look_up(

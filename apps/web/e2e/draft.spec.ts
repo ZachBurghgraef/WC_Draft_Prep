@@ -291,6 +291,41 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await gary.goto("/draft/room");
   await expect(gary.getByText(/This is how the draft went/)).toBeVisible();
 
+  // Once a week's deadline has passed, a trade waits for the next week.
+  await page.goto("/admin/season");
+  await page.getByLabel(/^Weekly deadline/).selectOption("First day of the week");
+  await page.getByLabel("Deadline time").fill("00:00");
+  await page.getByRole("button", { name: "Save rules" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.goto("/admin/schedule");
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  await page.getByLabel("First day of week 1").fill(yesterday);
+  await page.getByRole("button", { name: "Start from a round robin" }).click();
+  await page.getByRole("button", { name: "Save the schedule" }).click();
+  await expect(page.getByRole("status")).toHaveText("Everything is saved.");
+  await page.goto("/leagues");
+  await page.getByRole("link", { name: /Draft Test League/ }).click();
+  await page.getByRole("link", { name: "Trade for a free agent" }).click();
+  await page
+    .getByRole("region", { name: "Who to drop" })
+    .getByRole("button", { name: /Pelipper/ })
+    .click();
+  await page.getByRole("textbox", { name: "Search free agents" }).fill("Pikachu");
+  await agents
+    .getByRole("button", { name: /^Pikachu/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Trade Pelipper for Pikachu" }).click();
+  await page.getByRole("button", { name: "Yes, trade Pelipper for Pikachu" }).click();
+  await expect(page.getByText("Joining next week: Pikachu.")).toBeVisible();
+  await expect(mine).toContainText("Pelipper");
+  await expect(mine).not.toContainText("Pikachu");
+  await expect(page.getByRole("list", { name: "Free agent trades" })).toContainText(
+    /, for matches from /,
+  );
+  await page.getByRole("link", { name: "Trade for a free agent" }).click();
+  await expect(page.getByRole("region", { name: "Who to drop" })).toContainText("Pikachu");
+
   // A league you aren't in looks like it doesn't exist.
   await page.goto("/leagues/9999");
   await expect(page.getByText(/could not be found/)).toBeVisible();

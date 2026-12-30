@@ -208,7 +208,7 @@ the core spec, ADR 0008 and the question tickets.
   items unreleased in SV. 5-minute pick timer: if it runs out the turn is skipped and the coach
   makes a catch-up pick on their next turn, never sooner. Missed picks add up. Async drafting comes later.
 - **Free agency:** up to five free-agent trades per coach in the first half of the season; no
-  coach-to-coach trades.
+  coach-to-coach trades. A trade made after a week's deadline counts from the next week.
 - **Schedule:** an admin enters the matchups (a round robin can be the starting point), and can
   hide a rivalry week's matchups until that week, plus a catch-up week at the end.
 - **Matches:** coaches enter availability by a weekly deadline (set at season setup, default

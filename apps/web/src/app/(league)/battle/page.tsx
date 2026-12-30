@@ -8,6 +8,8 @@ const PROBLEMS: Record<string, string> = {
   "hidden-address":
     "The league server couldn't tell which network you're on, so it couldn't let you in. Tell a league admin.",
   "api-unavailable": "The league server didn't answer. Try again in a minute.",
+  "not-your-match":
+    "You can't play that match. It may have a result already, or you aren't one of its two coaches.",
 };
 
 export default function BattlePage({
@@ -24,6 +26,10 @@ export default function BattlePage({
       <p className="text-sm text-muted">
         League matches run on our own Pokémon Showdown server, played in the official Showdown
         client. The server only answers coaches who open it from here.
+      </p>
+      <p className="text-sm text-muted">
+        To play a league match, press &ldquo;Play this match&rdquo; on the match&apos;s own page
+        instead. It opens the same server, and tells it which match you&apos;re playing.
       </p>
       <BattleServerLink />
       <p className="text-sm text-muted">

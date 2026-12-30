@@ -24,7 +24,9 @@ function freePort(): Promise<number> {
 
 /** A stand-in for the API: Misty, Erika and Surge are linked; "ash" has a link request with code ABC234. */
 const LINKED = ["misty", "erika", "surge"];
+const pressedPlay = new Set<string>(); // who has a Match Pass
 interface Report {
+  match_id: number;
   p1: string;
   p2: string;
   teams: Record<"p1" | "p2", { species: string; evs: { hp: number }; tera_type: string | null }[]>;
@@ -57,6 +59,15 @@ function fakeApi(): Promise<{ server: Server; url: string; calls: string[]; repo
             may_tera: [0],
           });
         }
+        if (req.url === "/battle-server/match") {
+          if (!pressedPlay.has("surge")) {
+            const message = 'surge has to press "Play this match" first.';
+            return answer(409, { detail: { code: "no-pass", message } });
+          }
+          const check = { problems: [], may_tera: [0] };
+          const season = { season_name: "Season 1", week_number: 3 };
+          return answer(200, { match_id: 1, ...season, p1: check, p2: check });
+        }
         if (req.url === "/battle-server/battles") {
           reports.push(JSON.parse(raw) as Report);
           return answer(201, { battle_id: 1 });
@@ -66,11 +77,6 @@ function fakeApi(): Promise<{ server: Server; url: string; calls: string[]; repo
         res.writeHead(ok ? 200 : 422, { "content-type": "application/json" });
         res.end(JSON.stringify(ok ? { linked: true, coach: "Ash K" } : {}));
       });
-      return;
-    }
-    if (req.url?.startsWith("/battle-server/match?")) {
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ match_id: 1, week_number: 3 }));
       return;
     }
     const name = decodeURIComponent((req.url ?? "").split("/").pop() ?? "");
@@ -157,6 +163,7 @@ describe("overlay end to end (M3)", () => {
         `exports.loginserverkeyalgo = 'RSA-SHA1';`,
         `exports.loginserver = 'http://127.0.0.1:${(mainSite.address() as AddressInfo).port}/';`,
         `exports.subprocesses = 0;`,
+        `exports.nothrottle = true;`, // or a second challenge has to wait 10 seconds
       ].join("\n"),
       { WCD_API_URL: api.url, WCD_BATTLE_SERVER_KEY: KEY, WCD_LOGIN_SECONDS: "6" },
     );
@@ -345,9 +352,16 @@ describe("overlay end to end (M3)", () => {
     await misty.waitFor(/\|\/challenge gen9wcdraftmatch/);
     misty.send(`|/utm ${blissey}`);
     misty.send("|/accept surge");
+    for (const c of [misty, surge]) await c.waitFor(/\|popup\|.*Play this match/);
+    expect(misty.saw(/^>battle-gen9wcdraftmatch/)).toBe(false);
+
+    pressedPlay.add("surge");
+    misty.send("|/challenge surge, gen9wcdraftmatch");
+    await surge.waitFor(/\| Misty\| Surge\|\/challenge gen9wcdraftmatch/);
+    surge.send("|/accept misty");
     const init = await misty.waitFor(/^>battle-gen9wcdraftmatch-\d+\n\|init\|battle/);
     const room = init.slice(1, init.indexOf("\n"));
-    await misty.waitFor(/This is your week 3 match/);
+    await misty.waitFor(/This is your Season 1 week 3 match/);
 
     // Surge attacks until Misty's Blissey, which can only Protect, is out.
     surge.send(`${room}|/choose team 12`);
@@ -364,6 +378,7 @@ describe("overlay end to end (M3)", () => {
 
     expect(api.reports).toHaveLength(1);
     const report = api.reports[0]!;
+    expect(report.match_id).toBe(1);
     const winner = report.p1 === "surge" ? "p1" : "p2";
     const loser = winner === "p1" ? "p2" : "p1";
     expect(report[loser]).toBe("misty");

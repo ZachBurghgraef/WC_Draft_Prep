@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PlayThisMatch } from "@/components/battle-server-link";
 import { LocalTime } from "@/components/local-time";
 import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
@@ -165,16 +166,15 @@ export default async function MatchPage({
           />
         </section>
       )}
-      {!match.result && open && (
+      {!match.result && open && playing && (
         <section className="space-y-3">
           <h2 className="text-lg font-medium">Play it</h2>
+          <PlayThisMatch seasonId={season.id} matchId={match.id} />
           <p className="max-w-xl text-sm text-muted">
-            On the{" "}
-            <Link href="/battle" className="text-accent underline">
-              league&apos;s battle server
-            </Link>
-            , challenge your opponent in the format &ldquo;[Gen 9] WC Draft Match&rdquo;. The
-            result, stats and both teams&apos; sets show up here when it ends.
+            It opens our battle server. You both have to press it, so the battle counts for{" "}
+            {season.name} week {week.number} and your teams are checked against your {season.name}{" "}
+            rosters. Then one of you challenges the other in the format &ldquo;[Gen 9] WC Draft
+            Match&rdquo;. The result, stats and both teams&apos; sets show up here when it ends.
           </p>
         </section>
       )}

@@ -50,6 +50,7 @@ from wcd_api.schedule.tables import (
     availabilities,
     late_notices,
     match_offers,
+    match_passes,
     no_shows,
 )
 from wcd_api.season.tables import planner_boards, sign_ups
@@ -647,6 +648,7 @@ class AccessStore:
             availabilities,
             late_notices,
             match_offers,
+            match_passes,
             arrivals,
             no_shows,
         ):
