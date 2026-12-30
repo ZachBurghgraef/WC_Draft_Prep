@@ -76,8 +76,8 @@ export function PickComparison({ mons, board, rules, types, chart, stats, format
       {first && second && sides && (
         <div className="card max-w-2xl bg-background p-4">
           <Comparison
-            from={{ mon: first, stats: stats[first.id]!, ...shown(sides[0]) }}
-            to={{ mon: second, stats: stats[second.id]!, ...shown(sides[1]) }}
+            from={{ mon: first, stats: stats[first.id], ...shown(sides[0]) }}
+            to={{ mon: second, stats: stats[second.id], ...shown(sides[1]) }}
             coverage={coverageChanges(chart, types, sides[0].roster, sides[1].roster)}
             formatId={formatId}
           />

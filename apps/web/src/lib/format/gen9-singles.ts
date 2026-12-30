@@ -110,9 +110,7 @@ function toAttack(move: Move): FormatAttack | null {
     attackStat: move.overrideOffensiveStat ?? (special ? "spa" : "atk"),
     defenseStat: move.overrideDefensiveStat ?? (special ? "spd" : "def"),
     dependable: !(
-      charge ||
-      recharge ||
-      futuremove ||
+      [charge, recharge, futuremove].some(Boolean) ||
       move.selfdestruct ||
       move.ohko ||
       // Foul Play hits with the target's Attack, which its Coach can lower.
@@ -145,6 +143,7 @@ function toFormatSpecies(s: Specie): FormatSpecies {
     abilities: Object.values(s.abilities).filter((a): a is string => Boolean(a)),
     evos: s.evos ?? [],
     requiredItem: s.requiredItem ?? s.requiredItems?.[0] ?? null,
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- Showdown says "" for none
     prevo: s.prevo || null,
     tier: s.tier,
     isNonstandard: s.isNonstandard ?? null,

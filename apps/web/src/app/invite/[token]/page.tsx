@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DiscordButton } from "@/components/discord-button";
+import { LocalTime } from "@/components/local-time";
 import { api, ApiError, type InvitePreview } from "@/lib/access/api";
 import { accessMessage } from "@/lib/access/messages";
 
@@ -35,7 +36,7 @@ async function Invite({ params, searchParams }: PageProps<"/invite/[token]">) {
         This link gives you the <strong className="text-foreground">{invite.slot_label}</strong>{" "}
         slot in <strong className="text-foreground">{invite.league_name}</strong>. Sign in with
         Discord to claim it. The link works once and expires{" "}
-        {new Date(invite.expires_at).toLocaleDateString("en-US", { dateStyle: "medium" })}.
+        <LocalTime iso={invite.expires_at} show="day" />.
       </p>
       {problem && <Problem text={problem} />}
       <DiscordButton href={`/auth/discord/start?invite=${encodeURIComponent(token)}`} />

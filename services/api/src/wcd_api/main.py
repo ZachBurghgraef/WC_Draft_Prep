@@ -8,7 +8,7 @@ from collections.abc import AsyncIterator
 from functools import lru_cache
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from rdflib import Graph
@@ -173,7 +173,7 @@ def create_job(req: JobRequest, background: BackgroundTasks) -> dict[str, str]:
     try:
         job = jobs.create(req.kind, req.params)
     except KeyError:
-        raise HTTPException(400, f"Unknown job kind {req.kind!r}") from None
+        raise Refused("unknown-job-kind", f"Unknown job kind {req.kind!r}") from None
     background.add_task(jobs.run, job.id)
     return {"id": job.id, "status": job.status}
 
@@ -182,7 +182,7 @@ def create_job(req: JobRequest, background: BackgroundTasks) -> dict[str, str]:
 def get_job(job_id: str) -> dict[str, Any]:
     job = jobs.get(job_id)
     if job is None:
-        raise HTTPException(404, "Job not found")
+        raise Refused("unknown-job", "Job not found")
     return {
         "id": job.id,
         "kind": job.kind,
@@ -198,9 +198,9 @@ def sparql(req: SparqlRequest) -> list[dict[str, str]]:
     try:
         result = query_local(graph(), req.query)
     except Exception as exc:  # noqa: BLE001 - surface parse errors to the caller
-        raise HTTPException(400, str(exc)) from None
+        raise Refused("bad-query", str(exc)) from None
     if result.type != "SELECT":
-        raise HTTPException(400, "Only SELECT queries are supported")
+        raise Refused("bad-query", "Only SELECT queries are supported")
     rows = [row for row in result if isinstance(row, ResultRow)]
     return [{str(k): str(v) for k, v in row.asdict().items()} for row in rows]
 

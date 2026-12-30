@@ -1,6 +1,7 @@
 "use client";
 
 import { LocalTime } from "@/components/local-time";
+import { formText } from "@/lib/form-text";
 import type { MatchOffer } from "@/lib/season/types";
 import { useAct } from "@/lib/season/use-act";
 import { dropOffer, suggestPostponing, suggestTime } from "./actions";
@@ -49,7 +50,7 @@ export function TimeForm({
             .{mine && ` Waiting for ${opponent}.`}
           </p>
           <div className="flex flex-wrap gap-3">
-            {!mine && (suggested || mayPostpone) && (
+            {!mine && (mayPostpone || suggested) && (
               <button type="button" disabled={pending} onClick={() => run(accept)} className={main}>
                 Agree
               </button>
@@ -74,7 +75,7 @@ export function TimeForm({
               leagueId,
               seasonId,
               matchId,
-              new Date(String(form.get("when"))).toISOString(),
+              new Date(formText(form, "when")).toISOString(),
             ),
           )
         }

@@ -25,7 +25,7 @@ import os
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
@@ -235,7 +235,7 @@ def open_battle_server(ticket: str, store: Store, network: Network) -> Response:
 def battle_server_gate(store: Store, network: Network) -> None:
     """No key: Caddy asks this itself and never forwards `/battle-server/*` from outside."""
     if not store.may_reach_battle_server(network):
-        raise HTTPException(403)
+        raise Refused("network-not-open", "No Coach has opened the Battle Server from here.")
 
 
 # --- Invite Links ---------------------------------------------------------------------------
@@ -292,9 +292,9 @@ def require_battle_server(
     """Only the Battle Server, with the shared key, may call these. The key must be configured:
     with no key set, nothing is admitted."""
     if key is None or x_wcd_battle_server_key is None:
-        raise HTTPException(401, "Battle Server key required.")
+        raise Refused("needs-battle-server-key", "Battle Server key required.")
     if not hmac.compare_digest(key, x_wcd_battle_server_key):
-        raise HTTPException(401, "Battle Server key required.")
+        raise Refused("needs-battle-server-key", "Battle Server key required.")
 
 
 @router.get("/battle-server/admission/{name}", dependencies=[Depends(require_battle_server)])

@@ -64,7 +64,7 @@ export function coverageChanges(
 ): CoverageChange[] {
   const now = teamCoverage(chart, types, after.mons);
   return teamCoverage(chart, types, before.mons).flatMap((a, i) => {
-    const b = now[i]!;
+    const b = now[i] ?? a; // both lists have every type, in the same order
     const verdict = verdictOf(a, b);
     return verdict === "same" ? [] : [{ type: a.type, before: a, after: b, verdict }];
   });

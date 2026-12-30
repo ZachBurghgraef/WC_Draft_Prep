@@ -49,11 +49,34 @@ select = [
     "ASYNC",   # async pitfalls
     "FAST",    # FastAPI
     "RUF",     # ruff's own rules
+    "DTZ",     # dates with no time zone
+    "LOG", "G",  # logging mistakes
+    "RET", "PIE", "PGH",  # untidy returns, leftovers, vague ignores
+    "S",       # security
+    "TID251",  # imports banned below
 ]
+ignore = ["S101"] # assert: for tests, and to tell mypy what we know
+
+[tool.ruff.lint.per-file-ignores]
+"src/wcd_api/dev/**" = ["TID251"] # stand-ins for other people's servers, which refuse in their own way
+"tests/**" = ["TID251", "S603", "S608"] # tests write their own SQL and commands
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"fastapi.HTTPException".msg = "Raise a `Refused` (wcd_api/refusals.py), so every refusal has a code."
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
+warn_unreachable = true
+enable_error_code = [
+    "exhaustive-match",    # a match has to cover every case, or say `case _: pass`
+    "ignore-without-code", # `type: ignore` says which error
+    "possibly-undefined",  # a variable set on only some paths
+    "redundant-expr",      # a condition that is always true or always false
+    "truthy-bool",
+    "truthy-iterable",
+    "unused-awaitable",    # async work nobody waits for
+]
 files = ["src", "tests"]
 mypy_path = "tests"
 

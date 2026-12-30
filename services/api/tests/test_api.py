@@ -21,7 +21,15 @@ def test_health(monkeypatch: pytest.MonkeyPatch, league: League) -> None:
 
 def test_unknown_job_kind_is_rejected(monkeypatch: pytest.MonkeyPatch, league: League) -> None:
     r = client(monkeypatch, league).post("/jobs", json={"kind": "nope"})
-    assert r.status_code == 400
+    assert (r.status_code, r.json()["detail"]["code"]) == (400, "unknown-job-kind")
+
+
+@pytest.mark.parametrize("query", ["not sparql", "ASK { ?s ?p ?o }"])
+def test_a_query_we_cannot_answer_is_refused(
+    monkeypatch: pytest.MonkeyPatch, league: League, query: str
+) -> None:
+    r = client(monkeypatch, league).post("/kg/sparql", json={"query": query})
+    assert (r.status_code, r.json()["detail"]["code"]) == (400, "bad-query")
 
 
 def test_sparql_select(monkeypatch: pytest.MonkeyPatch, league: League) -> None:

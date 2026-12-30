@@ -77,7 +77,7 @@ async function SeasonResults({ season }: { season: Season }) {
     key: `${p.slot_id} ${p.species_id}`,
     name: byId.get(p.species_id)?.name ?? p.species_id,
     sprite: byId.get(p.species_id)?.sprite ?? p.species_id,
-    coach: (p.slot_id !== null && names.get(p.slot_id)) || "A coach who left",
+    coach: (p.slot_id === null ? null : names.get(p.slot_id)) ?? "A coach who left",
     numbers,
   });
   return (

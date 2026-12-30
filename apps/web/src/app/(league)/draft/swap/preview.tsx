@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { STATS } from "@/app/(league)/prep/facts/base-stats";
+import { STATS } from "@/lib/season/mon-search";
 import { TypeBadge } from "@/components/type-badge";
 import { teamCoverage, type TypeChart, type TypeCounts } from "@/lib/coverage";
 import type { BaseStats } from "@/lib/dex";
@@ -47,6 +47,7 @@ export function TradePreview({
     number,
     number,
   ];
+  const [dropStats, nextStats] = [drop, next].map((mon) => mon && stats[mon.id]);
   return (
     <PointedAt value={setPointed}>
       {board}
@@ -75,15 +76,14 @@ export function TradePreview({
             <span className="text-muted">Points left </span>
             <span className="tabular-nums">{leftThen}</span> <Delta change={leftThen - left} />
           </span>
-          {drop && next && (
+          {dropStats && nextStats && (
             <ul aria-label="Base stats" className="hidden gap-x-3 text-xs sm:flex">
               {STATS.map(({ id, label }) => {
-                const to = stats[next.id]![id];
+                const to = nextStats[id];
                 return (
                   <li key={id}>
                     <span className="text-muted">{label}</span>{" "}
-                    <span className="tabular-nums">{to}</span>{" "}
-                    <Delta change={to - stats[drop.id]![id]} />
+                    <span className="tabular-nums">{to}</span> <Delta change={to - dropStats[id]} />
                   </li>
                 );
               })}
@@ -95,7 +95,11 @@ export function TradePreview({
           className="hidden grid-cols-9 gap-1 text-xs sm:grid"
         >
           {then.map((counts, i) => (
-            <TypeCell key={counts.type} counts={counts} verdict={verdictOf(now[i]!, counts)} />
+            <TypeCell
+              key={counts.type}
+              counts={counts}
+              verdict={verdictOf(now[i] ?? counts, counts)}
+            />
           ))}
         </ul>
         <div className="flex flex-wrap items-center gap-3">{children}</div>

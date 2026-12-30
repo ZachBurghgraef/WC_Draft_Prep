@@ -94,12 +94,15 @@ export async function searchFacts(
   battleBans: readonly string[],
 ): Promise<SearchFacts> {
   const banned = new Set(battleBans);
-  const facts = species.map((s): MonFacts => ({
-    baseStats: format.battleForm(s).baseStats,
-    abilities: s.abilities.filter((ability) => !banned.has(ability)),
-    has: {},
-  }));
-  const byName = new Map(species.map((s, i) => [s.name, facts[i]]));
+  const mons = species.map((s) => {
+    const facts: MonFacts = {
+      baseStats: format.battleForm(s).baseStats,
+      abilities: s.abilities.filter((ability) => !banned.has(ability)),
+      has: {},
+    };
+    return { s, facts };
+  });
+  const byName = new Map(mons.map(({ s, facts }) => [s.name, facts]));
 
   const groups = await Promise.all(
     GROUPS.map(async ({ title, tools }) => {
@@ -118,11 +121,14 @@ export async function searchFacts(
     }),
   );
 
-  const attacks = await Promise.all(species.map((s) => strongestAttacks(format, s, banned)));
   const attackId = (type: string) => `${type} attack`;
-  attacks.forEach((best, i) => {
-    for (const [type, move] of best) facts[i]!.has[attackId(type)] = [move];
-  });
+  const attacks = await Promise.all(
+    mons.map(async ({ s, facts }) => {
+      const best = await strongestAttacks(format, s, banned);
+      for (const [type, move] of best) facts.has[attackId(type)] = [move];
+      return best;
+    }),
+  );
   const attackKinds = format
     .types()
     .filter(({ name }) => attacks.some((best) => best.has(name)))
@@ -133,6 +139,6 @@ export async function searchFacts(
     groups: [...groups, { title: "Attacks by type", kinds: attackKinds }].filter(
       ({ kinds }) => kinds.length > 0,
     ),
-    mons: Object.fromEntries(species.map((s, i) => [s.id, facts[i]!])),
+    mons: Object.fromEntries(mons.map(({ s, facts }) => [s.id, facts])),
   };
 }

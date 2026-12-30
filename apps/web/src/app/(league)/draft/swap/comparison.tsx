@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { STATS } from "@/app/(league)/prep/facts/base-stats";
+import { STATS } from "@/lib/season/mon-search";
 import { Sprite } from "@/components/sprite";
 import { TypeBadge } from "@/components/type-badge";
 import type { BaseStats } from "@/lib/dex";
@@ -14,7 +14,8 @@ import { BOXES, Delta } from "./delta";
 /** One of the two Pokémon, and the team with it. */
 export type Side = {
   mon: DraftMon;
-  stats: BaseStats;
+  /** undefined if the site's data doesn't have it yet. */
+  stats: BaseStats | undefined;
   /** null before there's a Season. */
   pointsLeft: number | null;
   /** It costs its captain price here. */
@@ -34,7 +35,6 @@ type Props = {
 /** Two Pokémon side by side. Under the first, in red, is what going to the second loses, and under
  * the second, in green, what it gains. */
 export function Comparison({ from, to, coverage, formatId }: Props) {
-  const total = (stats: BaseStats) => STATS.reduce((sum, { id }) => sum + stats[id], 0);
   const against = (verdict: CoverageChange["verdict"]) =>
     coverage
       .filter((c) => c.verdict === verdict)
@@ -52,18 +52,7 @@ export function Comparison({ from, to, coverage, formatId }: Props) {
           {from.pointsLeft} → {to.pointsLeft} <Delta change={to.pointsLeft - from.pointsLeft} />
         </p>
       )}
-      <ul aria-label="Base stats" className="space-y-1">
-        {STATS.map(({ id, label, name }) => (
-          <Stat key={id} label={label} name={name} from={from.stats[id]} to={to.stats[id]} />
-        ))}
-        <Stat
-          label="Total"
-          name="Total"
-          from={total(from.stats)}
-          to={total(to.stats)}
-          most={MOST_TOTAL}
-        />
-      </ul>
+      {from.stats && to.stats && <Stats from={from.stats} to={to.stats} />}
       <Trade title="Team typing" lost={against("worse")} gained={against("better")} />
       {mixed.length > 0 && (
         <ul aria-label="Mixed typing" className="flex flex-wrap justify-center gap-1.5">
@@ -76,6 +65,18 @@ export function Comparison({ from, to, coverage, formatId }: Props) {
         formatId={formatId}
       />
     </div>
+  );
+}
+
+function Stats({ from, to }: { from: BaseStats; to: BaseStats }) {
+  const total = (stats: BaseStats) => STATS.reduce((sum, { id }) => sum + stats[id], 0);
+  return (
+    <ul aria-label="Base stats" className="space-y-1">
+      {STATS.map(({ id, label, name }) => (
+        <Stat key={id} label={label} name={name} from={from[id]} to={to[id]} />
+      ))}
+      <Stat label="Total" name="Total" from={total(from)} to={total(to)} most={MOST_TOTAL} />
+    </ul>
   );
 }
 

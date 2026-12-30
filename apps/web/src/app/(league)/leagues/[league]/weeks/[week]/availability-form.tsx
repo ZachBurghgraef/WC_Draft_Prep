@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { localDay, localHour } from "@/components/local-time";
 import { asTimes, hoursIn } from "@/lib/season/availability";
 import type { TimeRange } from "@/lib/season/types";
 import { useAct } from "@/lib/season/use-act";
@@ -56,9 +57,7 @@ export function AvailabilityForm({
       }
       return refused;
     });
-  const days = Map.groupBy(hours, (hour) =>
-    new Date(hour).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }),
-  );
+  const days = Map.groupBy(hours, localDay);
   return (
     <div className="space-y-5 text-sm">
       {[...days].map(([day, its]) => {
@@ -87,10 +86,7 @@ export function AvailabilityForm({
                     checked={free.has(hour)}
                     onChange={(e) => set([hour], e.target.checked)}
                   />
-                  {new Date(hour).toLocaleTimeString("en-US", {
-                    hour: "numeric",
-                    minute: new Date(hour).getMinutes() ? "2-digit" : undefined,
-                  })}
+                  {localHour(hour)}
                 </label>
               ))}
             </div>

@@ -1,3 +1,7 @@
+import type { Side } from "@/lib/prep/matchup";
+
+export type { Side };
+
 /** Names and colors for the two sides of a matchup. */
 export const SIDES = {
   you: {
@@ -14,9 +18,7 @@ export const SIDES = {
     edge: "border-t-opponent",
     tile: "border-opponent/35 bg-opponent/10",
   },
-} as const;
-
-export type Side = keyof typeof SIDES;
+} as const satisfies Record<Side, Record<string, string>>;
 
 export const BOTH_SIDES = ["you", "opponent"] as const satisfies readonly Side[];
 
