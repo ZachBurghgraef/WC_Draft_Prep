@@ -28,7 +28,7 @@ Can Coaches trade Pokémon with each other or swap with undrafted ones during a 
   else can take the new one.
 - **When it counts (Zach, voice call 2026-12-27; until then it was always at once):** a trade made in
   the first half of a week counts in that week, and one made in the second half counts from the next
-  week. "Half" is read as the week's Weekly Deadline (an assumption). A Tera Captain who is traded away
+  week. "Half" is the week's Weekly Deadline (Zach, voice call 2026-12-30). A Tera Captain who is traded away
   late stays one until the trade starts, unless the Coach names someone who takes that place already.
   Outside the Schedule's weeks, a trade counts at once.
 - A Tera Captain counts at its captain price. Dropping one gives that price back, the new Pokémon

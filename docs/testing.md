@@ -71,6 +71,11 @@ Saved prep is planned in `services/api/tests/prep/`, and **Events** and History 
 taking it off that list. It also fails if a new table points at a **Coach Slot** without saying what
 happens to its rows when the Coach leaves (ADR 0013).
 
+`services/api/tests/auth/test_who_may_use_each_route.py` asks every API route as nobody, someone from
+another **League**, a **Coach** and the **Battle Server**, so a new route is covered as soon as it exists.
+A route says who may use it with a type from `wcd_api/membership.py` (`InLeague`, `InSeason`, `InPool`,
+`LeagueAdmin` and so on). A refusal is a `Refused` (`wcd_api/refusals.py`): raise it anywhere, catch it nowhere.
+
 Learn isn't a milestone. `apps/web/src/lib/learn/lessons.test.ts` plays every option of every lesson over
 60 random seeds and checks its claims (who faints, who moves first, damage ranges), so a Showdown
 update can't leave a wrong lesson behind. `e2e/learn.spec.ts` replaces Showdown's scripts with a stub, and so does `e2e/replay.spec.ts`.

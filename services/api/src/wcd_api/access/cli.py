@@ -17,7 +17,7 @@ import argparse
 import os
 import sys
 
-from wcd_api.access.routes import get_store
+from wcd_api.stores import get_store
 
 
 def invite_link(token: str) -> str:

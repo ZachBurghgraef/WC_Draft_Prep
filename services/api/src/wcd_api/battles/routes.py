@@ -19,23 +19,21 @@ The two Coaches in a Match, or an Admin:
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import datetime
 from functools import lru_cache
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from wcd_api.access.routes import get_engine, require_battle_server
-from wcd_api.battles.replays import ReplayError, ReplaySite
+from wcd_api.access.routes import require_battle_server
+from wcd_api.battles.replays import ReplaySite
 from wcd_api.battles.rosters import TeamMember
-from wcd_api.battles.store import BattleError, BattleStore, Report
+from wcd_api.battles.store import BattleStore, Report
 from wcd_api.membership import InLeague, InSeason
 from wcd_api.not_built import NotBuiltYet
 from wcd_api.season.format import shipped_format
-from wcd_api.season.routes import get_seasons
+from wcd_api.stores import get_engine, get_seasons
 
 router = APIRouter()
 
@@ -54,18 +52,6 @@ def get_replay_site() -> ReplaySite:
 
 Battles = Annotated[BattleStore, Depends(get_battles)]
 Replays = Annotated[ReplaySite, Depends(get_replay_site)]
-
-
-@contextmanager
-def refusing() -> Iterator[None]:
-    """Turn a refused step into an answer the site or the Battle Server can show."""
-    try:
-        yield
-    except (BattleError, ReplayError) as err:
-        status = 404 if err.code.startswith("unknown-") else 409
-        if err.code == "showdown-unavailable":
-            status = 502
-        raise HTTPException(status, {"code": err.code, "message": str(err)}) from None
 
 
 Name = Annotated[str, Field(max_length=64)]
@@ -223,10 +209,7 @@ def check_team(body: TeamCheckBody, store: Battles) -> TeamCheckOut:
 
 @router.get("/battle-server/match", dependencies=[Depends(require_battle_server)])
 def next_match(p1: str, p2: str, store: Battles) -> NextMatch:
-    with refusing():
-        return NextMatch.model_validate(
-            store.find_match({"p1": p1, "p2": p2}), from_attributes=True
-        )
+    return NextMatch.model_validate(store.find_match({"p1": p1, "p2": p2}), from_attributes=True)
 
 
 @router.post(
@@ -240,8 +223,7 @@ def report_battle(body: BattleReport, store: Battles) -> BattleSaved:
         teams=teams,
         **body.model_dump(exclude={"p1", "p2", "teams"}),
     )
-    with refusing():
-        return BattleSaved(battle_id=store.record(report))
+    return BattleSaved(battle_id=store.record(report))
 
 
 @router.post("/seasons/{season_id}/matches/{match_id}/replay", status_code=201)
@@ -255,11 +237,10 @@ def attach_replay(
 ) -> BattleSaved:
     """The replay's result becomes the Match's. Only an Admin may replace a result."""
     season, slot, admin = member.season, member.slot_id, member.is_admin
-    with refusing():
-        store.check_may_attach(season, match_id, slot, is_admin=admin)  # before asking Showdown
-        replay = replays.fetch(body.replay_id)
-        battle_id = store.attach_replay(season, match_id, slot, replay=replay, is_admin=admin)
-        return BattleSaved(battle_id=battle_id)
+    store.check_may_attach(season, match_id, slot, is_admin=admin)  # before asking Showdown
+    replay = replays.fetch(body.replay_id)
+    battle_id = store.attach_replay(season, match_id, slot, replay=replay, is_admin=admin)
+    return BattleSaved(battle_id=battle_id)
 
 
 @router.get("/leagues/{league_id}/battles")
@@ -270,8 +251,7 @@ def list_battles(league_id: int, member: InLeague) -> list[BattleSummary]:
 @router.get("/leagues/{league_id}/battles/{battle_id}")
 def battle(league_id: int, battle_id: int, member: InLeague, store: Battles) -> BattleOut:
     """Players are "p1" and "p2" in the logs; the site puts the Coaches' names back."""
-    with refusing():
-        b = store.battle(league_id, battle_id)
+    b = store.battle(league_id, battle_id)
     logs = store.logs(battle_id)
     live = b.ended_at is None
     return BattleOut(
@@ -293,8 +273,7 @@ def stats_for_battle(
     league_id: int, battle_id: int, member: InLeague, store: Battles
 ) -> BattleStats:
     """Battles are only saved once they're over, so both Coaches' Sets are open to the League."""
-    with refusing():
-        b = store.battle(league_id, battle_id)
+    b = store.battle(league_id, battle_id)
     return BattleStats(
         id=b.id,
         match_id=b.match_id,
