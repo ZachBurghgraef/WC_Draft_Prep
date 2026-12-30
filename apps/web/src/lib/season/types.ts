@@ -71,6 +71,12 @@ export type SavedBattle = Pick<
   Schemas["BattleOut"],
   "p1_slot_id" | "p2_slot_id" | "spectator_view"
 >;
+
+/** One of the two players in a Battle. */
+export type BattleSide = Schemas["ScrimmageStats"]["you"];
+/** A scrimmage that just ended, which nothing saves, with each species' picture. The site adds those. */
+export type ScrimmageStats = Schemas["ScrimmageStats"] & { sprites: Record<string, string> };
+
 /** What a Pokémon did for one Coach over the Season. */
 export type SeasonPokemon = FromOlderServer<Schemas["PokemonStatsOut"], "saved_by_item">;
 /** How a Pokémon stood at one moment of a Battle. */

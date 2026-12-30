@@ -503,6 +503,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/battle-server/scrimmages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Scrimmage
+         * @description Read the same way as a Match, but never saved: see `battles/scrimmages.py`.
+         */
+        post: operations["report_scrimmage_battle_server_scrimmages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/battle-server/showdown-link": {
         parameters: {
             query?: never;
@@ -816,6 +836,26 @@ export interface paths {
         put?: never;
         /** Create Battle Ticket */
         post: operations["create_battle_ticket_me_battle_ticket_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/scrimmage-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Scrimmage Stats
+         * @description The Coach's newest scrimmage, handed over once. A POST, because it's gone after.
+         */
+        post: operations["take_scrimmage_stats_me_scrimmage_stats_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1990,6 +2030,64 @@ export interface components {
         ScheduleBody: {
             /** Weeks */
             weeks: components["schemas"]["WeekBody"][];
+        };
+        /** ScrimmageKept */
+        ScrimmageKept: {
+            /**
+             * Saved
+             * @default false
+             * @constant
+             */
+            saved?: false;
+        };
+        /** ScrimmagePokemon */
+        ScrimmagePokemon: {
+            /** Damage Dealt */
+            damage_dealt: number;
+            /** Damage Taken */
+            damage_taken: number;
+            /** Fainted */
+            fainted: boolean;
+            /** Indirect Kos */
+            indirect_kos: number;
+            /** Kos */
+            kos: number;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "p1" | "p2";
+            /** Species */
+            species: string;
+            /** Switches In */
+            switches_in: number;
+        };
+        /** ScrimmageReport */
+        ScrimmageReport: {
+            /** P1 */
+            p1: string;
+            /** P2 */
+            p2: string;
+            /** Spectator View */
+            spectator_view: string;
+        };
+        /** ScrimmageStats */
+        ScrimmageStats: {
+            /** Margin */
+            margin: number;
+            /** Names */
+            names: {
+                [key: string]: string;
+            };
+            /** Pokemon */
+            pokemon: components["schemas"]["ScrimmagePokemon"][];
+            /** Winner */
+            winner: ("p1" | "p2") | null;
+            /**
+             * You
+             * @enum {string}
+             */
+            you: "p1" | "p2";
         };
         /** SeasonName */
         SeasonName: {
@@ -3515,6 +3613,41 @@ export interface operations {
             };
         };
     };
+    report_scrimmage_battle_server_scrimmages_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-wcd-battle-server-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScrimmageReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScrimmageKept"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     battle_server_confirm_link_battle_server_showdown_link_post: {
         parameters: {
             query?: never;
@@ -4124,6 +4257,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BattleTicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_scrimmage_stats_me_scrimmage_stats_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScrimmageStats"] | null;
                 };
             };
             /** @description Validation Error */
