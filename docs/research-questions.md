@@ -284,6 +284,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** the theming work (2026-12-30)
 - **Status:** open
 
+### Can a Canva design become a site theme
+
+- **Question:** Does a theme card made in Canva survive its PowerPoint export well enough to read colors and corners from it? Canva's connector and API docs list no fill colors or corner sizes, so the export is the likely way in. A reader got every value back from a card we made ourselves, but it hasn't been tried on a file from Canva.
+- **Source:** the Canva theme exploration (2026-12-30)
+- **Status:** open
+
 ## Closed
 
 ### How far a site theme reaches
