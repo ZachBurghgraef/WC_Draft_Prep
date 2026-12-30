@@ -198,6 +198,7 @@ class BattlePokemon(BaseModel):
     damage_taken: int
     switches_in: int
     absorbed: int
+    saved_by_item: int  # the part of `absorbed` it only survived because of an item
     healed: int
     statuses: int
     status_damage: int
@@ -228,6 +229,7 @@ class PokemonStatsOut(BaseModel):
     damage_taken: int
     switches_in: int
     absorbed: int
+    saved_by_item: int  # the part of `absorbed` it only survived because of an item
     healed: int
     statuses: int
     status_damage: int

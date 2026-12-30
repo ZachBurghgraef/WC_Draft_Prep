@@ -13,7 +13,15 @@ import {
 import type { BattlePokemon, PoolStandings, SeasonPokemon } from "./types";
 
 const mon = (species_id: string, kos: number, faints: number, more: Partial<SeasonPokemon> = {}) =>
-  ({ slot_id: 1, species_id, kos, indirect_kos: 0, faints, ...more }) as SeasonPokemon;
+  ({
+    slot_id: 1,
+    species_id,
+    kos,
+    indirect_kos: 0,
+    faints,
+    saved_by_item: 0,
+    ...more,
+  }) as SeasonPokemon;
 
 describe("what a Pokémon did in a battle", () => {
   const did = (more: object) => ({
@@ -76,6 +84,28 @@ describe("the best defense", () => {
       ["alomomola", 0, "2.0"], // 3, 1, 2
       ["dodrio", 0, "2.0"], // 1, 3, 2
     ]);
+  });
+
+  it("counts a hit survived only because of an item for half", () => {
+    const ranked = bestDefense(
+      [
+        mon("dodrio", 0, 1, { absorbed: 99, healed: 0, saved_by_item: 99 }),
+        mon("corviknight", 0, 1, { absorbed: 60, healed: 0 }),
+        mon("smeargle", 0, 1, { absorbed: 70, healed: 0, saved_by_item: 40 }), // 30 on its own
+      ],
+      [],
+    );
+    expect(ranked.map((p) => [p.species_id, p.absorbed])).toEqual([
+      ["corviknight", 60],
+      ["dodrio", 50],
+      ["smeargle", 50],
+    ]);
+  });
+
+  it("counts hits in full from an API that doesn't send item saves yet", () => {
+    const older = mon("dodrio", 0, 1, { absorbed: 99, healed: 0 });
+    delete (older as Partial<SeasonPokemon>).saved_by_item;
+    expect(bestDefense([older], [])[0]?.absorbed).toBe(99);
   });
 });
 
