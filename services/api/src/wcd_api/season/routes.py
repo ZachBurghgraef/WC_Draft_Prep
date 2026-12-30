@@ -28,89 +28,29 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import date, datetime
-from functools import lru_cache
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter
 from pydantic import AwareDatetime, BaseModel, Field
 
-from wcd_api.access.routes import CurrentCoach, get_engine, require_admin
 from wcd_api.access.store import Coach
-from wcd_api.season.draft import DraftError, points_spent
-from wcd_api.season.format import shipped_format
+from wcd_api.membership import InLeague, InPool, InSeason, LeagueAdmin, PoolAdmin, SeasonAdmin
+from wcd_api.season.draft import points_spent
 from wcd_api.season.store import (
     Board,
     DraftRoom,
     Pool,
     Price,
     Season,
-    SeasonError,
     SeasonSettings,
-    SeasonStore,
-    slot_in_league,
 )
+from wcd_api.stores import Seasons
 
 LONGEST_WAIT_SECONDS = 25
 CHECK_SECONDS = 0.5
 
 router = APIRouter()
-
-
-@lru_cache(maxsize=1)
-def get_seasons() -> SeasonStore:
-    return SeasonStore(get_engine(), shipped_format())
-
-
-Seasons = Annotated[SeasonStore, Depends(get_seasons)]
-
-
-@contextmanager
-def refusing() -> Iterator[None]:
-    """Turn a refused step into an answer the site can show."""
-    try:
-        yield
-    except (SeasonError, DraftError) as err:
-        status = 404 if err.code.startswith("unknown-") else 409
-        raise HTTPException(status, {"code": err.code, "message": str(err)}) from None
-
-
-def _member(coach: Coach, league_id: int) -> int:
-    """The Coach's slot in this League. Other Leagues' Seasons look like they don't exist."""
-    slot = slot_in_league(coach, league_id)
-    if slot is None:
-        raise HTTPException(404, {"code": "unknown-season", "message": "No such season."})
-    return slot
-
-
-def _season_for(coach: Coach, season_id: int, store: SeasonStore) -> tuple[Season, int]:
-    with refusing():
-        season = store.season(season_id)
-    return season, _member(coach, season.league_id)
-
-
-def _pool_for(coach: Coach, pool_id: int, store: SeasonStore) -> tuple[Season, int]:
-    with refusing():
-        season = store.season(store.pool(pool_id).season_id)
-    return season, _member(coach, season.league_id)
-
-
-def admin_season(season_id: int, coach: CurrentCoach, store: Seasons) -> int:
-    season, _ = _season_for(coach, season_id, store)
-    require_admin(coach, season.league_id)
-    return season_id
-
-
-def admin_pool(pool_id: int, coach: CurrentCoach, store: Seasons) -> int:
-    season, _ = _pool_for(coach, pool_id, store)
-    require_admin(coach, season.league_id)
-    return pool_id
-
-
-AdminSeason = Annotated[int, Depends(admin_season)]
-AdminPool = Annotated[int, Depends(admin_pool)]
 
 
 # --- Models ---------------------------------------------------------------------------------
@@ -396,43 +336,36 @@ def _spent(room: DraftRoom, slot_id: int) -> int:
 
 
 @router.get("/leagues/{league_id}/season")
-def current_season(league_id: int, coach: CurrentCoach, store: Seasons) -> SeasonOut | None:
-    slot = _member(coach, league_id)
+def current_season(league_id: int, member: InLeague, store: Seasons) -> SeasonOut | None:
     season = store.current_season(league_id)
-    return SeasonOut.of(season, coach, slot) if season else None
+    return SeasonOut.of(season, member.coach, member.slot_id) if season else None
 
 
 @router.get("/leagues/{league_id}/seasons")
-def list_seasons(league_id: int, coach: CurrentCoach, store: Seasons) -> list[SeasonName]:
-    _member(coach, league_id)
+def list_seasons(league_id: int, member: InLeague, store: Seasons) -> list[SeasonName]:
     return [SeasonName(id=i, name=name) for i, name in store.season_names(league_id)]
 
 
 @router.get("/seasons/{season_id}")
-def one_season(season_id: int, coach: CurrentCoach, store: Seasons) -> SeasonOut:
-    season, slot = _season_for(coach, season_id, store)
-    return SeasonOut.of(season, coach, slot)
+def one_season(season_id: int, member: InSeason, store: Seasons) -> SeasonOut:
+    return SeasonOut.of(member.season, member.coach, member.slot_id)
 
 
 @router.get("/seasons/{season_id}/tier-list")
-def tier_list(season_id: int, coach: CurrentCoach, store: Seasons) -> list[TierEntryOut]:
-    _season_for(coach, season_id, store)
+def tier_list(season_id: int, member: InSeason, store: Seasons) -> list[TierEntryOut]:
     return [
         TierEntryOut.model_validate(e, from_attributes=True) for e in store.tier_list(season_id)
     ]
 
 
 @router.put("/seasons/{season_id}/sign-up", status_code=204)
-def sign_up(season_id: int, coach: CurrentCoach, store: Seasons) -> None:
-    _, slot = _season_for(coach, season_id, store)
-    with refusing():
-        store.sign_up(season_id, slot)
+def sign_up(season_id: int, member: InSeason, store: Seasons) -> None:
+    store.sign_up(season_id, member.slot_id)
 
 
 @router.delete("/seasons/{season_id}/sign-up", status_code=204)
-def withdraw_sign_up(season_id: int, coach: CurrentCoach, store: Seasons) -> None:
-    _, slot = _season_for(coach, season_id, store)
-    store.drop_sign_up(season_id, slot)
+def withdraw_sign_up(season_id: int, member: InSeason, store: Seasons) -> None:
+    store.drop_sign_up(season_id, member.slot_id)
 
 
 # --- The draft room --------------------------------------------------------------------------
@@ -440,9 +373,8 @@ def withdraw_sign_up(season_id: int, coach: CurrentCoach, store: Seasons) -> Non
 
 @router.get("/pools/{pool_id}/draft")
 async def draft_room(
-    pool_id: int, coach: CurrentCoach, store: Seasons, after: int | None = None
+    pool_id: int, member: InPool, store: Seasons, after: int | None = None
 ) -> RoomOut:
-    _, slot = await asyncio.to_thread(_pool_for, coach, pool_id, store)
     if after is not None:
         give_up = time.monotonic() + LONGEST_WAIT_SECONDS
         # The timers move on their own (main.run_pick_timers), so watching the version is enough.
@@ -450,40 +382,32 @@ async def draft_room(
             if time.monotonic() >= give_up:
                 break
             await asyncio.sleep(CHECK_SECONDS)
-    with refusing():
-        room = await asyncio.to_thread(store.room, pool_id)
-    return RoomOut.of(room, coach, slot)
+    room = await asyncio.to_thread(store.room, pool_id)
+    return RoomOut.of(room, member.coach, member.slot_id)
 
 
 @router.post("/pools/{pool_id}/draft/picks", status_code=204)
-def make_pick(pool_id: int, body: PickBody, coach: CurrentCoach, store: Seasons) -> None:
-    _, slot = _pool_for(coach, pool_id, store)
-    with refusing():
-        store.pick(pool_id, slot, body.species_id, captain=body.tera_captain)
+def make_pick(pool_id: int, body: PickBody, member: InPool, store: Seasons) -> None:
+    store.pick(pool_id, member.slot_id, body.species_id, captain=body.tera_captain)
 
 
 @router.put("/pools/{pool_id}/tera-captains", status_code=204)
-def name_captains(pool_id: int, body: CaptainsBody, coach: CurrentCoach, store: Seasons) -> None:
-    _, slot = _pool_for(coach, pool_id, store)
-    with refusing():
-        store.name_tera_captains(pool_id, slot, body.species_ids)
+def name_captains(pool_id: int, body: CaptainsBody, member: InPool, store: Seasons) -> None:
+    store.name_tera_captains(pool_id, member.slot_id, body.species_ids)
 
 
 # --- Free Agent Trades -----------------------------------------------------------------------
 
 
 @router.post("/pools/{pool_id}/trades", status_code=204)
-def make_trade(pool_id: int, body: TradeBody, coach: CurrentCoach, store: Seasons) -> None:
-    _, slot = _pool_for(coach, pool_id, store)
-    with refusing():
-        store.trade(pool_id, slot, body.drop, body.add)
+def make_trade(pool_id: int, body: TradeBody, member: InPool, store: Seasons) -> None:
+    store.trade(pool_id, member.slot_id, body.drop, body.add)
 
 
 @router.get("/seasons/{season_id}/trades")
-def list_trades(season_id: int, coach: CurrentCoach, store: Seasons) -> TradesOut:
-    season, _ = _season_for(coach, season_id, store)
+def list_trades(season_id: int, member: InSeason, store: Seasons) -> TradesOut:
     return TradesOut(
-        open=store.trading_open(season),
+        open=store.trading_open(member.season),
         trades=[
             TradeOut(
                 slot_id=t.trade.slot_id,
@@ -492,7 +416,7 @@ def list_trades(season_id: int, coach: CurrentCoach, store: Seasons) -> TradesOu
                 added=t.trade.added,
                 at=t.at,
             )
-            for t in store.trades(season)
+            for t in store.trades(member.season)
         ],
     )
 
@@ -501,110 +425,91 @@ def list_trades(season_id: int, coach: CurrentCoach, store: Seasons) -> TradesOu
 
 
 @router.get("/seasons/{season_id}/boards")
-def list_boards(season_id: int, coach: CurrentCoach, store: Seasons) -> list[BoardOut]:
-    _, slot = _season_for(coach, season_id, store)
-    return [BoardOut.of(b) for b in store.boards(season_id, slot)]
+def list_boards(season_id: int, member: InSeason, store: Seasons) -> list[BoardOut]:
+    return [BoardOut.of(b) for b in store.boards(season_id, member.slot_id)]
 
 
 @router.post("/seasons/{season_id}/boards", status_code=201)
-def create_board(season_id: int, body: BoardBody, coach: CurrentCoach, store: Seasons) -> BoardOut:
-    _, slot = _season_for(coach, season_id, store)
-    with refusing():
-        board = store.save_board(season_id, slot, body.name, body.species, body.tera_captains)
+def create_board(season_id: int, body: BoardBody, member: InSeason, store: Seasons) -> BoardOut:
+    board = store.save_board(season_id, member.slot_id, body.name, body.species, body.tera_captains)
     return BoardOut.of(board)
 
 
 @router.put("/seasons/{season_id}/boards/{board_id}")
 def update_board(
-    season_id: int, board_id: int, body: BoardBody, coach: CurrentCoach, store: Seasons
+    season_id: int, board_id: int, body: BoardBody, member: InSeason, store: Seasons
 ) -> BoardOut:
-    _, slot = _season_for(coach, season_id, store)
-    with refusing():
-        board = store.save_board(
-            season_id, slot, body.name, body.species, body.tera_captains, board_id
-        )
+    board = store.save_board(
+        season_id, member.slot_id, body.name, body.species, body.tera_captains, board_id
+    )
     return BoardOut.of(board)
 
 
 @router.delete("/seasons/{season_id}/boards/{board_id}", status_code=204)
-def delete_board(season_id: int, board_id: int, coach: CurrentCoach, store: Seasons) -> None:
-    _, slot = _season_for(coach, season_id, store)
-    store.delete_board(season_id, slot, board_id)
+def delete_board(season_id: int, board_id: int, member: InSeason, store: Seasons) -> None:
+    store.delete_board(season_id, member.slot_id, board_id)
 
 
 # --- Admin: setup ----------------------------------------------------------------------------
 
 
 @router.post("/admin/leagues/{league_id}/seasons", status_code=201)
-def create_season(
-    league_id: int, body: NewSeason, coach: CurrentCoach, store: Seasons
-) -> SeasonOut:
-    require_admin(coach, league_id)
-    slot = _member(coach, league_id)
-    return SeasonOut.of(store.create_season(league_id, body.name), coach, slot)
+def create_season(league_id: int, body: NewSeason, admin: LeagueAdmin, store: Seasons) -> SeasonOut:
+    return SeasonOut.of(store.create_season(league_id, body.name), admin.coach, admin.slot_id)
 
 
 @router.put("/admin/seasons/{season_id}", status_code=204)
-def update_season(season_id: AdminSeason, body: SeasonUpdate, store: Seasons) -> None:
-    with refusing():
-        store.update_settings(season_id, body.name, SeasonSettings(**body.settings.model_dump()))
+def update_season(season_id: int, admin: SeasonAdmin, body: SeasonUpdate, store: Seasons) -> None:
+    store.update_settings(season_id, body.name, SeasonSettings(**body.settings.model_dump()))
 
 
 @router.put("/admin/seasons/{season_id}/tier-list/{species_id}", status_code=204)
 def set_tier_entry(
-    season_id: AdminSeason, species_id: str, body: TierEntryBody, store: Seasons
+    season_id: int, admin: SeasonAdmin, species_id: str, body: TierEntryBody, store: Seasons
 ) -> None:
-    with refusing():
-        store.set_tier_entry(
-            season_id, species_id, Price(body.points, body.tera_points, body.banned)
-        )
+    store.set_tier_entry(season_id, species_id, Price(body.points, body.tera_points, body.banned))
 
 
 @router.post("/admin/seasons/{season_id}/tier-list/import")
 def import_tier_list(
-    season_id: AdminSeason, body: TierListImport, store: Seasons
+    season_id: int, admin: SeasonAdmin, body: TierListImport, store: Seasons
 ) -> dict[str, list[str]]:
     """`problems` lists the lines that couldn't be read; if there are any, nothing was changed."""
-    with refusing():
-        return {"problems": store.import_tier_list(season_id, body.text, body.source)}
+    return {"problems": store.import_tier_list(season_id, body.text, body.source)}
 
 
 @router.post("/admin/seasons/{season_id}/tier-list/reset", status_code=204)
-def reset_tier_list(season_id: AdminSeason, store: Seasons) -> None:
-    with refusing():
-        store.reset_tier_list(season_id)
+def reset_tier_list(season_id: int, admin: SeasonAdmin, store: Seasons) -> None:
+    store.reset_tier_list(season_id)
 
 
 @router.post("/admin/seasons/{season_id}/pools", status_code=201)
-def add_pool(season_id: AdminSeason, body: NewPool, store: Seasons) -> PoolOut:
+def add_pool(season_id: int, admin: SeasonAdmin, body: NewPool, store: Seasons) -> PoolOut:
     return PoolOut.of(store.add_pool(season_id, body.name))
 
 
 @router.put("/admin/pools/{pool_id}")
-def update_pool(pool_id: AdminPool, body: PoolUpdate, store: Seasons) -> PoolOut:
+def update_pool(pool_id: int, admin: PoolAdmin, body: PoolUpdate, store: Seasons) -> PoolOut:
     return PoolOut.of(store.update_pool(pool_id, body.name, body.draft_at))
 
 
 @router.delete("/admin/pools/{pool_id}", status_code=204)
-def remove_pool(pool_id: AdminPool, store: Seasons) -> None:
-    with refusing():
-        store.remove_pool(pool_id)
+def remove_pool(pool_id: int, admin: PoolAdmin, store: Seasons) -> None:
+    store.remove_pool(pool_id)
 
 
 @router.put("/admin/pools/{pool_id}/order")
-def set_order(pool_id: AdminPool, body: PoolOrder, store: Seasons) -> PoolOut:
-    with refusing():
-        return PoolOut.of(store.set_order(pool_id, body.slot_ids))
+def set_order(pool_id: int, admin: PoolAdmin, body: PoolOrder, store: Seasons) -> PoolOut:
+    return PoolOut.of(store.set_order(pool_id, body.slot_ids))
 
 
 @router.post("/admin/pools/{pool_id}/shuffle")
-def shuffle_order(pool_id: AdminPool, store: Seasons) -> PoolOut:
-    with refusing():
-        return PoolOut.of(store.shuffle_order(pool_id))
+def shuffle_order(pool_id: int, admin: PoolAdmin, store: Seasons) -> PoolOut:
+    return PoolOut.of(store.shuffle_order(pool_id))
 
 
 @router.delete("/admin/seasons/{season_id}/sign-ups/{slot_id}", status_code=204)
-def decline_sign_up(season_id: AdminSeason, slot_id: int, store: Seasons) -> None:
+def decline_sign_up(season_id: int, admin: SeasonAdmin, slot_id: int, store: Seasons) -> None:
     store.drop_sign_up(season_id, slot_id)
 
 
@@ -613,7 +518,8 @@ def decline_sign_up(season_id: AdminSeason, slot_id: int, store: Seasons) -> Non
 
 @router.post("/admin/pools/{pool_id}/draft/{step}", status_code=204)
 def run_draft(
-    pool_id: AdminPool,
+    pool_id: int,
+    admin: PoolAdmin,
     step: Literal["start", "pause", "resume", "undo", "finish"],
     store: Seasons,
 ) -> None:
@@ -624,5 +530,4 @@ def run_draft(
         "undo": store.undo,
         "finish": store.finish_draft,
     }
-    with refusing():
-        steps[step](pool_id)
+    steps[step](pool_id)

@@ -24,8 +24,8 @@ from wcd_api.dev.fake_discord import user_for
 from wcd_api.schedule.routes import get_schedules
 from wcd_api.schedule.store import ScheduleStore
 from wcd_api.season.format import FormatData, format_from_dex
-from wcd_api.season.routes import get_seasons
 from wcd_api.season.store import SeasonStore
+from wcd_api.stores import get_seasons, get_store
 
 REDIRECT_URI = "http://localhost:3000/auth/discord/callback"
 BATTLE_SERVER_KEY = "test-battle-server-key"
@@ -112,7 +112,7 @@ def make_league(tmp_path: Path, format_: FormatData | None = None) -> Iterator[L
     bring_up_to_date(engine)
     store = AccessStore(engine, id_key="test-id-key", clock=clock)
     league_id, admin_slot = store.create_league("WC Draft League")
-    main.app.dependency_overrides[routes.get_store] = lambda: store
+    main.app.dependency_overrides[get_store] = lambda: store
     format_ = format_ or format_from_dex(DRAFT_DEX, DEFAULT_TIER_LIST)
     seasons = SeasonStore(engine, format_, clock=clock)
     main.app.dependency_overrides[get_seasons] = lambda: seasons
