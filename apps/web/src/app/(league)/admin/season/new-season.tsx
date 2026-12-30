@@ -24,14 +24,14 @@ export function NewSeason({
           value={name}
           maxLength={100}
           onChange={(e) => setName(e.target.value)}
-          className="rounded border border-border bg-surface px-3 py-1.5"
+          className="field bg-surface"
         />
         {replacing === null ? (
           <button
             type="button"
             disabled={pending || !name.trim()}
             onClick={() => run(() => createSeason(leagueId, name.trim()))}
-            className="rounded bg-accent px-3 py-1.5 font-medium text-background disabled:opacity-50"
+            className="btn-main"
           >
             Create season
           </button>

@@ -36,7 +36,7 @@ export function LateNotice({
             type="button"
             disabled={pending}
             onClick={() => run(() => runningLate(leagueId, seasonId, matchId))}
-            className="rounded border border-border px-3 py-1.5 hover:bg-surface-2 disabled:opacity-50"
+            className="btn-quiet"
           >
             I&apos;ll be late or can&apos;t make it
           </button>

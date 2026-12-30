@@ -27,7 +27,7 @@ export function OpponentMenu({
             router.push(`${pathname}?vs=${slotId}`, { scroll: false });
           });
         }}
-        className="h-8 rounded-md border border-border bg-surface-2 px-2 font-medium text-foreground"
+        className="field h-8 bg-surface-2 px-2 font-medium text-foreground"
       >
         {options.map(({ slotId, name }) => (
           <option key={slotId} value={slotId}>

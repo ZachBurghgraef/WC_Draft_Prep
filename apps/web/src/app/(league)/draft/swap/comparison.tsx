@@ -82,8 +82,8 @@ export function Comparison({ from, to, coverage, formatId }: Props) {
 /** What is lost on the left in red, and gained on the right in green. */
 function Trade({ title, lost, gained }: { title: string; lost: ReactNode[]; gained: ReactNode[] }) {
   const sides = [
-    { name: "Worse", items: lost, box: "border-red-400/40 bg-red-500/10" },
-    { name: "Better", items: gained, box: "border-emerald-400/40 bg-emerald-500/10" },
+    { name: "Worse", items: lost, box: "border-bad/40 bg-bad/10" },
+    { name: "Better", items: gained, box: "border-good/40 bg-good/10" },
   ];
   return (
     <section className="space-y-1.5">
@@ -93,7 +93,7 @@ function Trade({ title, lost, gained }: { title: string; lost: ReactNode[]; gain
           <ul
             key={name}
             aria-label={`${title}: ${name.toLowerCase()}`}
-            className={`flex min-h-10 flex-wrap content-start gap-1.5 rounded-lg border p-2 ${box}`}
+            className={`flex min-h-10 flex-wrap content-start gap-1.5 rounded-card border p-2 ${box}`}
           >
             {items}
           </ul>
@@ -123,7 +123,7 @@ function Face({ side: { mon, captain, refused }, way }: { side: Side; way: "in" 
   const { points, teraPoints, banned } = mon;
   return (
     <div
-      className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-center ${BOXES[way]}`}
+      className={`flex flex-col items-center gap-1 rounded-card border p-2 text-center ${BOXES[way]}`}
     >
       <Sprite id={mon.sprite} size={80} />
       <span className="text-base font-semibold">{mon.name}</span>
@@ -139,7 +139,7 @@ function Face({ side: { mon, captain, refused }, way }: { side: Side; way: "in" 
         </span>
       )}
       {captain && <span className="text-xs text-accent">Tera Captain</span>}
-      {refused && <span className="text-xs text-red-300">Not allowed: {refused}</span>}
+      {refused && <span className="text-xs text-bad">Not allowed: {refused}</span>}
     </div>
   );
 }
@@ -162,21 +162,24 @@ function Stat({
   to: number;
   most?: number;
 }) {
-  const fill = to > from ? "bg-emerald-500" : to < from ? "bg-red-500" : "bg-muted/60";
+  const fill = to > from ? "bg-good" : to < from ? "bg-bad" : "bg-muted/60";
   const width = (value: number) => ({ width: `${Math.min(100, (value / most) * 100)}%` });
   return (
     <li className="grid grid-cols-[2rem_1fr_2rem_2.5rem_2rem_1fr_2rem] items-center gap-1 text-xs">
       <span aria-hidden />
-      <span aria-hidden className="flex h-3 justify-end overflow-hidden rounded bg-surface-2">
-        <span className="rounded bg-muted/60" style={width(from)} />
+      <span
+        aria-hidden
+        className="flex h-3 justify-end overflow-hidden rounded-control bg-surface-2"
+      >
+        <span className="rounded-control bg-muted/60" style={width(from)} />
       </span>
       <span className="text-right tabular-nums">{from}</span>
       <abbr title={name} className="text-center text-muted no-underline">
         {label}
       </abbr>
       <span className="tabular-nums">{to}</span>
-      <span aria-hidden className="flex h-3 overflow-hidden rounded bg-surface-2">
-        <span className={`rounded ${fill}`} style={width(to)} />
+      <span aria-hidden className="flex h-3 overflow-hidden rounded-control bg-surface-2">
+        <span className={`rounded-control ${fill}`} style={width(to)} />
       </span>
       <span className="text-right">
         <Delta change={to - from} />
@@ -213,7 +216,11 @@ function Moves({ ids: [from, to], formatId }: { ids: [string, string]; formatId:
       for (const name of group[side]) jobs.set(name, [...(jobs.get(name) ?? []), group.title]);
     }
     return [...jobs].map(([name, titles]) => (
-      <li key={name} title={titles.join(", ")} className="rounded bg-surface px-1.5 py-0.5 text-xs">
+      <li
+        key={name}
+        title={titles.join(", ")}
+        className="rounded-control bg-surface px-1.5 py-0.5 text-xs"
+      >
         {name}
       </li>
     ));
@@ -255,7 +262,7 @@ export function ComparisonDialog({
       onClick={(e) => {
         if (e.target === dialog.current) dialog.current.close(); // the page behind it
       }}
-      className="fixed inset-x-0 top-auto bottom-0 m-0 h-[75dvh] max-h-none w-full max-w-none border-t border-border bg-background text-foreground backdrop:bg-black/50 lg:inset-y-0 lg:right-0 lg:left-auto lg:h-dvh lg:w-1/2 lg:border-t-0 lg:border-l"
+      className="fixed inset-x-0 top-auto bottom-0 m-0 h-[75dvh] max-h-none w-full max-w-none border-t border-border bg-background text-foreground backdrop:bg-scrim/50 lg:inset-y-0 lg:right-0 lg:left-auto lg:h-dvh lg:w-1/2 lg:border-t-0 lg:border-l"
     >
       <div className="flex h-full flex-col">
         <div className="flex justify-end px-2 pt-2">

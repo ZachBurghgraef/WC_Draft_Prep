@@ -27,7 +27,7 @@ export function TypeBadge({ type, className = "" }: { type: string; className?: 
   return (
     <abbr
       title={type}
-      className={`block rounded-md border border-white/25 text-center font-mono font-bold text-white no-underline [text-shadow:0_1px_2px_rgb(0_0_0/0.9)] ${className}`}
+      className={`block rounded-tile border border-white/25 text-center font-mono font-bold text-white no-underline [text-shadow:0_1px_2px_rgb(0_0_0/0.9)] ${className}`}
       style={{ backgroundColor: look?.color }}
     >
       {look?.code ?? type.slice(0, 3).toUpperCase()}
