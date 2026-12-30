@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { api, ApiError, type LinkRequest } from "@/lib/access/api";
 import { SESSION_COOKIE } from "@/lib/access/routes";
 import { sessionToken } from "@/lib/access/session";
+import { formText } from "@/lib/form-text";
 
 export interface FormState {
   error?: string;
@@ -15,7 +16,7 @@ export interface FormState {
 // Starts linking a Showdown name. Nothing is linked until the name's owner types the code on the
 // battle server (ADR 0010), so the code is shown once, here.
 export async function requestShowdownLink(_: FormState, form: FormData): Promise<FormState> {
-  const name = String(form.get("name") ?? "").trim();
+  const name = formText(form, "name");
   try {
     const request = await api("POST /me/showdown-link", {
       token: await sessionToken(),

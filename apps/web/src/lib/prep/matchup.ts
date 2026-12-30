@@ -6,6 +6,9 @@ import { TERAS_PER_TEAM } from "./tera";
 import { defensiveChart, type TypeRow } from "./type-gaps";
 
 /** What identifies a matchup, in plain values so that work on it can be cached. */
+/** The two sides of a matchup. */
+export type Side = "you" | "opponent";
+
 export type Rosters = {
   formatId: string;
   /** Pokémon names. */

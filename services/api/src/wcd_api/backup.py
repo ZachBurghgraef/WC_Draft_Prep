@@ -47,7 +47,7 @@ LEFT_OUT = ("battle_ticket", "session", "showdown_link_request", "invite")
 CHECK_SECONDS = 10 * 60
 # Even if nothing changed: the storage deletes copies by age, so a quiet league would run out.
 DAILY_SECONDS = 24 * 60 * 60
-HEALTH_FILE = Path("/tmp/wcd-backup-ok")
+HEALTH_FILE = Path("/tmp/wcd-backup-ok")  # noqa: S108 - the container's own, and it holds nothing
 
 logger = logging.getLogger("wcd_api.backup")
 
@@ -104,7 +104,7 @@ def _tables(db: sqlite3.Connection) -> set[str]:
 
 
 def _count(db: sqlite3.Connection, table: str) -> int:
-    return int(db.execute(f"select count(*) from {table}").fetchone()[0])
+    return int(db.execute(f"select count(*) from {table}").fetchone()[0])  # noqa: S608 - from _tables
 
 
 def read_database(path: Path) -> sqlite3.Connection:
@@ -116,7 +116,7 @@ def read_database(path: Path) -> sqlite3.Connection:
         ) as live:
             live.backup(copy)
         for table in _tables(copy).intersection(LEFT_OUT):
-            copy.execute(f"delete from {table}")
+            copy.execute(f"delete from {table}")  # noqa: S608 - from LEFT_OUT
         copy.execute("vacuum")  # deleted rows stay readable in the file until this
     except sqlite3.Error as err:
         copy.close()

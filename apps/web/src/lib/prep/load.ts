@@ -3,7 +3,6 @@ import { cache } from "react";
 import { getFormat } from "@/lib/format";
 import { currentSeason, seasonTeamsSoFar } from "@/lib/season/load";
 import { opponentsOf, type Team } from "@/lib/season/teams";
-import type { Side } from "@/components/team-label";
 import {
   rosterNames,
   SAMPLE_MATCHUP,
@@ -11,6 +10,7 @@ import {
   sampleTeras,
   teraOptions,
   type Rosters,
+  type Side,
   type TeraOptions,
 } from "./matchup";
 

@@ -152,11 +152,11 @@ export function TradeForm({
         <ComparisonDialog
           from={{
             mon: drop,
-            stats: stats[drop.id]!,
+            stats: stats[drop.id],
             pointsLeft: rules.tally(roster).pointsLeft,
             captain: roster.captains.includes(drop.id),
           }}
-          to={{ mon: add, stats: stats[add.id]!, pointsLeft: rules.tally(after).pointsLeft }}
+          to={{ mon: add, stats: stats[add.id], pointsLeft: rules.tally(after).pointsLeft }}
           coverage={coverageChanges(chart, types, roster, after)}
           formatId={formatId}
           onClose={() => setComparing(false)}

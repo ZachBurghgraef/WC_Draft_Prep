@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { api, ApiError } from "@/lib/access/api";
 import { sessionToken } from "@/lib/access/session";
+import { formText } from "@/lib/form-text";
 
 // Each action re-checks the session through the API, which enforces Admin rights.
 
@@ -17,7 +18,7 @@ function message(err: unknown): string {
 }
 
 export async function addSlot(leagueId: number, form: FormData): Promise<void> {
-  const label = String(form.get("label") ?? "").trim();
+  const label = formText(form, "label");
   if (!label) return;
   await api("POST /admin/leagues/{league_id}/slots", {
     path: { league_id: leagueId },

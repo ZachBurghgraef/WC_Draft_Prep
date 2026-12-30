@@ -17,8 +17,12 @@ class Refused(Exception):
 
 # Any other code is a 404 if it starts with "unknown-", and a 409 if not.
 STATUSES = {
+    "unknown-job-kind": 400,
+    "bad-query": 400,
     "signed-out": 401,
+    "needs-battle-server-key": 401,
     "admins-only": 403,
+    "network-not-open": 403,
     "discord-refused": 403,
     "needs-invite": 403,
     "already-in-league": 403,

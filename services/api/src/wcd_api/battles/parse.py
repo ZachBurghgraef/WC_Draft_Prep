@@ -265,6 +265,8 @@ class _Reader:
                 self._reveal(self._at(ident), f"tera: {type_}")
             case _ if "boost" in kind:
                 self._boost(kind, plain, cause)
+            case _:
+                pass  # most lines say nothing the stats need
         self._soften(kind, plain, cause, "[weaken]" in args)
         self._reveal_item_or_ability(kind, plain, cause, source)
 
@@ -417,6 +419,8 @@ class _Reader:
                         with_.boosts.get(stat, 0),
                         boosts.get(stat, 0),
                     )
+            case _:
+                pass
 
     def _raise_defense(self, user: _Stint, cause: str) -> None:
         foe = next((s for s in self.active.values() if s.side != user.side), None)

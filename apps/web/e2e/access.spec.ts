@@ -45,10 +45,19 @@ test("an invite link creates an account and lands on the league home", async ({
   expect(link).toContain("/invite/");
 
   // A new coach, in a fresh browser, opens it and signs in with Discord.
-  const coach = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const timezoneId = "Pacific/Kiritimati"; // 14 hours ahead, so often on the next day already
+  const coach = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+    timezoneId,
+  });
   const coachPage = await coach.newPage();
   await coachPage.goto(link);
   await expect(coachPage.getByText("Slot 2 slot in WC Draft League")).toBeVisible();
+  const expires = coachPage.locator("time");
+  const day = new Date((await expires.getAttribute("datetime")) ?? "");
+  await expect(expires).toHaveText(
+    day.toLocaleDateString("en-US", { dateStyle: "medium", timeZone: timezoneId }),
+  );
   await signInWithDiscord(coachPage, "Misty");
   await expect(coachPage).toHaveURL(/\/$/);
   await expect(coachPage.getByRole("link", { name: "Misty" })).toBeVisible();

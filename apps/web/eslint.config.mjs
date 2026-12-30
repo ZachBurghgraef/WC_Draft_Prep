@@ -21,6 +21,15 @@ const offTheme = (node, text) => [
   },
 ];
 
+/** Dates in the reader's time zone come from one client-only file, because the server's zone is wrong. */
+const zonelessDate = [
+  "CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]",
+  "NewExpression[callee.property.name='DateTimeFormat']",
+].map((node) => ({
+  selector: `${node}:not(:has(Property[key.name='timeZone']))`,
+  message: "Use src/components/local-time.tsx for the reader's time zone, or name a timeZone.",
+}));
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -51,12 +60,61 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/await-thenable": "error",
       "@typescript-eslint/no-unnecessary-condition": "error",
       "@typescript-eslint/switch-exhaustiveness-check": "error",
+      "@typescript-eslint/no-non-null-assertion": "error",
+      "@typescript-eslint/prefer-nullish-coalescing": [
+        "error",
+        { ignorePrimitives: { boolean: true } },
+      ],
+      "@typescript-eslint/no-base-to-string": "error",
+      "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
+      "@typescript-eslint/no-unsafe-argument": "error",
+      "@typescript-eslint/no-unsafe-assignment": "error",
+      "@typescript-eslint/no-unsafe-call": "error",
+      "@typescript-eslint/no-unsafe-member-access": "error",
+      "@typescript-eslint/no-unsafe-return": "error",
+    },
+  },
+  // In a test, a wrong `!` fails the test, which is the point of it.
+  {
+    files: ["**/*.test.ts", "**/*.test.tsx", "e2e/**"],
+    rules: { "@typescript-eslint/no-non-null-assertion": "off" },
+  },
+  {
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    rules: { "no-restricted-syntax": ["error", ...zonelessDate] },
+  },
+  // Pages and components are built from src/lib, never the other way round.
+  {
+    files: ["src/lib/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^@|\\.\\.)/(app|components)/",
+              message: "src/lib can't import from pages or components. Move what they share here.",
+            },
+          ],
+        },
+      ],
     },
   },
   // Pages use the names in src/themes/names.css, so any theme can dress them (docs/themes.md).
   {
     files: ["src/**/*.tsx"],
     ignores: ["src/components/type-badge.tsx"], // Pokémon type colors are the same in every theme
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...offTheme("Literal", "value"),
+        ...offTheme("TemplateElement", "value.raw"),
+        ...zonelessDate, // this list replaces the one above
+      ],
+    },
+  },
+  {
+    files: ["src/components/local-time.tsx"],
     rules: {
       "no-restricted-syntax": [
         "error",

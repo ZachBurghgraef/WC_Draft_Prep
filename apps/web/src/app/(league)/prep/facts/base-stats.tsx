@@ -4,19 +4,11 @@ import { useState } from "react";
 import { Sprite } from "@/components/sprite";
 import { BOTH_SIDES, SIDES, SideLabel, type Side } from "@/components/team-label";
 import type { StatId } from "@/lib/format";
+import { STATS } from "@/lib/season/mon-search";
 import { averageStats, sortByStat, statLevel, type StatSort } from "@/lib/prep/base-stats";
 import { SectionHeading } from "../section-heading";
 
 type Pokemon = { name: string; sprite: string; baseStats: Readonly<Record<StatId, number>> };
-
-export const STATS: readonly { id: StatId; label: string; name: string }[] = [
-  { id: "hp", label: "HP", name: "HP" },
-  { id: "atk", label: "Atk", name: "Attack" },
-  { id: "def", label: "Def", name: "Defense" },
-  { id: "spa", label: "SpA", name: "Special Attack" },
-  { id: "spd", label: "SpD", name: "Special Defense" },
-  { id: "spe", label: "Spe", name: "Speed" },
-];
 
 const LEVELS = {
   elite: "border-stat-elite/40 bg-stat-elite/20 text-stat-elite",

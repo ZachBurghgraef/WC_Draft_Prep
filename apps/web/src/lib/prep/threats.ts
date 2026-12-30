@@ -1,8 +1,7 @@
-import type { Side } from "@/components/team-label";
 import type { Boosts, FormatSpecies, GameFormat } from "@/lib/format";
 import { dependableAttacks, type AttackMove } from "./attacks";
 import { setups, type BoostStages, type Setup } from "./boosts";
-import { matchupOf, type Rosters } from "./matchup";
+import { matchupOf, type Rosters, type Side } from "./matchup";
 import { boostedPins, findPins, type Pin } from "./pins";
 import { stabCoverage, type StabCoverage } from "./stab-coverage";
 import { teraOf, type Tera } from "./tera";

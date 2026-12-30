@@ -16,9 +16,11 @@ nothing: if a migration fails, the database stays as it was and the API doesn't 
    `0002_seasons_and_drafts.py`. SQLite can't alter a column in place, so use
    `with op.batch_alter_table("...") as table:`. A new column on a table that has rows needs a
    `server_default` or has to allow nulls.
-4. Write the migration on its own terms: never import the tables from the app, because they'll
+4. Put its file name, without `.py`, in `migrations/LATEST`. If Git reports a conflict in that file,
+   someone else added a migration first: renumber yours to follow theirs.
+5. Write the migration on its own terms: never import the tables from the app, because they'll
    have moved on by the time an old database runs it.
-5. Run the tests again. One of them upgrades `tests/migrations/before_migrations.sql`, a copy of the
+6. Run the tests again. One of them upgrades `tests/migrations/before_migrations.sql`, a copy of the
    database layout from before migrations began, and checks that every row is still there.
 
 Never edit a migration that has been deployed; add another. There's no way back down: to undo a

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { BattleServerLink } from "@/components/battle-server-link";
+import { LocalTime } from "@/components/local-time";
 import { requestShowdownLink, type FormState } from "./actions";
 
 export function ShowdownNameForm({
@@ -12,8 +13,6 @@ export function ShowdownNameForm({
   pending: { showdown_userid: string; expires_at: string } | null;
 }) {
   const [state, action, busy] = useActionState<FormState, FormData>(requestShowdownLink, {});
-  const until = (iso: string) =>
-    new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   return (
     <div className="space-y-3">
       {current && (
@@ -55,16 +54,16 @@ export function ShowdownNameForm({
           </ol>
           <BattleServerLink />
           <p className="text-muted">
-            The code works once, until {until(state.request.expires_at)}. This proves the name is
-            yours, so nobody else can link it.
+            The code works once, until <LocalTime iso={state.request.expires_at} show="clock" />.
+            This proves the name is yours, so nobody else can link it.
           </p>
         </div>
       ) : (
         pending && (
           <p className="text-sm text-muted">
             Waiting for you to type the code as {pending.showdown_userid} on the battle server
-            (until {until(pending.expires_at)}). Lost it? Press {current ? "Change" : "Link"} for a
-            new one.
+            (until <LocalTime iso={pending.expires_at} show="clock" />
+            ). Lost it? Press {current ? "Change" : "Link"} for a new one.
           </p>
         )
       )}

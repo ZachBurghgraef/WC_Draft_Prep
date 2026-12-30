@@ -12,14 +12,16 @@ from pathlib import Path
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import Engine, create_engine, inspect, text
 
 import wcd_api.access.store
 import wcd_api.battles.tables
 import wcd_api.home
+import wcd_api.migrations
 import wcd_api.prep.tables
 import wcd_api.schedule.tables
-import wcd_api.season.tables  # noqa: F401 - these declare their tables
+import wcd_api.season.tables  # these declare their tables
 from wcd_api.db import bring_up_to_date, metadata
 
 BEFORE_MIGRATIONS = Path(__file__).parent / "before_migrations.sql"
@@ -42,6 +44,14 @@ def dump(engine: Engine) -> list[str]:
 
 def rows(engine: Engine) -> set[str]:
     return {line for line in dump(engine) if line.startswith("INSERT")}
+
+
+def test_the_newest_migration_is_the_one_named_in_latest() -> None:
+    """Two branches that each add a migration both change `LATEST`, so Git reports a conflict
+    instead of leaving two that claim the same place."""
+    folder = Path(wcd_api.migrations.__path__[0])
+    newest = {Path(m.path).stem for m in ScriptDirectory(folder).get_revisions("heads")}
+    assert newest == {(folder / "LATEST").read_text().strip()}
 
 
 def test_the_migrations_build_exactly_the_tables_the_code_uses(tmp_path: Path) -> None:

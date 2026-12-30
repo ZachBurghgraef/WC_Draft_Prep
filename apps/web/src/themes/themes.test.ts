@@ -7,7 +7,9 @@ const read = (path: string) => readFileSync(join(__dirname, path), "utf8");
 
 /** What a theme file sets, by name. */
 const slots = (css: string) =>
-  Object.fromEntries([...css.matchAll(/^\s*--([\w-]+):\s*(.+);$/gm)].map((m) => [m[1], m[2]]));
+  Object.fromEntries<string>(
+    [...css.matchAll(/^\s*--([\w-]+):\s*(.+);$/gm)].map((m) => [m[1]!, m[2]!]),
+  );
 
 const files = (folder: string) =>
   readdirSync(join(__dirname, folder)).map((f) => basename(f, ".css"));

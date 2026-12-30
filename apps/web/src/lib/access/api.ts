@@ -57,7 +57,7 @@ export async function api<R extends Route>(
       typeof detail === "object" && detail !== null ? (detail as Record<string, unknown>) : {};
     const code =
       typeof d.code === "string" ? d.code : res.status === 503 ? "not-configured" : "error";
-    const message = typeof d.message === "string" ? d.message : String(detail ?? res.statusText);
+    const message = [d.message, detail].find((m) => typeof m === "string") ?? res.statusText;
     throw new ApiError(res.status, code, message);
   }
   return body as Answer<R>;
