@@ -23,23 +23,20 @@ Admins only:
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import date, datetime
 from functools import lru_cache
 from itertools import zip_longest
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
-from wcd_api.access.routes import get_engine
 from wcd_api.membership import InLeague, InSeason, SeasonAdmin
-from wcd_api.schedule.deciding import ScheduleError
 from wcd_api.schedule.rules import Pairing, TimeRange, round_robin, standings
 from wcd_api.schedule.store import PlannedMatch, PlannedWeek, ScheduleStore
 from wcd_api.season.routes import SeasonName
+from wcd_api.stores import get_engine
 
 router = APIRouter()
 
@@ -50,16 +47,6 @@ def get_schedules() -> ScheduleStore:
 
 
 Schedules = Annotated[ScheduleStore, Depends(get_schedules)]
-
-
-@contextmanager
-def refusing() -> Iterator[None]:
-    """Turn a refused change into an answer the site can show."""
-    try:
-        yield
-    except ScheduleError as err:
-        status = 404 if err.code.startswith("unknown-") else 409
-        raise HTTPException(status, {"code": err.code, "message": str(err)}) from None
 
 
 WeekKind = Literal["regular", "rivalry", "catch-up"]
@@ -199,8 +186,7 @@ def season_standings(season_id: int, member: InSeason, store: Schedules) -> list
 def my_availability(
     season_id: int, number: int, member: InSeason, store: Schedules
 ) -> AvailabilityBody | None:
-    with refusing():
-        times = store.availability(member.season, number, member.slot_id)
+    times = store.availability(member.season, number, member.slot_id)
     if times is None:
         return None
     return AvailabilityBody(times=[TimeRangeBody(start=t.start, end=t.end) for t in times])
@@ -211,34 +197,29 @@ def enter_availability(
     season_id: int, number: int, body: AvailabilityBody, member: InSeason, store: Schedules
 ) -> None:
     times = [TimeRange(t.start, t.end) for t in body.times]
-    with refusing():
-        store.enter_availability(member.season, number, member.slot_id, times)
+    store.enter_availability(member.season, number, member.slot_id, times)
 
 
 @router.put("/seasons/{season_id}/matches/{match_id}/time", status_code=204)
 def suggest_time(
     season_id: int, match_id: int, body: MatchTimeBody, member: InSeason, store: Schedules
 ) -> None:
-    with refusing():
-        store.suggest_time(member.season, match_id, member.slot_id, body.plays_at)
+    store.suggest_time(member.season, match_id, member.slot_id, body.plays_at)
 
 
 @router.post("/seasons/{season_id}/matches/{match_id}/postpone", status_code=204)
 def suggest_postponing(season_id: int, match_id: int, member: InSeason, store: Schedules) -> None:
-    with refusing():
-        store.suggest_postponing(member.season, match_id, member.slot_id)
+    store.suggest_postponing(member.season, match_id, member.slot_id)
 
 
 @router.delete("/seasons/{season_id}/matches/{match_id}/offer", status_code=204)
 def drop_offer(season_id: int, match_id: int, member: InSeason, store: Schedules) -> None:
-    with refusing():
-        store.drop_offer(member.season, match_id, member.slot_id)
+    store.drop_offer(member.season, match_id, member.slot_id)
 
 
 @router.post("/seasons/{season_id}/matches/{match_id}/late", status_code=204)
 def running_late(season_id: int, match_id: int, member: InSeason, store: Schedules) -> None:
-    with refusing():
-        store.running_late(member.season, match_id, member.slot_id)
+    store.running_late(member.season, match_id, member.slot_id)
 
 
 @router.get("/admin/seasons/{season_id}/round-robin")
@@ -261,8 +242,7 @@ def save_schedule(season_id: int, body: ScheduleBody, admin: SeasonAdmin, store:
         )
         for w in body.weeks
     ]
-    with refusing():
-        store.save(admin.season, planned)
+    store.save(admin.season, planned)
 
 
 @router.get("/admin/seasons/{season_id}/match-alerts")
@@ -275,17 +255,14 @@ def match_alerts(season_id: int, admin: SeasonAdmin, store: Schedules) -> list[M
 def set_result(
     season_id: int, match_id: int, body: ResultBody, admin: SeasonAdmin, store: Schedules
 ) -> None:
-    with refusing():
-        store.set_result(admin.season, match_id, body.result, body.winner_slot_id, body.margin)
+    store.set_result(admin.season, match_id, body.result, body.winner_slot_id, body.margin)
 
 
 @router.delete("/admin/seasons/{season_id}/matches/{match_id}/result", status_code=204)
 def clear_result(season_id: int, match_id: int, admin: SeasonAdmin, store: Schedules) -> None:
-    with refusing():
-        store.clear_result(admin.season, match_id)
+    store.clear_result(admin.season, match_id)
 
 
 @router.post("/admin/seasons/{season_id}/matches/{match_id}/postpone", status_code=204)
 def postpone(season_id: int, match_id: int, admin: SeasonAdmin, store: Schedules) -> None:
-    with refusing():
-        store.postpone(admin.season, match_id)
+    store.postpone(admin.season, match_id)

@@ -17,13 +17,11 @@ from dataclasses import dataclass
 from functools import cached_property
 from heapq import nsmallest
 
+from wcd_api.refusals import Refused
 
-class DraftError(Exception):
-    """A refused step. `code` is stable; the message is written for the Coach."""
 
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
+class DraftError(Refused):
+    """A refused step in a Draft, or in changing a Roster after it."""
 
 
 @dataclass(frozen=True)

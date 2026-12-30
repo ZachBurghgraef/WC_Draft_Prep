@@ -14,6 +14,7 @@ from typing import Any, Literal
 
 from sqlalchemy import Connection, Row, Select, func, or_, select, update
 
+from wcd_api.refusals import Refused
 from wcd_api.schedule.rules import is_secret
 from wcd_api.schedule.tables import matches, postponements, weeks
 from wcd_api.season.store import Season
@@ -21,12 +22,8 @@ from wcd_api.season.store import Season
 ResultKind = Literal["battle", "forfeit", "double-forfeit", "admin"]
 
 
-class ScheduleError(Exception):
-    """A refused change. `code` is stable; the message is written for the person."""
-
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
+class ScheduleError(Refused):
+    """A refused change to the Schedule or a Match."""
 
 
 # --- Finding a Match ----------------------------------------------------------------------------

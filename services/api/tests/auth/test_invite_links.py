@@ -67,7 +67,7 @@ def test_a_new_invite_revokes_the_old_one_and_revoking_works(league: League) -> 
 
 def test_unknown_invite_is_not_found(league: League) -> None:
     assert league.client.get("/invites/nope").status_code == 404
-    assert league.sign_in("misty", "nope")[0] == 403
+    assert league.sign_in("misty", "nope")[0] == 404
 
 
 def test_a_claimed_slot_gets_no_new_invite(league: League) -> None:

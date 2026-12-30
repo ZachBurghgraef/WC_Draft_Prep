@@ -7,15 +7,12 @@ from datetime import UTC, datetime
 
 import httpx
 
+from wcd_api.refusals import Refused
 from wcd_api.replays.showdown import REPLAYS
 
 
-class ReplayError(Exception):
-    """`code` is stable; the message is written for the person."""
-
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
+class ReplayError(Refused):
+    """A replay that can't be fetched."""
 
 
 @dataclass(frozen=True)

@@ -26,6 +26,7 @@ from wcd_api.battles.parse import ParsedBattle, read_battle
 from wcd_api.battles.replays import PublicReplay
 from wcd_api.battles.rosters import TeamMember, held_as, team_problems
 from wcd_api.battles.tables import battle_logs, battle_stats, battles
+from wcd_api.refusals import Refused
 from wcd_api.replays.timeline import Side, other
 from wcd_api.schedule import deciding
 from wcd_api.schedule.arrivals import note_arrival
@@ -36,12 +37,8 @@ from wcd_api.season.store import Season, SeasonStore
 COUNTS_STATS = ("battle", "admin")  # results that keep a Battle's stats; a Forfeit doesn't
 
 
-class BattleError(Exception):
-    """A refused Battle. `code` is stable; the message is written for the person."""
-
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
+class BattleError(Refused):
+    """A refused Battle."""
 
 
 @dataclass(frozen=True)
