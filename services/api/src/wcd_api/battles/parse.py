@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import Literal
 
 from wcd_api.replays.timeline import (
     HAZARDS,
@@ -33,6 +34,8 @@ LEFT_ON_TARGET = {*POISON, "brn", "Leech Seed", "Curse"}  # damage every turn fr
 SKIPS_TURNS = {"par", "slp", "frz"}
 # Healing for whoever comes in next. The log doesn't say who used the move.
 HEALS_NEXT = {"Healing Wish", "Lunar Dance"}
+# These leave a Pokémon standing when a hit would have knocked it out.
+SURVIVAL_ITEMS = {"Focus Sash", "Focus Band"}
 SELF_INFLICTED = {"recoil", "item: Life Orb", "item: Black Sludge", "item: Sticky Barb"}
 
 
@@ -72,6 +75,9 @@ class PokemonStats:
     # % of max HP it lost to the opponent's move on the turn it switched in. A hit that knocked it
     # out isn't absorbed, and nothing is on a turn it was dragged in.
     absorbed: int
+    # The part of `absorbed` from hits it only survived because of an item: Focus Sash, Focus Band,
+    # or a berry that halves a hit.
+    saved_by_item: int
     healed: int  # % of max HP, its own and what its Wish or Healing Wish gave a teammate
     statuses: int  # times it gave an opponent a status
     status_damage: int  # % of max HP, from its poison, burns, Leech Seed and Curse
@@ -127,6 +133,7 @@ class _Stint:
     taken: float = 0
     switching: bool = False  # in for a teammate this turn
     absorbed: float = 0
+    saved_by_item: float = 0
     healed: float = 0
     healed_away: float = 0  # the part of `healed` it came back with, such as from Regenerator
     statuses: int = 0
@@ -164,6 +171,8 @@ class _Reader:
         self.mover: _Stint | None = None  # whose move is being carried out
         self.move = ""
         self.boosted = False  # whether that move has raised one of its user's defenses yet
+        # Whose item is softening the hit about to land, and whether it halves it or leaves 1 HP.
+        self.softened: tuple[_Stint, Literal["halved", "held on"]] | None = None
         self.reacted: _Stint | None = None  # who last blocked or answered that move
         self.effects: dict[tuple[_Stint, str], _Stint] = {}  # on one Pokémon -> who caused it
         self.hazards: dict[tuple[Side, str], _Stint] = {}  # on one side -> who set it
@@ -197,7 +206,7 @@ class _Reader:
                 self._unmask(ident, details)
             case "move", [ident, move, *_]:
                 self.mover, self.reacted = self._at(ident), None
-                self.move, self.boosted = move, False
+                self.move, self.boosted, self.softened = move, False, None
                 if self.mover and move in HEALS_NEXT:
                     self.heals_next[self.mover.side, move] = self.mover
                 if self.slept and self.slept[0] is self.mover:  # Sleep Talk: it moved after all
@@ -258,6 +267,7 @@ class _Reader:
                 self._boost(kind, plain, cause)
             case _:
                 pass  # most lines say nothing the stats need
+        self._soften(kind, plain, cause, "[weaken]" in args)
         self._reveal_item_or_ability(kind, plain, cause, source)
 
     # --- Who's who ------------------------------------------------------------------------------
@@ -324,6 +334,16 @@ class _Reader:
             return self.hazards[target.side, name]
         return self.weather if name in ("Sandstorm", "Hail") else None
 
+    def _soften(self, kind: str, args: list[str], cause: str, halves: bool) -> None:
+        """The log shows an item helping its holder survive just before the damage."""
+        if kind not in ("-enditem", "-activate") or len(args) < 2 or cause:
+            return
+        holder = self._at(args[0])
+        if holder and halves:
+            self.softened = (holder, "halved")
+        elif holder and args[1].removeprefix("item: ") in SURVIVAL_ITEMS:
+            self.softened = (holder, "held on")
+
     def _damage(self, ident: str, condition: str, cause: str, source: _Stint | None) -> None:
         target, known = self._at(ident), self._know(ident)
         hp, before = hp_share(condition), known.hp
@@ -338,6 +358,9 @@ class _Reader:
         by.dealt += lost
         if not cause and target.switching and hp > 0:
             target.absorbed += lost
+            holder, how = self.softened or (None, None)
+            if holder is target and (how == "held on" or 2 * lost >= before):
+                target.saved_by_item += lost
         elif _named(cause) in LEFT_ON_TARGET:
             by.status_damage += lost
         elif _named(cause) in HAZARDS:
@@ -496,6 +519,7 @@ class _Reader:
                     damage_taken=round(100 * sum(s.taken for s in stints)),
                     switches_in=len(stints),
                     absorbed=round(100 * sum(s.absorbed for s in stints)),
+                    saved_by_item=round(100 * sum(s.saved_by_item for s in stints)),
                     healed=round(100 * sum(s.healed for s in stints)),
                     statuses=sum(s.statuses for s in stints),
                     status_damage=round(100 * sum(s.status_damage for s in stints)),
@@ -506,7 +530,7 @@ class _Reader:
                 )
             )
         stayed = [
-            PokemonStats(side, species, 0, 0, False, 0, 0, 0, 0, 0, 0, 0, 0, 0, {})
+            PokemonStats(side, species, 0, 0, False, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {})
             for side, species in brought
         ]
         return tuple(sorted([*played, *stayed], key=lambda p: p.side))

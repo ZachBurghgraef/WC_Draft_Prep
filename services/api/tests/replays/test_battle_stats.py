@@ -167,6 +167,45 @@ def test_a_wall_absorbs_the_move_it_switched_in_on() -> None:
     assert seen["Garchomp"].absorbed == 0  # a sack isn't a wall
 
 
+def absorbed_with(*lines: str, hp: int = 100) -> tuple[int, int]:
+    """What Glimmora absorbed on switching in, and the part an item saved it from."""
+    seen = stats(
+        f"|switch|p1a: Glimmora|Glimmora, M|{hp}/100\n|move|p2a: Bear|Close Combat|p1a: Glimmora\n"
+        + "\n".join(lines)
+    )["Glimmora"]
+    return seen.absorbed, seen.saved_by_item
+
+
+def test_marks_hits_survived_only_because_of_an_item() -> None:
+    sash = "|-enditem|p1a: Glimmora|Focus Sash"
+    band = "|-activate|p1a: Glimmora|item: Focus Band"
+    left_on_1 = "|-damage|p1a: Glimmora|1/100"
+    assert absorbed_with(sash, left_on_1) == (99, 99)
+    assert absorbed_with(band, left_on_1) == (99, 99)
+    assert absorbed_with(left_on_1) == (99, 0)  # it lived on its own
+    knocked_off = f"{sash}|[from] move: Knock Off|[of] p2a: Bear"
+    assert absorbed_with("|-damage|p1a: Glimmora|60/100", knocked_off) == (40, 0)
+
+
+def test_a_halving_berry_only_counts_if_the_full_hit_was_a_knockout() -> None:
+    berry = (
+        "|-enditem|p1a: Glimmora|Chople Berry|[eat]",
+        "|-enditem|p1a: Glimmora|Chople Berry|[weaken]",
+    )
+    assert absorbed_with(*berry, "|-damage|p1a: Glimmora|40/100") == (60, 60)
+    assert absorbed_with(*berry, "|-damage|p1a: Glimmora|70/100") == (30, 0)
+    assert absorbed_with(*berry, "|-damage|p1a: Glimmora|20/100", hp=50) == (30, 30)
+
+
+def test_an_item_save_covers_only_its_own_hit() -> None:
+    assert absorbed_with(
+        "|-enditem|p1a: Glimmora|Chople Berry|[weaken]",
+        "|-damage|p1a: Glimmora|40/100",
+        "|move|p2a: Bear|Aqua Jet|p1a: Glimmora",  # Instruct and the like
+        "|-damage|p1a: Glimmora|10/100",
+    ) == (90, 60)
+
+
 def test_counts_healing_for_whoever_did_it() -> None:
     seen = stats("""\
 |move|p2a: Bear|Close Combat|p1a: Chompy

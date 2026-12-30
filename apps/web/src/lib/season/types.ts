@@ -261,6 +261,8 @@ export interface BattlePokemon {
   switches_in: number;
   /** % of max HP lost to the opponent's move as it switched in. */
   absorbed: number;
+  /** The part of `absorbed` it only survived because of an item, such as Focus Sash. */
+  saved_by_item: number;
   /** % of max HP, teammates it healed included. */
   healed: number;
   /** Times it gave an opponent one. */
@@ -308,6 +310,8 @@ export interface SeasonPokemon {
   switches_in: number;
   /** % of max HP lost to the opponent's move as it switched in. */
   absorbed: number;
+  /** The part of `absorbed` it only survived because of an item, such as Focus Sash. */
+  saved_by_item: number;
   /** % of max HP, teammates it healed included. */
   healed: number;
   /** Times it gave an opponent one. */

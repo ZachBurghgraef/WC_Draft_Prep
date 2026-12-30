@@ -5,13 +5,13 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 
 import pytest
-from fastapi import HTTPException
 from fixtures_dex import DEX
 from rdflib import Dataset, Graph
 
 from wcd_api import main
 from wcd_api.kg import build_graph
 from wcd_api.kg.query import RemoteQueryError, query_local
+from wcd_api.refusals import Refused, status_of
 
 
 class Listener:
@@ -98,8 +98,8 @@ def test_the_graphs_own_prefixes_work_undeclared() -> None:
 def test_the_api_answers_400(monkeypatch: pytest.MonkeyPatch, listener: Listener) -> None:
     monkeypatch.setattr(main, "graph", lambda: build_graph(DEX))
     query = REMOTE_QUERIES["service"].replace("URL", listener.url)
-    with pytest.raises(HTTPException) as refused:
+    with pytest.raises(Refused) as refused:
         main.sparql(main.SparqlRequest(query=query))
-    assert refused.value.status_code == 400
-    assert "SERVICE isn't supported" in refused.value.detail
+    assert status_of(refused.value.code) == 400
+    assert "SERVICE isn't supported" in str(refused.value)
     assert listener.requests == []
