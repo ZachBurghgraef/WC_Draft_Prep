@@ -37,7 +37,7 @@ export function Room({
   return (
     <div className="space-y-6">
       {!connected && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-bad">
           Lost the connection to the draft. Trying again…
         </p>
       )}
@@ -100,7 +100,7 @@ function Status({
   const { turn } = room;
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4 ${
+      className={`flex flex-wrap items-center justify-between gap-4 rounded-card border p-4 ${
         myTurn ? "border-accent bg-accent/10" : "border-border bg-surface"
       }`}
     >
@@ -146,7 +146,7 @@ function Clock({ seconds }: { seconds: number }) {
     <p
       role="timer"
       aria-label="Pick timer"
-      className={`text-3xl font-semibold tabular-nums ${seconds <= 30 ? "text-red-400" : ""}`}
+      className={`text-3xl font-semibold tabular-nums ${seconds <= 30 ? "text-bad" : ""}`}
     >
       {text}
     </p>
@@ -161,7 +161,7 @@ function AdminControls({ room }: { room: DraftRoom }) {
       type="button"
       disabled={pending}
       onClick={() => start(async () => setError(await runDraft(room.pool_id, step)))}
-      className="rounded border border-border bg-surface px-3 py-1.5 hover:bg-surface-2 disabled:opacity-50"
+      className="btn-quiet"
     >
       {label}
     </button>
@@ -181,7 +181,7 @@ function AdminControls({ room }: { room: DraftRoom }) {
         {room.can_finish && button("finish", "End without the missing picks")}
       </div>
       {error && (
-        <p role="alert" className="text-red-400">
+        <p role="alert" className="text-bad">
           {error}
         </p>
       )}
@@ -229,7 +229,7 @@ function Rosters({
           has the rosters as they are now.
         </p>
       )}
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+      <div className="card overflow-x-auto bg-surface">
         <table aria-label="Rosters" className="w-full text-sm">
           <thead className="text-left">
             <tr className="border-b border-border">

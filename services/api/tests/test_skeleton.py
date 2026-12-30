@@ -163,6 +163,7 @@ GO_WITH_THE_COACH = {
     "availability",
     "late_notice",
     "match_offer",
+    "match_pass",
     "arrival",
     "no_show",
 }

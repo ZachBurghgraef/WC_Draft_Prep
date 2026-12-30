@@ -67,17 +67,37 @@
       "answer": { "problems": ["Star isn't on your roster."], "may_tera": [] }
     },
     "match to play": {
-      "request": { "method": "GET", "path": "/match?p1=zachattack&p2=mistyw" },
+      "request": {
+        "method": "POST",
+        "path": "/match",
+        "body": {
+          "p1": { "name": "zachattack", "team": [{ "species": "Star", "ability": "Levitate", "item": "", "moves": ["Tackle"] }] },
+          "p2": { "name": "mistyw", "team": [{ "species": "Mon 2", "ability": "Levitate", "item": "", "moves": ["Tackle"] }] }
+        }
+      },
       "status": 200,
-      "answer": { "match_id": 1, "week_number": 1 }
+      "answer": {
+        "match_id": 1,
+        "season_name": "Season 1",
+        "week_number": 1,
+        "p1": { "problems": [], "may_tera": [] },
+        "p2": { "problems": [], "may_tera": [0] }
+      }
     },
-    "no match to play": {
-      "request": { "method": "GET", "path": "/match?p1=mistyw&p2=brock" },
+    "match nobody pressed play for": {
+      "request": {
+        "method": "POST",
+        "path": "/match",
+        "body": {
+          "p1": { "name": "mistyw", "team": [{ "species": "Mon 2", "ability": "Levitate", "item": "", "moves": ["Tackle"] }] },
+          "p2": { "name": "brock", "team": [{ "species": "Star", "ability": "Levitate", "item": "", "moves": ["Tackle"] }] }
+        }
+      },
       "status": 409,
       "answer": {
         "detail": {
-          "code": "not-a-match",
-          "message": "These two aren't playing in the same season."
+          "code": "no-pass",
+          "message": "brock has to press \"Play this match\" on the match's page on the league site first, then challenge again."
         }
       }
     },
@@ -86,13 +106,13 @@
       "status": 201,
       "answer": { "battle_id": 1 }
     },
-    "finished battle that wasn't a match": {
+    "finished battle between two others": {
       "request": { "method": "POST", "path": "/battles" },
       "status": 409,
       "answer": {
         "detail": {
-          "code": "not-a-match",
-          "message": "These two aren't playing in the same season."
+          "code": "not-your-match",
+          "message": "These two aren't the match's coaches."
         }
       }
     },

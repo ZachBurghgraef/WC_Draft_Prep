@@ -5,6 +5,13 @@ export function weekToShow(weeks: readonly Week[]): Week | undefined {
   return weeks.find((week) => week.current) ?? weeks[0];
 }
 
+/** The weeks with a Match nobody has decided, and only those Matches. */
+export function stillToPlay(weeks: readonly Week[]): Week[] {
+  return weeks
+    .map((week) => ({ ...week, matches: week.matches.filter((match) => !match.result) }))
+    .filter((week) => week.matches.length > 0);
+}
+
 /** A week's Matches: the Coach's own first, then those with someone from their Pool. */
 export function yoursFirst(season: Season, matches: readonly ScheduledMatch[]): ScheduledMatch[] {
   const pool = season.pools.find((p) => p.id === season.my_pool_id);

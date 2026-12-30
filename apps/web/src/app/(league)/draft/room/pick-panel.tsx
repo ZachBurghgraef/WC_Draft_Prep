@@ -115,12 +115,12 @@ export function PickPanel({
         </section>
       )}
       {me && (
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-2 p-3 text-sm">
+        <div className="card sticky bottom-4 z-10 flex flex-wrap items-center gap-3 bg-surface-2 p-3 text-sm">
           {chosen && (
             <span className="flex items-center gap-2">
               <Sprite id={chosen.sprite} size={48} />
               {chosen.types.map((t) => (
-                <TypeBadge key={t} type={t} />
+                <TypeBadge key={t} type={t} className="w-10 text-xs" />
               ))}
             </span>
           )}
@@ -136,7 +136,7 @@ export function PickPanel({
                 if (!refused) setChosenId((now) => (now === chosen.id ? null : now));
               });
             }}
-            className="rounded bg-accent px-4 py-1.5 font-medium text-background disabled:opacity-50"
+            className="btn-main"
           >
             {chosen ? `Draft ${chosen.name} for ${cost}` : "Choose a Pokémon"}
           </button>
@@ -154,7 +154,7 @@ export function PickPanel({
             </label>
           )}
           {chosen && refused && (
-            <p className="w-full text-red-400">
+            <p className="w-full text-bad">
               {chosen.name}: {refused.message}.
             </p>
           )}
@@ -166,7 +166,7 @@ export function PickPanel({
             {!myTurn && " The button works on your turn."}
           </p>
           {error && (
-            <p role="alert" className="w-full text-red-400">
+            <p role="alert" className="w-full text-bad">
               {error}
             </p>
           )}

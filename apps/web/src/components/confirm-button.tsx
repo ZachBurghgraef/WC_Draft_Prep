@@ -25,9 +25,7 @@ export function ConfirmButton({
         type="button"
         onClick={() => setAsking(true)}
         className={
-          primary
-            ? "rounded bg-accent px-4 py-1.5 text-sm font-medium text-background"
-            : "text-sm text-muted underline hover:text-foreground"
+          primary ? "btn-main text-sm" : "text-sm text-muted underline hover:text-foreground"
         }
       >
         {label}
@@ -49,7 +47,7 @@ export function ConfirmButton({
               if (!refused) setAsking(false);
             })
           }
-          className="text-red-400 underline disabled:opacity-50"
+          className="text-bad underline disabled:opacity-50"
         >
           Yes, {label.charAt(0).toLowerCase() + label.slice(1)}
         </button>
@@ -66,7 +64,7 @@ export function ConfirmButton({
         </button>
       </div>
       {error && (
-        <p role="alert" className="text-red-400">
+        <p role="alert" className="text-bad">
           {error}
         </p>
       )}

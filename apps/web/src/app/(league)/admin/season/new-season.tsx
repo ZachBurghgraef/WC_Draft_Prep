@@ -24,14 +24,14 @@ export function NewSeason({
           value={name}
           maxLength={100}
           onChange={(e) => setName(e.target.value)}
-          className="rounded border border-border bg-surface px-3 py-1.5"
+          className="field bg-surface"
         />
         {replacing === null ? (
           <button
             type="button"
             disabled={pending || !name.trim()}
             onClick={() => run(() => createSeason(leagueId, name.trim()))}
-            className="rounded bg-accent px-3 py-1.5 font-medium text-background disabled:opacity-50"
+            className="btn-main"
           >
             Create season
           </button>
@@ -39,7 +39,7 @@ export function NewSeason({
           name.trim() && (
             <ConfirmButton
               label="Create season"
-              warning={`Everyone will see ${name.trim()} instead of ${replacing}. It copies these settings and point values, and coaches sign up again.`}
+              warning={`Everyone will see ${name.trim()} instead of ${replacing}. It copies these settings and point values, and coaches sign up again. Matches left in ${replacing} can still be played.`}
               action={() => createSeason(leagueId, name.trim())}
             />
           )

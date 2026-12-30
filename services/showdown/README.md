@@ -27,12 +27,13 @@ What's here today:
   never sees players' network addresses, sends nothing to the main Showdown server, and
   `/savereplay` is off.
 - `config/custom-formats.js`: `[Gen 9] WC Draft Match`, the format a league **Match** is played in.
-  Practice uses Showdown's own `[Gen 9] Draft`.
-- `chat-plugins/wcd-league-battles.js`: for that format, asks the API whether a **Team** may play and
-  who may Terastallize, says in the battle room which **Match** it is, and sends the finished
-  **Battle** to the API. Unsent ones wait in `logs/wcd-battles/` and are tried again every minute.
-  One the API can't read is kept there as `.refused` for two weeks (ADR 0016).
-- `chat-plugins/wcd-scrimmage-stats.js`: when a scrimmage ends (`[Gen 9] WC Draft Scrimmage` or
+  And `[Gen 9] WC Draft Scrimmage`, with the same rules, for one that doesn't count.
+- `chat-plugins/wcd-league-battles.js`: for the **Match** format. Before a **Battle** starts it asks the
+  API which **Match** both **Coaches** pressed "Play this match" for, whether their **Teams** may play
+  it and who may Terastallize; if anything's wrong it doesn't start. It says in the battle room
+  which **Match** it is, and sends the finished **Battle** to the API. Unsent ones wait in `logs/wcd-battles/` and are tried again every minute.
+  One the API refuses is kept there as `.refused` for two weeks (ADR 0016).
+- `chat-plugins/wcd-scrimmage-stats.js`: when a **Scrimmage** ends (`[Gen 9] WC Draft Scrimmage` or
   `[Gen 9] Draft`), sends it to the API, so the site's Battle page can show both **Coaches** what each
   Pokémon did. Nothing is said in the battle, and nothing is saved.
 - `Dockerfile`: installs the pinned package and copies the overlay in, with everything in

@@ -171,6 +171,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** playable Learn lessons, `apps/web/src/lib/learn/` (2026-12-23)
 - **Status:** open
 
+### Preparing for a Match left over from an older Season
+
+- **Question:** Should the prep sheet open on the older **Season's** **Rosters** for a **Match** left over from it? Today it only knows the current **Season's**, so a **Coach** has to look at the old draft board instead.
+- **Source:** letting **Seasons** overlap, ADR 0016 (2026-12-27)
+- **Status:** open
+
 ### Playoffs
 
 - **Question:** How do playoffs work, and do they bring **Pools** together? Not designed yet.
@@ -271,7 +277,19 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/site-structure/spec.md`, question 4 (2026-12-24)
 - **Status:** open
 
+### Who picks a site theme, and is a light one wanted
+
+- **Question:** Each **Coach** picks colors and shapes in their own browser (`docs/themes.md`). Should the choice follow them to other devices, should the **League** have a weekly theme, and is a light color theme wanted? In a trial on 2026-12-30, a light palette broke wherever a page wrote its own colors; those now have names, but no light theme has been tried since.
+- **Source:** the theming work (2026-12-30)
+- **Status:** open
+
 ## Closed
+
+### How far a site theme reaches
+
+- **Question:** Does a theme change the whole site or only Home?
+- **Answer:** the whole site, as two separate themes, one for colors and one for shapes (Zach, 2026-12-30). Scenery stays on Home for now, which is our assumption. See `docs/themes.md`.
+- **Status:** closed
 
 ### Which week's Availability is the Weekly Deadline for?
 

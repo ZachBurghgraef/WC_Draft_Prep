@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from match_fixtures import SERVER, report
+from match_fixtures import SERVER, press, report
 from room_fixtures import Room
 
 EXAMPLES = json.loads((Path(__file__).parents[4] / "shared/battle-server-api.json").read_text())[
@@ -15,6 +15,7 @@ EXAMPLES = json.loads((Path(__file__).parents[4] / "shared/battle-server-api.jso
 
 def test_answers_the_battle_server_as_in_the_shared_examples(playing: Room) -> None:
     client = playing.league.client
+    press(playing, 1)
     r = client.put(
         f"/pools/{playing.pool}/tera-captains",
         json={"species_ids": ["mon2"]},
@@ -38,7 +39,7 @@ def test_answers_the_battle_server_as_in_the_shared_examples(playing: Room) -> N
     bodies = {
         "right link code": {**link, "code": code},
         "finished battle": report(),
-        "finished battle that wasn't a match": report(p2="brock", room_id="battle-2"),
+        "finished battle between two others": report(p2="brock", room_id="battle-2"),
     }
     # Linking the new name takes the old one's place, so it goes last.
     names = sorted(EXAMPLES, key=lambda name: name == "right link code")

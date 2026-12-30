@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from access_fixtures import League
-from match_fixtures import SERVER, SPECTATOR_VIEW, add_match, tell, the_match
+from match_fixtures import SPECTATOR_VIEW, add_match, press, start, tell, the_match
 from room_fixtures import Room
 from sqlalchemy import select, update
 
@@ -57,7 +57,7 @@ def test_everyone_in_the_league_sees_each_pokemons_stats_and_exact_set(playing: 
 def test_adds_up_the_season(playing: Room) -> None:
     add_match(playing, 2, starts=date(2027, 1, 11))
     assert tell(playing)[0] == 201
-    assert tell(playing, room_id="battle-2")[0] == 201
+    assert tell(playing, room_id="battle-2", match_id=2)[0] == 201
 
     path = f"/seasons/{playing.season_id}/pokemon-stats"
     r = playing.league.client.get(path, headers=playing.misty)
@@ -134,38 +134,33 @@ def test_being_told_twice_saves_it_once(playing: Room) -> None:
     assert the_match(playing, 2)["result"] is None
 
 
-def test_matches_are_decided_in_the_order_they_are_scheduled(playing: Room) -> None:
+def test_decides_the_match_it_was_started_for(playing: Room) -> None:
     add_match(playing, 2, starts=date(2027, 1, 11))
-    tell(playing)
-    assert the_match(playing, 2)["result"] is None
-    tell(playing, room_id="battle-2")
+    tell(playing, match_id=2)
+    assert the_match(playing, 1)["result"] is None
     assert the_match(playing, 2)["result"] is not None
 
 
-def test_a_battle_that_is_not_a_match_is_not_saved(playing: Room) -> None:
+def test_a_battle_that_decides_nothing_is_not_saved(playing: Room) -> None:
     tell(playing)
-    status, body = tell(playing, room_id="battle-2")  # nothing left to play
-    assert (status, body["detail"]["code"]) == (409, "not-a-match")
+    status, body = tell(playing, room_id="battle-2")
+    assert (status, body["detail"]["code"]) == (409, "already-decided")
     status, body = tell(playing, room_id="battle-3", p2="brock")
-    assert (status, body["detail"]["code"]) == (409, "not-a-match")
+    assert (status, body["detail"]["code"]) == (409, "not-your-match")
     with playing.league.engine.connect() as db:
         assert len(db.execute(select(battles)).all()) == 1
 
 
 def test_a_hidden_rivalry_match_waits_for_its_week(playing: Room) -> None:
-    """Or two Coaches could find out who they play by starting a Battle."""
+    """Or two Coaches could find out who they play by trying to start it."""
     tell(playing)
     add_match(playing, 2, kind="rivalry", starts=date(2027, 1, 11))
 
-    def ask() -> int:
-        r = playing.league.client.get(
-            "/battle-server/match", params={"p1": "Misty W", "p2": "zachattack"}, headers=SERVER
-        )
-        return int(r.status_code)
-
-    assert ask() == 409
+    path = f"/seasons/{playing.season_id}/matches/2/pass"
+    assert playing.league.client.put(path, headers=playing.misty).status_code == 404
     playing.league.clock.advance(timedelta(days=8))
-    assert ask() == 200
+    press(playing, 2)
+    assert start(playing).json()["match_id"] == 2
 
 
 def test_a_battle_nobody_won_decides_nothing(playing: Room) -> None:
@@ -179,7 +174,7 @@ def test_only_the_battle_server_may_report(playing: Room) -> None:
     for method, path in (
         ("POST", "/battle-server/battles"),
         ("POST", "/battle-server/team-check"),
-        ("GET", "/battle-server/match?p1=a&p2=b"),
+        ("POST", "/battle-server/match"),
     ):
         for headers in ({}, playing.league.admin()):
             assert client.request(method, path, json={}, headers=headers).status_code == 401, path
