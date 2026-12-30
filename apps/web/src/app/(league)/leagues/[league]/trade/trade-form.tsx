@@ -21,6 +21,7 @@ export function TradeForm({
   facts,
   takenBy,
   left,
+  freeReplacement,
   types,
   chart,
   stats,
@@ -35,6 +36,8 @@ export function TradeForm({
   /** Who has each Pokémon that isn't a Free Agent. */
   takenBy: ReadonlyMap<string, string>;
   left: number;
+  /** Whether replacing a Tera Captain they drop is free. */
+  freeReplacement: boolean;
   types: string[];
   chart: TypeChart;
   /** By Pokémon id. */
@@ -71,7 +74,9 @@ export function TradeForm({
       label={`Trade ${drop.name} for ${add.name}`}
       warning={`This uses 1 of your ${left} free agent ${left === 1 ? "trade" : "trades"} left.${
         roster.captains.includes(drop.id)
-          ? ` ${drop.name} is a Tera Captain, so you can name another afterwards.`
+          ? ` ${drop.name} is a Tera Captain, so you can name another afterwards${
+              freeReplacement ? " without using a captain change" : ""
+            }.`
           : ""
       }`}
     />

@@ -178,11 +178,18 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** letting **Seasons** overlap, ADR 0016 (2026-12-27)
 - **Status:** open
 
-### Playoffs
+### How playoffs work with more than one Pool
 
-- **Question:** How do playoffs work, and do they bring **Pools** together? Not designed yet.
-- **Settled so far:** **Pools** can play each other during the regular **Season**, depending on the **Season** and its **Schedule** (Zach, 2026-12-24).
-- **Source:** `.scratch/site-structure/spec.md` (2026-12-23)
+- **Question:** if the top two of each **Pool** go through, how do playoffs run with three or more **Pools**, where that isn't four **Coaches**? And how are the semifinals paired?
+- **Settled so far:** an **Admin** chooses in the **Season's** setup between the top two of each **Pool** and the top four over all the **Pools** (Zach, voice call 2026-12-30). The rest of the format is in "Playoffs and ties" below.
+- **Proposed (Claude's pick):** with two **Pools**, each winner faces the other **Pool's** runner-up first. Also proposed, and not confirmed: no **Free Agent Trades** or Tera Captain changes once playoffs start, and an **Admin** can change how many **Coaches** get in.
+- **Source:** `.scratch/league-platform-v1/issues/04-standings-tiebreakers.md` (2026-12-30). Decide before playoffs are built.
+- **Status:** open
+
+### Ties between three or more Coaches
+
+- **Question:** two level **Coaches** who never met play a face-off **Match**. What if three or more are level, or head to head goes round in a circle (each beat one of the others)? And must every tie be played off, or only one that decides who gets into the playoffs or whom they face?
+- **Source:** `.scratch/league-platform-v1/issues/04-standings-tiebreakers.md` (2026-12-30). Decide before face-offs are built.
 - **Status:** open
 
 ### Login inside the embedded Showdown client
@@ -234,30 +241,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** security check against common flaws in AI-written sites (2026-12-24)
 - **Status:** open
 
-### Follow Smogon's newer Gen 9 draft rules?
-
-- **Question:** Smogon's 2026 draft tours allow 2 or 3 **Tera Captains**, where we allow 2 (ADR 0008): is a third captain allowed? They also ban sleep moves other than Yawn, Shadow Tag, Quick Claw, King's Rock and Razor Claw. Which of these does the **League** want? All of them are settings already. The **League's** own spreadsheet also prices some Pokémon differently from Smogon's (Kingambit is 10, or 14 as a captain, not 9 or 13): which list does the first **Season** use?
-- **Settled so far:** a **Tera Captain** costs its captain price instead of its **Point Value**, out of the same 90 points (Zach, 2026-12-24). The **Tier List** holds both, and a Pokémon without a captain price can't be one. **Tera Captains** may cost 28 points together, up from 25 (Zach, 2026-12-25).
-- **Source:** sign-up post and point sheet for Smogon's Autumn Seasonal 2026 (2026-12-24)
-- **Status:** open
-
 ### Rules a past Season used that the site can't express
 
 - **Question:** the last **Season's** sheets allow **Rosters** of 8 to 10 Pokémon, but the site has one fixed size: should it take a range, and how does the **Snake Draft** end when **Coaches** stop at different sizes? Five of its twelve **Coaches** had a third **Tera Captain** though its written rules say two: which is right?
+- **Since then (2026-12-30):** Zach will choose the first **Season's** size while setting it up, so this only matters if it should be a range.
 - **Since then (2026-12-26):** an **Admin** can correct a finished **Season's** rules, so a limit of three can be entered if that was the rule. A range of sizes still can't be, so a **Roster** of another size is labelled as not fitting.
 - **Source:** loading a past **Season's** **Draft** into the site as a test (2026-12-25)
-- **Status:** open
-
-### Ties the standings can't break
-
-- **Question:** two **Coaches** can finish level on wins, **Differential** and head to head, for example because they never met. The site gives them the same place. Is there a further tiebreaker when a place decides who makes a playoff?
-- **Source:** a past **Season's** standings, where two **Coaches** finished level (2026-12-25)
-- **Status:** open
-
-### When Tera Captains lock
-
-- **Question:** **Coaches** choose their **Tera Captains** while drafting (Zach, 2026-12-25) and can still change them afterwards. Until when may they: the first **Match**, a deadline, or never once saved? For now they can change them at any time.
-- **Source:** building the live draft (2026-12-24). Decide before M3 checks **Teams** on the **Battle Server**.
 - **Status:** open
 
 ### Who notices when backups stop
@@ -285,6 +274,27 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Status:** open
 
 ## Closed
+
+### Playoffs and ties
+
+- **Question:** how do playoffs work, and what breaks a tie the standings can't?
+- **Answer (Zach, voice call 2026-12-30):** the top four play semifinals, then a final, and one loss puts a **Coach** out. Standings go by wins, then **Differential**, then head to head. Two **Coaches** still level when the regular weeks end, because they never met, play each other before the playoffs start. Not built yet.
+- **Source:** `.scratch/league-platform-v1/issues/04-standings-tiebreakers.md`
+- **Status:** closed
+
+### Follow Smogon's newer Gen 9 draft rules?
+
+- **Question:** which of Smogon's 2026 rules (a third **Tera Captain**, more bans) and which price list does the first **Season** use?
+- **Answer (Zach, voice call 2026-12-30):** nothing is decided ahead of time. An **Admin** makes the **Season** the normal way and sets the rules, prices and **Roster** size then. All of them are settings already, and start from ADR 0008's defaults.
+- **Source:** sign-up post and point sheet for Smogon's Autumn Seasonal 2026 (2026-12-24)
+- **Status:** closed
+
+### When Tera Captains lock
+
+- **Question:** until when may **Coaches** change their **Tera Captains** after the **Draft**?
+- **Answer (Zach, voice call 2026-12-30):** never fully. Changes work like **Free Agent Trades**, with their own limit of two per **Coach**. Replacing a captain who was traded away is free. An **Admin** can change both in the **Season's** settings.
+- **Source:** `services/api/src/wcd_api/season/captains.py`
+- **Status:** closed
 
 ### How far a site theme reaches
 

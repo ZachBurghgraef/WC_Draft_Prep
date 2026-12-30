@@ -182,6 +182,7 @@ test("an admin sets up a season and two coaches draft it live", async ({ page, b
   await expect(gary.getByText("The Pool A draft is finished.")).toBeVisible();
   const corviknight = gary.getByRole("checkbox", { name: "Corviknight 12, or 15 as a captain" });
   await expect(corviknight).toBeChecked();
+  await expect(gary.getByText("You have 2 of 2 changes left.")).toBeVisible();
   await corviknight.uncheck();
   await gary.getByRole("button", { name: "Save Tera Captains" }).click();
   await expect(gary.getByRole("columnheader", { name: /^Gary .*69 points left/ })).toBeVisible();

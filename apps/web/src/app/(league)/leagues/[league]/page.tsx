@@ -17,7 +17,7 @@ import {
 import { weekToAnswer } from "@/lib/season/availability";
 import { opponentsOf, type Team } from "@/lib/season/teams";
 import { dayText, joiningNextWeek, tradesLeft } from "@/lib/season/trades";
-import type { DraftMon, Pool, Season, Trades } from "@/lib/season/types";
+import type { CaptainChange, DraftMon, Pool, Season, Trades } from "@/lib/season/types";
 import { MonFace, TILE_GRID } from "../../draft/mon-tile";
 import { MatchAlerts } from "../../match-alerts";
 import { Leftovers } from "./leftovers";
@@ -137,6 +137,9 @@ async function Rosters({
         </NotYet>
       )}
       {trades.trades.length > 0 && <TradeLog trades={trades} byId={byId} />}
+      {trades.captain_changes && trades.captain_changes.length > 0 && (
+        <CaptainLog changes={trades.captain_changes} byId={byId} />
+      )}
     </>
   );
 }
@@ -263,12 +266,7 @@ function JoiningNextWeek({ team, byId }: { team: Team; byId: Map<string, DraftMo
 
 /** Every Free Agent Trade in the League, so that nobody is surprised by a new Pokémon. */
 function TradeLog({ trades, byId }: { trades: Trades; byId: Map<string, DraftMon> }) {
-  const mon = (id: string) => (
-    <span className="flex items-center gap-1">
-      <Sprite id={byId.get(id)?.sprite ?? id} size={34} />
-      {byId.get(id)?.name ?? id}
-    </span>
-  );
+  const mon = (id: string) => <LogMon id={id} byId={byId} />;
   return (
     <section className="space-y-4">
       <h2 className="text-lg font-medium">Free agent trades</h2>
@@ -277,18 +275,66 @@ function TradeLog({ trades, byId }: { trades: Trades; byId: Map<string, DraftMon
           <li key={trades.trades.length - i} className="flex flex-wrap items-center gap-x-2">
             <span className="font-medium">{t.coach_name}</span> dropped {mon(t.dropped)} for{" "}
             {mon(t.added)}
-            <span className="text-muted">
-              <LocalTime iso={t.at} />
-              {t.starts_at && t.starts_at !== t.at && (
-                <>
-                  , for matches from <LocalTime iso={t.starts_at} />
-                </>
-              )}
-            </span>
+            <LogTime at={t.at} startsAt={t.starts_at} />
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Every change of Tera Captain after the Draft, apart from those a trade dropped. */
+function CaptainLog({ changes, byId }: { changes: CaptainChange[]; byId: Map<string, DraftMon> }) {
+  return (
+    <section className="space-y-4">
+      <h2 className="text-lg font-medium">Tera Captain changes</h2>
+      <ul aria-label="Tera Captain changes" className="space-y-2 text-sm">
+        {changes.map((c, i) => (
+          <li key={changes.length - i} className="flex flex-wrap items-center gap-x-2">
+            <span className="font-medium">{c.coach_name}</span>
+            {c.added ? (
+              <>
+                named <LogMon id={c.added} byId={byId} />
+                {c.dropped && (
+                  <>
+                    in place of <LogMon id={c.dropped} byId={byId} />
+                  </>
+                )}
+              </>
+            ) : (
+              c.dropped && (
+                <>
+                  took off <LogMon id={c.dropped} byId={byId} />
+                </>
+              )
+            )}
+            <LogTime at={c.at} startsAt={c.starts_at} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function LogMon({ id, byId }: { id: string; byId: Map<string, DraftMon> }) {
+  return (
+    <span className="flex items-center gap-1">
+      <Sprite id={byId.get(id)?.sprite ?? id} size={34} />
+      {byId.get(id)?.name ?? id}
+    </span>
+  );
+}
+
+function LogTime({ at, startsAt }: { at: string; startsAt?: string }) {
+  return (
+    <span className="text-muted">
+      <LocalTime iso={at} />
+      {startsAt && startsAt !== at && (
+        <>
+          , for matches from <LocalTime iso={startsAt} />
+        </>
+      )}
+    </span>
   );
 }
 

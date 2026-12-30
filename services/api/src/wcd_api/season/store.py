@@ -23,6 +23,7 @@ from wcd_api.access.store import Clock, coaches, slots, utc_now
 from wcd_api.refusals import Refused
 from wcd_api.schedule.rules import trade_starts
 from wcd_api.schedule.tables import weeks
+from wcd_api.season.captains import CaptainChange, check_changes
 from wcd_api.season.draft import (
     Draft,
     Draftable,
@@ -36,6 +37,7 @@ from wcd_api.season.draft import (
 from wcd_api.season.format import FormatData, species_key
 from wcd_api.season.rosters import CoachRoster, coach_rosters
 from wcd_api.season.tables import (
+    captain_changes,
     draft_events,
     drafts,
     free_agent_trades,
@@ -68,6 +70,8 @@ class SeasonSettings:
     tera_budget: int = 28
     battle_bans: list[str] = field(default_factory=lambda: ["Last Respects", "Shed Tail", "Moody"])
     free_agent_trades: int = 5
+    captain_changes: int = 2
+    free_captain_replacement: bool = True
     # "The first half of the Season" as a day, set by hand until there is a Schedule.
     last_trade_day: date | None = None
     deadline_day: int = 3  # the week's fourth day: Thursday if it starts on a Monday
@@ -158,6 +162,16 @@ class LoggedTrade:
     coach_name: str
     at: datetime
     starts_at: datetime  # `at`, or the next week if it was made late in one
+
+
+@dataclass(frozen=True)
+class LoggedCaptainChange:
+    """A change of Tera Captain as the League sees it."""
+
+    change: CaptainChange
+    coach_name: str
+    at: datetime
+    starts_at: datetime
 
 
 @dataclass(frozen=True)
@@ -513,6 +527,8 @@ class SeasonStore:
                     "trades-made", "Coaches have made free agent trades, so the draft stands."
                 )
             undone, draft = draft.events[-1:], draft.undo()
+            # The Draft isn't over after all, so counting captain changes starts again.
+            db.execute(captain_changes.delete().where(captain_changes.c.pool_id == pool_id))
             db.execute(
                 draft_events.delete()
                 .where(draft_events.c.pool_id == pool_id)
@@ -562,21 +578,32 @@ class SeasonStore:
             self._save(db, pool_id, status="live", turn_ends_at=ends)
 
     def name_tera_captains(self, pool_id: int, slot_id: int, species: Sequence[str]) -> None:
-        """Change who they are after the Draft, where Coaches first choose them."""
+        """Change who they are after the Draft, where Coaches first choose them. Made after the
+        Weekly Deadline, it counts from the next week."""
         with self._engine.begin() as db:
             row, season, draft = self._open_draft(db, pool_id)
             if row.status != "done":
                 raise DraftError("draft-running", "Tera Captains can be changed after the draft.")
             if slot_id not in draft.rosters:
                 raise DraftError("other-pool", "You aren't in this pool.")
+            mine = self._rosters(db, pool_id, season, draft, final=True)[slot_id]
             check_tera_captains(
-                self._rosters(db, pool_id, season, draft, final=True)[slot_id].upcoming.pokemon,
+                mine.upcoming.pokemon,
                 species,
                 draft.rules.captain_prices,
                 most=season.settings.tera_captains,
                 tera_budget=season.settings.tera_budget,
                 point_budget=season.settings.point_budget,
             )
+            changes = check_changes(
+                slot_id,
+                mine.upcoming.tera_captains,
+                species,
+                mine.captain_count,
+                limit=season.settings.captain_changes,
+                trading_open=self.trading_open(season),
+            )
+            self._log_captains(db, pool_id, season, changes)
             db.execute(
                 tera_captains.delete()
                 .where(tera_captains.c.pool_id == pool_id)
@@ -622,13 +649,33 @@ class SeasonStore:
                     dropped=trade.dropped,
                     added=trade.added,
                     points=trade.points,
-                    dropped_captain=trade.dropped_captain,
                     at=now,
                     starts_at=self._trade_starts(db, season, now),
                 )
             )
-            self._drop_captain(db, pool_id, slot_id, drop)
+            if mine and drop in mine.upcoming.tera_captains:
+                self._drop_captain(db, pool_id, slot_id, drop)
+                change = CaptainChange(slot_id, drop, None, by_trade=True)
+                self._log_captains(db, pool_id, season, [change])
             self._save(db, pool_id, status="done")
+
+    def _log_captains(
+        self, db: Connection, pool_id: int, season: Season, changes: Sequence[CaptainChange]
+    ) -> None:
+        now = self._now()
+        starts_at = self._trade_starts(db, season, now)
+        for c in changes:
+            db.execute(
+                insert(captain_changes).values(
+                    pool_id=pool_id,
+                    slot_id=c.slot_id,
+                    dropped=c.dropped,
+                    added=c.added,
+                    by_trade=c.by_trade,
+                    at=now,
+                    starts_at=starts_at,
+                )
+            )
 
     @staticmethod
     def _drop_captain(db: Connection, pool_id: int, slot_id: int, species_id: str) -> None:
@@ -654,6 +701,22 @@ class SeasonStore:
                 .order_by(free_agent_trades.c.id.desc())
             ).all()
         return [LoggedTrade(_trade(r), names[r.slot_id], r.at, r.starts_at) for r in rows]
+
+    def captain_changes(self, season: Season) -> list[LoggedCaptainChange]:
+        """Every change Coaches made to their Tera Captains after the Draft, newest first. One that
+        a trade dropped is in `trades`."""
+        names = {s.slot_id: s.coach_name or s.label for p in season.pools for s in p.order}
+        with self._engine.connect() as db:
+            rows = db.execute(
+                select(captain_changes)
+                .where(captain_changes.c.pool_id.in_([p.id for p in season.pools]))
+                .where(captain_changes.c.by_trade.is_(False))
+                .order_by(captain_changes.c.id.desc())
+            ).all()
+        return [
+            LoggedCaptainChange(_captain_change(r), names[r.slot_id], r.at, r.starts_at)
+            for r in rows
+        ]
 
     @staticmethod
     def _trade_starts(db: Connection, season: Season, made_at: datetime) -> datetime:
@@ -694,14 +757,22 @@ class SeasonStore:
         for c in db.execute(select(tera_captains).where(tera_captains.c.pool_id == pool_id)):
             captains.setdefault(c.slot_id, []).append(c.species_id)
         rows = self._trades(db, pool_id)
+        changes = db.execute(
+            select(captain_changes)
+            .where(captain_changes.c.pool_id == pool_id)
+            .order_by(captain_changes.c.id)
+        ).all()
         return coach_rosters(
             draft,
             [_trade(r) for r in rows],
             {i for i, r in enumerate(rows) if r.starts_at <= self._now()},
             captains,
+            [_captain_change(r) for r in changes],
+            {i for i, r in enumerate(changes) if r.starts_at <= self._now()},
             rules=replace(draft.rules, roster_size=season.settings.roster_size),
             names=self._format.species,
             final=final,
+            free_replacement=season.settings.free_captain_replacement,
         )
 
     # --- The Draft: the room and its clock --------------------------------------------------------
@@ -1058,7 +1129,11 @@ def _settings(row: Row[Any]) -> SeasonSettings:
 
 
 def _trade(row: Row[Any]) -> Trade:
-    return Trade(row.slot_id, row.dropped, row.added, row.points, row.dropped_captain)
+    return Trade(row.slot_id, row.dropped, row.added, row.points)
+
+
+def _captain_change(row: Row[Any]) -> CaptainChange:
+    return CaptainChange(row.slot_id, row.dropped, row.added, row.by_trade)
 
 
 def _inserted(db: Connection, statement: Any) -> int:

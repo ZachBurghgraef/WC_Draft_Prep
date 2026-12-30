@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Team } from "./teams";
-import { dayText, joiningNextWeek, takenIn, tradesLeft } from "./trades";
-import type { Season, Trade } from "./types";
+import { captainChanges, dayText, joiningNextWeek, takenIn, tradesLeft } from "./trades";
+import type { DraftCoach, Season, SeasonSettings, Trade } from "./types";
 
 const picksOf = (ids: string[]) => ids.map((speciesId) => ({ speciesId, points: 1 }));
 
@@ -51,6 +51,32 @@ describe("Free Agent Trades left", () => {
   it("are none after the last day, or if the limit was lowered", () => {
     expect(tradesLeft(season, { open: false, trades: [] })).toBe(0);
     expect(tradesLeft(season, { open: true, trades: [by(1), by(1), by(1)] })).toBe(0);
+  });
+});
+
+describe("Tera Captain changes", () => {
+  const settings = { captain_changes: 2 } as SeasonSettings;
+  const me = (made: number, free: number) =>
+    ({
+      tera_captains: ["old"],
+      upcoming_captains: ["a", "b"],
+      captain_changes_made: made,
+      free_captains: free,
+    }) as DraftCoach;
+
+  it("cost one for each new captain", () => {
+    expect(captainChanges(me(0, 0), settings, ["a", "c"])).toEqual({ cost: 1, left: 2 });
+    expect(captainChanges(me(1, 0), settings, ["c", "d"])).toEqual({ cost: 2, left: 1 });
+  });
+
+  it("cost nothing for the same captains, one fewer, or a free place", () => {
+    expect(captainChanges(me(0, 0), settings, ["b", "a"])?.cost).toBe(0);
+    expect(captainChanges(me(0, 0), settings, ["a"])?.cost).toBe(0);
+    expect(captainChanges(me(2, 1), settings, ["a", "c"])).toEqual({ cost: 0, left: 0 });
+  });
+
+  it("aren't limited by a server that doesn't count them", () => {
+    expect(captainChanges({ tera_captains: [] } as unknown as DraftCoach, settings, [])).toBeNull();
   });
 });
 

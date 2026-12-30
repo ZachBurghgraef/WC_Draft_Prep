@@ -173,6 +173,7 @@ STAY_WITH_THE_SLOT = {
     "draft_event",
     "tera_captain",
     "free_agent_trade",
+    "captain_change",
     "match",
     "battle",
 }

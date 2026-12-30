@@ -24,12 +24,16 @@ export type BoardAnswer = FromOlderServer<Board, "tera_captains">;
 export type RosterPick = Schemas["RosterPick"];
 export type DraftCoach = FromOlderServer<
   Schemas["DraftCoach"],
-  "problems" | "upcoming" | "upcoming_captains"
+  "problems" | "upcoming" | "upcoming_captains" | "captain_changes_made" | "free_captains"
 >;
 export type DraftRoom = Omit<Schemas["RoomOut"], "coaches"> & { coaches: DraftCoach[] };
 /** A Free Agent Trade. */
 export type Trade = FromOlderServer<Schemas["TradeOut"], "starts_at">;
-export type Trades = Omit<Schemas["TradesOut"], "trades"> & { trades: Trade[] };
+/** One time a Coach changed their Tera Captains after the Draft. */
+export type CaptainChange = Schemas["CaptainChangeOut"];
+export type Trades = FromOlderServer<Omit<Schemas["TradesOut"], "trades">, "captain_changes"> & {
+  trades: Trade[];
+};
 
 /** A Pokémon with what the planner and draft room show about it. */
 export interface DraftMon {

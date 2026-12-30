@@ -25,9 +25,9 @@
 - Pools, site sections and landing page: see `../site-structure/spec.md`.
 - Schedule: Admin-entered, optionally starting from a round robin, with hidden Rivalry Weeks; results recorded automatically.
 - Matches: best of one. Coaches enter availability and the site matches a time (or they pick one); no availability by the deadline is a forfeit, both missing is a double forfeit; a Match can be postponed a week if decided before the deadline ([Match format, deadlines and unplayed Matches](issues/03-match-format.md)).
-- Free agency: up to five Free Agent Trades per Coach in the first half of the Season; no Coach-to-Coach trades ([Trades and free agency during a Season](issues/05-trades-and-free-agency.md)).
+- Free agency: up to five Free Agent Trades per Coach in the first half of the Season; no Coach-to-Coach trades; two Tera Captain changes, with a free replacement for one traded away ([Trades and free agency during a Season](issues/05-trades-and-free-agency.md)).
 - Scheduling details: Weekly Deadline for Availability (Admin-set, default Sunday 11:59 PM Eastern), ±5-hour Match Window, unlimited Postponements with Admin forced Forfeit after more than two, No-show alerts, forfeit = loss and −3 (opponent +3), Catch-up Week at season end ([Forfeit penalties and scheduling edge cases](issues/13-forfeits-and-scheduling-edge-cases.md)).
-- Standings: wins, then Differential, then head to head ([Standings and tiebreakers](issues/04-standings-tiebreakers.md)).
+- Standings: wins, then Differential, then head to head, then a face-off if they never met; top four play semifinals and a final ([Standings and tiebreakers](issues/04-standings-tiebreakers.md)).
 - Spectating: Live Calc and Win Bar for spectators only while live; everyone sees them in the replay ([Live Calc and Win Bar visibility after a Battle](issues/09-spectator-aids-after-the-battle.md)).
 - CPU Sparring: any opponent's Roster, defaulting to this week's opponent ([Who a Coach can spar against](issues/10-cpu-sparring-access.md)).
 - Recommender, CPU Sparring, Win Bar v1 rules: see `../auxiliary-v1/spec.md`.

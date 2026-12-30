@@ -1518,6 +1518,27 @@ export interface components {
             /** Tera Captains */
             tera_captains: string[];
         };
+        /** CaptainChangeOut */
+        CaptainChangeOut: {
+            /** Added */
+            added: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Coach Name */
+            coach_name: string;
+            /** Dropped */
+            dropped: string | null;
+            /** Slot Id */
+            slot_id: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+        };
         /** CaptainsBody */
         CaptainsBody: {
             /** Species Ids */
@@ -1565,8 +1586,12 @@ export interface components {
         };
         /** DraftCoach */
         DraftCoach: {
+            /** Captain Changes Made */
+            captain_changes_made: number;
             /** Current */
             current: components["schemas"]["RosterMon"][];
+            /** Free Captains */
+            free_captains: number;
             /** Most For Next Pick */
             most_for_next_pick: number;
             /** Name */
@@ -2141,6 +2166,11 @@ export interface components {
         SettingsBody: {
             /** Battle Bans */
             battle_bans: string[];
+            /**
+             * Captain Changes
+             * @default 2
+             */
+            captain_changes?: number;
             /** Deadline Day */
             deadline_day: number;
             /** Deadline Time */
@@ -2149,6 +2179,11 @@ export interface components {
             deadline_zone: string;
             /** Free Agent Trades */
             free_agent_trades: number;
+            /**
+             * Free Captain Replacement
+             * @default true
+             */
+            free_captain_replacement?: boolean;
             /** Last Trade Day */
             last_trade_day: string | null;
             /** Pick Timer Seconds */
@@ -2325,6 +2360,8 @@ export interface components {
         };
         /** TradesOut */
         TradesOut: {
+            /** Captain Changes */
+            captain_changes: components["schemas"]["CaptainChangeOut"][];
             /** Open */
             open: boolean;
             /** Trades */

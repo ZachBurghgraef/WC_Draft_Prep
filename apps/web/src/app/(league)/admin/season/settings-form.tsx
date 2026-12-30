@@ -43,6 +43,8 @@ export function SettingsForm({ season }: { season: Season }) {
           .map((ban) => ban.trim())
           .filter(Boolean),
         free_agent_trades: number("free_agent_trades", s.free_agent_trades),
+        captain_changes: number("captain_changes", s.captain_changes ?? 2),
+        free_captain_replacement: form.get("free_captain_replacement") !== null,
         last_trade_day: text("last_trade_day", "") || null,
         deadline_day: number("deadline_day", s.deadline_day),
         deadline_time: text("deadline_time", s.deadline_time),
@@ -133,7 +135,15 @@ export function SettingsForm({ season }: { season: Season }) {
           max={99}
           disabled={false}
         />
-        <Field label="Last day for trades (empty for no end)">
+        <NumberField
+          label="Tera Captain changes per coach"
+          name="captain_changes"
+          value={s.captain_changes ?? 2}
+          min={0}
+          max={99}
+          disabled={false}
+        />
+        <Field label="Last day for trades and captain changes (empty for no end)">
           <input
             name="last_trade_day"
             type="date"
@@ -169,6 +179,14 @@ export function SettingsForm({ season }: { season: Season }) {
             {!(s.deadline_zone in ZONES) && <option>{s.deadline_zone}</option>}
           </select>
         </Field>
+        <label className="flex items-center gap-2 text-sm sm:col-span-3">
+          <input
+            type="checkbox"
+            name="free_captain_replacement"
+            defaultChecked={s.free_captain_replacement ?? true}
+          />
+          Replacing a Tera Captain dropped in a free agent trade doesn&apos;t use a change
+        </label>
         <div className="sm:col-span-3">
           <Field label="Banned moves, abilities and items (separated by commas)">
             <input name="battle_bans" defaultValue={s.battle_bans.join(", ")} className={field} />

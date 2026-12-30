@@ -77,6 +77,8 @@ def test_new_season_defaults_to_the_smogon_gen_9_draft_ruleset(league: League) -
         "tera_budget": 28,
         "battle_bans": ["Last Respects", "Shed Tail", "Moody"],
         "free_agent_trades": 5,
+        "captain_changes": 2,
+        "free_captain_replacement": True,
         "last_trade_day": None,
         "deadline_day": 3,
         "deadline_time": "23:59",

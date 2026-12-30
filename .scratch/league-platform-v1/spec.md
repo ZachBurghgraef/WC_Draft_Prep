@@ -67,6 +67,7 @@ The draft recommender, **CPU Sparring** and **Win Bar** are a separate, later sp
 
 26. As a **Coach**, I want to swap a Pokémon on my **Roster** for a **Free Agent** in the first half of the **Season**, so that I can fix a weak pick.
 27. As a **Coach**, I want the site to enforce my limit of five **Free Agent Trades** and my **Point Budget**, so that swaps stay fair.
+    I also want two changes of **Tera Captain** after the **Draft**, and a free replacement for one I trade away.
 28. As a **Coach**, I want to see every **Free Agent Trade** in the league, so that I can prepare for opponents' new Pokémon.
 
 ### Schedule and results
@@ -130,8 +131,8 @@ The draft recommender, **CPU Sparring** and **Win Bar** are a separate, later sp
 - **Formats** are data on a **Season**, never hard-coded; only Gen 9 6v6 singles ships, and it is the default.
 - **Draft engine:** a server-authoritative state machine (order, current pick, timer deadline, owed **Catch-up Picks**, rosters, budgets). Default **Pick Timer** 5 minutes; expiry records a **Skipped Pick** owed on the **Coach's** next turn with live updates to every client in the draft room. Async drafting must fit later without a rewrite.
 - **Schedule:** entered by an **Admin** per **Pool** (matchups across **Pools** are allowed), optionally from a generated round robin; a **Rivalry Week** stays hidden until it begins (`../site-structure/spec.md`).
-- **Free agency:** up to five **Free Agent Trades** per **Coach** in the first half of the **Season**, within the **Point Budget**; no **Coach**-to-**Coach** trades.
-- **Standings:** wins, then **Differential**, then head to head.
+- **Free agency:** up to five **Free Agent Trades** per **Coach** in the first half of the **Season**, within the **Point Budget**; no **Coach**-to-**Coach** trades. Changing a **Tera Captain** has its own limit of two, and replacing one dropped in a trade is free.
+- **Standings:** wins, then **Differential**, then head to head. **Coaches** still level after the regular weeks who never met play a face-off **Match**, then the top four play semifinals and a final (`issues/04-standings-tiebreakers.md`).
 - **Match:** best of one. Scheduling is availability-based: each **Coach** enters **Availability**, the site proposes a time from the overlap or the pair picks one; missing the **Weekly Deadline** (Admin-set, default 11:59 PM Eastern on the week's fourth day; it governs **Availability** only, and the **Match** is played at the time scheduled from it) is a **Forfeit** (loss and −3 **Differential**; the opponent gets the win and +3), both missing is a **Double Forfeit**. A **Postponement** to the next week is allowed only if made before the deadline, and happens automatically when the two **Availabilities** don't overlap (both **Coaches** are then prompted for next week). A **Match** not played within its **Match Window** (±5 hours of the agreed time) is also postponed; a **No-show** (absent without warning, detected from **Battle Server** logins) notifies the **Admins**. A **Catch-up Week** follows the last scheduled week; anything still unplayed goes to an **Admin**. There is no limit on repeated **Postponements**, but after more than two an **Admin** may force a **Forfeit**.
 - **Battle Server overlay:** a custom format that validates **Teams** against the **Coach's Roster**; a login plugin that admits only roster usernames (ADR 0007); a recording plugin that saves the **Full Log**, input log and **Spectator View** and reports the result to the API.
 - **Battle page:** embedded official client with open-in-new-tab fallback (ADR 0004).
