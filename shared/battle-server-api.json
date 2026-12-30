@@ -1,0 +1,100 @@
+{
+  "about": "What the Battle Server asks the API, and what the API answers. The Battle Server (services/showdown/tests/league-api.test.ts) has to send exactly these requests and read these answers, and the API (services/api/tests/battles/test_battle_server_api.py) has to give them. Paths come after /battle-server. A link code is random, so the API's test puts the real one in place of ABC234. A finished Battle is too long for here: services/api/tests/battles/recorded_battle.json is one.",
+  "examples": {
+    "admitted": {
+      "request": { "method": "GET", "path": "/admission/mistyw" },
+      "status": 200,
+      "answer": { "admitted": true, "pending": false }
+    },
+    "waiting for its link code": {
+      "request": { "method": "GET", "path": "/admission/mistywaterflower" },
+      "status": 200,
+      "answer": { "admitted": false, "pending": true }
+    },
+    "not linked to a Coach": {
+      "request": { "method": "GET", "path": "/admission/brock" },
+      "status": 200,
+      "answer": { "admitted": false, "pending": false }
+    },
+    "right link code": {
+      "request": {
+        "method": "POST",
+        "path": "/showdown-link",
+        "body": { "name": "mistywaterflower", "code": "ABC234" }
+      },
+      "status": 200,
+      "answer": { "linked": true, "coach": "misty" }
+    },
+    "wrong link code": {
+      "request": {
+        "method": "POST",
+        "path": "/showdown-link",
+        "body": { "name": "mistywaterflower", "code": "WRONG1" }
+      },
+      "status": 422,
+      "answer": {
+        "detail": {
+          "code": "bad-link-code",
+          "message": "That code doesn't match a link request for this name, or it expired."
+        }
+      }
+    },
+    "team that may play": {
+      "request": {
+        "method": "POST",
+        "path": "/team-check",
+        "body": {
+          "name": "mistyw",
+          "team": [
+            { "species": "Mon 1", "ability": "Levitate", "item": "Leftovers", "moves": ["Tackle"] },
+            { "species": "Mon 2", "ability": "Levitate", "item": "", "moves": ["Tackle"] }
+          ]
+        }
+      },
+      "status": 200,
+      "answer": { "problems": [], "may_tera": [1] }
+    },
+    "team that may not play": {
+      "request": {
+        "method": "POST",
+        "path": "/team-check",
+        "body": {
+          "name": "mistyw",
+          "team": [{ "species": "Star", "ability": "Levitate", "item": "", "moves": ["Tackle"] }]
+        }
+      },
+      "status": 200,
+      "answer": { "problems": ["Star isn't on your roster."], "may_tera": [] }
+    },
+    "match to play": {
+      "request": { "method": "GET", "path": "/match?p1=zachattack&p2=mistyw" },
+      "status": 200,
+      "answer": { "match_id": 1, "week_number": 1 }
+    },
+    "no match to play": {
+      "request": { "method": "GET", "path": "/match?p1=mistyw&p2=brock" },
+      "status": 409,
+      "answer": {
+        "detail": {
+          "code": "not-a-match",
+          "message": "These two aren't playing in the same season."
+        }
+      }
+    },
+    "finished battle": {
+      "request": { "method": "POST", "path": "/battles" },
+      "status": 201,
+      "answer": { "battle_id": 1 }
+    },
+    "finished battle that wasn't a match": {
+      "request": { "method": "POST", "path": "/battles" },
+      "status": 409,
+      "answer": {
+        "detail": {
+          "code": "not-a-match",
+          "message": "These two aren't playing in the same season."
+        }
+      }
+    }
+  }
+}
