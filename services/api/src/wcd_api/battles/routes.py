@@ -162,6 +162,7 @@ class BattlePokemon(BaseModel):
     damage_taken: int
     switches_in: int
     absorbed: int  # % of max HP lost to the opponent's move as it switched in
+    saved_by_item: int  # the part of `absorbed` it only survived because of an item
     healed: int  # % of max HP, teammates it healed included
     statuses: int  # times it gave an opponent one
     status_damage: int  # from its poison, burns, Leech Seed and Curse
@@ -194,6 +195,7 @@ class PokemonStatsOut(BaseModel):
     damage_taken: int
     switches_in: int
     absorbed: int
+    saved_by_item: int  # the part of `absorbed` it only survived because of an item
     healed: int
     statuses: int
     status_damage: int

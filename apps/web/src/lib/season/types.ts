@@ -62,17 +62,17 @@ export type PoolStandings = Schemas["PoolStandings"];
 
 // Battles and stats (services/api/src/wcd_api/battles/routes.py).
 
-export type BattlePokemon = Schemas["BattlePokemon"];
+export type BattlePokemon = FromOlderServer<Schemas["BattlePokemon"], "saved_by_item">;
 /** A Set as it was played on our own server. */
 export type PlayedSet = NonNullable<BattlePokemon["set"]>;
-export type BattleStats = Schemas["BattleStats"];
+export type BattleStats = Omit<Schemas["BattleStats"], "pokemon"> & { pokemon: BattlePokemon[] };
 /** A finished Battle to watch again: the part of the API's answer that the site uses. */
 export type SavedBattle = Pick<
   Schemas["BattleOut"],
   "p1_slot_id" | "p2_slot_id" | "spectator_view"
 >;
 /** What a Pokémon did for one Coach over the Season. */
-export type SeasonPokemon = Schemas["PokemonStatsOut"];
+export type SeasonPokemon = FromOlderServer<Schemas["PokemonStatsOut"], "saved_by_item">;
 /** How a Pokémon stood at one moment of a Battle. */
 export type PokemonCondition = Schemas["PokemonCondition"];
 /** A move that raised its user's defenses, in a Match on our own server. */

@@ -75,6 +75,23 @@ def test_adds_up_the_season(playing: Room) -> None:
     assert the_match(playing)["battle_id"] is None
 
 
+def test_hands_out_the_damage_an_item_saved_a_pokemon_from(playing: Room) -> None:
+    log = SPECTATOR_VIEW.replace(
+        "|move|p1a: Mon 3|Earthquake",
+        "|switch|p2a: Mon 2|Mon 2|100/100\n|move|p1a: Mon 3|Earthquake|p2a: Mon 2\n"
+        "|-enditem|p2a: Mon 2|Focus Sash\n|-damage|p2a: Mon 2|1/100\n|turn|3\n"
+        "|switch|p2a: Mon 1|Mon 1, F|100/100\n|turn|4\n|move|p1a: Mon 3|Earthquake",
+    ).replace(
+        "|switch|p2a: Mon 2|Mon 2|100/100\n|turn|3", "|switch|p2a: Mon 2|Mon 2|1/100\n|turn|5"
+    )
+    battle = stats(playing, tell(playing, spectator_view=log)[1]["battle_id"])
+    path = f"/seasons/{playing.season_id}/pokemon-stats"
+    season = playing.league.client.get(path, headers=playing.misty).json()
+    for pokemon in (battle["pokemon"], season):
+        (mon2,) = (p for p in pokemon if p["species_id"] == "mon2")
+        assert (mon2["absorbed"], mon2["saved_by_item"]) == (99, 99)
+
+
 def test_hands_out_both_sets_with_every_defense_boost(playing: Room) -> None:
     log = SPECTATOR_VIEW.replace(
         "|move|p1a: Mon 3|Earthquake",

@@ -1356,6 +1356,8 @@ export interface components {
             revealed: {
                 [key: string]: number;
             };
+            /** Saved By Item */
+            saved_by_item: number;
             set: components["schemas"]["wcd_api__battles__routes__PokemonSet-Output"] | null;
             /** Slot Id */
             slot_id: number | null;
@@ -1825,6 +1827,8 @@ export interface components {
             indirect_kos: number;
             /** Kos */
             kos: number;
+            /** Saved By Item */
+            saved_by_item: number;
             /** Slot Id */
             slot_id: number | null;
             /** Species Id */
