@@ -71,7 +71,7 @@
   font-weight: var(--button-weight);
   color: var(--on-accent);
   box-shadow: var(--button-shadow);
-  &:hover {
+  &:hover:not(:disabled) {
     opacity: 0.9;
   }
   &:disabled {
@@ -84,7 +84,7 @@
   border-radius: var(--button-radius);
   border: var(--line) solid var(--border);
   padding: var(--button-pad-y) var(--button-pad-x);
-  &:hover {
+  &:hover:not(:disabled) {
     background-color: var(--surface-2);
   }
   &:disabled {

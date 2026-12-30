@@ -9,8 +9,7 @@ import { advance, currentOption, start } from "@/lib/learn/progress";
 import type { PlayableLesson, PlayableOption } from "@/lib/learn/types";
 
 const primary = "btn-main text-sm";
-const secondary =
-  "rounded-tile border border-border px-4 py-2 text-sm hover:border-accent/60 hover:bg-surface-2";
+const secondary = "btn-quiet text-sm";
 
 type Props = {
   lesson: PlayableLesson;
@@ -167,7 +166,7 @@ export function LessonPlayer({ lesson, next }: Props) {
                         setPaused(false);
                         dispatch({ type: "pick", option: o.id });
                       }}
-                      className={`${secondary} w-full text-left disabled:cursor-not-allowed disabled:text-muted disabled:line-through disabled:hover:border-border disabled:hover:bg-transparent`}
+                      className={`${secondary} w-full rounded-tile text-left disabled:cursor-not-allowed disabled:text-muted disabled:line-through disabled:hover:border-border disabled:hover:bg-transparent`}
                     >
                       {o.label}
                     </button>

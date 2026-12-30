@@ -87,7 +87,7 @@ function Player({ id, log, turns }: Props) {
             max={turns}
             value={turn}
             onChange={(e) => seek(Number(e.target.value))}
-            className="min-w-0 flex-1 accent-accent"
+            className="min-w-0 flex-1"
           />
           <span className="text-muted tabular-nums">
             {turn === 0 ? "Start" : `Turn ${turn}`} of {turns}

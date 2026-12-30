@@ -17,7 +17,7 @@ import { useAct } from "@/lib/season/use-act";
 import { saveSchedule, suggestRoundRobin } from "./actions";
 
 const input = "field bg-surface px-2 py-1.5";
-const button = `${input} hover:bg-surface-2 disabled:opacity-50`;
+const button = "btn-quiet bg-surface";
 
 export function ScheduleForm({
   seasonId,

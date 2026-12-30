@@ -104,7 +104,6 @@ function Choices<Id extends string>({
                 onChange={() => {
                   onChoose(id);
                 }}
-                className="accent-accent"
               />
               {themes[id].label}
             </span>

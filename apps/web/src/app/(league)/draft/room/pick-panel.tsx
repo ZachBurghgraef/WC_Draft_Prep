@@ -120,7 +120,7 @@ export function PickPanel({
             <span className="flex items-center gap-2">
               <Sprite id={chosen.sprite} size={48} />
               {chosen.types.map((t) => (
-                <TypeBadge key={t} type={t} />
+                <TypeBadge key={t} type={t} className="w-10 text-xs" />
               ))}
             </span>
           )}

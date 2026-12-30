@@ -10,7 +10,7 @@ import { addPool, declineSignUp, removePool, savePool, setOrder, shuffleOrder } 
 import { useAct } from "@/lib/season/use-act";
 
 const input = "field bg-surface";
-const button = `${input} hover:bg-surface-2 disabled:opacity-50`;
+const button = "btn-quiet bg-surface";
 const STATUS = {
   waiting: "Not started",
   live: "Drafting now",
