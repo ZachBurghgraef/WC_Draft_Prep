@@ -142,5 +142,38 @@ test("an admin enters the schedule and results, and two coaches postpone a match
   await expect(erika.getByRole("checkbox", { checked: true })).toHaveCount(2);
   await erika.getByRole("link", { name: "← Schedule Test League" }).click();
   await expect(erika.getByText(/You've said when you can play in week 2/)).toBeVisible();
+
+  // The next season starts early. The match left in this one can still be found and changed.
+  await page.goto("/admin/season");
+  await page.getByLabel("New season name").fill("Season 2");
+  await page.getByRole("button", { name: "Create season" }).click();
+  await expect(page.getByText(/Matches left in Season 1 can still be played/)).toBeVisible();
+  await page.getByRole("button", { name: "Yes, create season" }).click();
+  await expect(page.getByRole("link", { name: "Season 2 (current)" })).toBeVisible();
+  await erika.reload();
+  await expect(erika.getByRole("heading", { name: "Still to play from Season 1" })).toBeVisible();
+  await expect(erika.getByText(/You've said when you can play in week 2/)).toBeVisible();
+  await erika.getByRole("link", { name: "Change it" }).click();
+  await expect(saturday.getByRole("checkbox", { name: "8 PM" })).toBeChecked();
+  await erika.getByRole("link", { name: "← Schedule Test League" }).click();
+  await erika.getByRole("link", { name: "Brock vs Erika" }).click();
+  await expect(erika.getByText("Season 1 · Week 3 · Not played yet")).toBeVisible();
+  await erika.getByLabel("Suggest a time").fill("2090-01-10T19:00");
+  await erika.getByRole("button", { name: "Suggest it" }).click();
+  await expect(erika.getByText(/You suggested playing on/)).toBeVisible();
+  await page.goto("/admin/schedule");
+  await page.getByRole("link", { name: "Season 1 (matches left)" }).click();
+  await expect(page.getByLabel("Kind of week 3")).toHaveValue("catch-up");
+
+  // Once it's decided, the league page is only about the new season.
+  await page.goto(erika.url());
+  await page.getByLabel("Result", { exact: true }).selectOption("Brock won");
+  await page.getByRole("spinbutton", { name: "with Pokémon left" }).fill("1");
+  await page.getByRole("button", { name: "Save the result" }).click();
+  await expect(page.getByText("Brock beat Erika by 1")).toBeVisible();
+  await erika.goto("/leagues");
+  await erika.getByRole("link", { name: /Schedule Test League/ }).click();
+  await expect(erika.getByText(/Season 2 ·/)).toBeVisible();
+  await expect(erika.getByText("Still to play from Season 1")).toHaveCount(0);
   await context.close();
 });

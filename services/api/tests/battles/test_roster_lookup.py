@@ -3,7 +3,7 @@
 from typing import Any
 
 import pytest
-from match_fixtures import SERVER, link_names
+from match_fixtures import SERVER, press
 from room_fixtures import Room
 
 from wcd_api.battles.rosters import held_as
@@ -17,6 +17,13 @@ def check(room: Room, *team: dict[str, Any], name: str = "Misty W") -> dict[str,
     assert r.status_code == 200, r.text
     body: dict[str, Any] = r.json()
     return body
+
+
+@pytest.fixture
+def playing(playing: Room) -> Room:
+    """And both have pressed "Play this match"."""
+    press(playing, 1)
+    return playing
 
 
 MON1, MON2 = {"species": "Mon 1"}, {"species": "Mon 2"}
@@ -63,13 +70,9 @@ def test_refuses_what_the_league_bans(playing: Room) -> None:
     ]
 
 
-def test_refuses_someone_with_no_pool_or_no_finished_draft(playing: Room) -> None:
-    assert check(playing, MON1, name="brock")["problems"] == ["You aren't in a pool this season."]
-
-
-def test_refuses_a_team_before_the_draft_is_over(room: Room) -> None:
-    link_names(room.league)
-    assert check(room, MON1)["problems"] == ["Your pool's draft isn't finished."]
+def test_refuses_someone_who_is_not_about_to_play(playing: Room) -> None:
+    [why] = check(playing, MON1, name="brock")["problems"]
+    assert why.startswith('To play a league match, press "Play this match"')
 
 
 FORMES = format_from_dex(

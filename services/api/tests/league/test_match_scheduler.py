@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
-from match_fixtures import SERVER, add_match, tell, the_match
+from match_fixtures import SERVER, add_match, press, start, tell, the_match
 from room_fixtures import Room, configure
 from sqlalchemy import insert, select, update
 
@@ -208,10 +208,8 @@ def test_a_match_postponed_into_a_hidden_week_is_no_secret(playing: Room) -> Non
     assert (week["hidden"], [m["id"] for m in week["matches"]]) == (True, [1])
     assert time(playing, "misty") == "ok"
     # They can play it early, and it's the one that counts, not the secret one.
-    found = playing.league.client.get(
-        "/battle-server/match", params={"p1": "Zach Attack", "p2": "Misty W"}, headers=SERVER
-    )
-    assert found.status_code == 200
+    press(playing, 1)
+    assert start(playing).json()["match_id"] == 1
     assert tell(playing)[0] == 201
     with playing.league.engine.connect() as db:
         decided = select(matches.c.id).where(matches.c.result.is_not(None))

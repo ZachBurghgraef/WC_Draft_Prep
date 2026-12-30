@@ -172,6 +172,12 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** playable Learn lessons, `apps/web/src/lib/learn/` (2026-12-23)
 - **Status:** open
 
+### Preparing for a Match left over from an older Season
+
+- **Question:** Should the prep sheet open on the older **Season's** **Rosters** for a **Match** left over from it? Today it only knows the current **Season's**, so a **Coach** has to look at the old draft board instead.
+- **Source:** letting **Seasons** overlap, ADR 0016 (2026-12-27)
+- **Status:** open
+
 ### Playoffs
 
 - **Question:** How do playoffs work, and do they bring **Pools** together? Not designed yet.

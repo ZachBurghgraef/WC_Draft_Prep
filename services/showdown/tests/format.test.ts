@@ -4,8 +4,13 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildOverlay } from "./overlay";
 
+const SCRIMMAGE_FORMAT = "gen9wcdraftscrimmage";
+
 // Seam: the real validator and simulator, with our format file copied in as the Docker image does.
 const require = createRequire(import.meta.url);
+const { Refused } = require("../chat-plugins/wcd-league-api.js") as {
+  Refused: new (status: number, detail?: object) => Error;
+};
 const { MATCH_FORMAT, messages } = require("../chat-plugins/wcd-league-battles.js") as {
   MATCH_FORMAT: string;
   messages: Record<string, unknown>;
@@ -16,8 +21,14 @@ interface PokemonSet {
   dynamaxLevel?: number;
   [key: string]: unknown;
 }
+interface Format {
+  exists: boolean;
+  searchShow: boolean;
+  ruleset: string[];
+  banlist: string[];
+}
 interface Sim {
-  Dex: { formats: { get: (id: string) => { exists: boolean; searchShow: boolean } } };
+  Dex: { formats: { get: (id: string) => Format } };
   Battle: new (options: object) => {
     log: string[];
     sides: { pokemon: { canTerastallize: string | null }[] }[];
@@ -56,6 +67,16 @@ describe("[Gen 9] WC Draft Match", () => {
     const format = sim.Dex.formats.get(MATCH_FORMAT);
     expect(format.exists).toBe(true);
     expect(format.searchShow).toBe(false);
+  });
+
+  it("has a scrimmage beside it with the same rules, where anyone may terastallize", () => {
+    const [match, scrimmage] = [MATCH_FORMAT, SCRIMMAGE_FORMAT].map((f) => sim.Dex.formats.get(f));
+    expect(scrimmage).toMatchObject({ exists: true, searchShow: false });
+    expect([scrimmage!.ruleset, scrimmage!.banlist]).toEqual([match!.ruleset, match!.banlist]);
+    const team = [garchomp({ dynamaxLevel: 0 })];
+    const players = { p1: { name: "Misty", team }, p2: { name: "Brock", team } };
+    const battle = new sim.Battle({ formatid: SCRIMMAGE_FORMAT, ...players });
+    expect(battle.sides[0]!.pokemon[0]!.canTerastallize).toBe("Ghost");
   });
 
   it("uses Showdown's [Gen 9] Draft clauses", () => {
@@ -116,14 +137,14 @@ describe("checking a Team before a Match", () => {
     return { popup, team: ready && Teams.unpack(ready.settings.team) };
   }
 
-  it("asks the API about the Team, and marks who may terastallize", async () => {
-    const checkTeam = vi.fn(() => Promise.resolve({ problems: [], may_tera: [1] }));
+  it("asks the API about the Team", async () => {
+    const checkTeam = vi.fn(() => Promise.resolve({ problems: [], may_tera: [] }));
     const { popup, team } = await prep(checkTeam);
     expect(checkTeam).toHaveBeenCalledWith("misty", [
       expect.objectContaining({ species: "Garchomp", ability: "Rough Skin", moves: ["Protect"] }),
       expect.objectContaining({ species: "Blissey" }),
     ]);
-    expect(team?.map((p) => p.dynamaxLevel)).toEqual([0, 10]);
+    expect(team).toHaveLength(2);
     expect(popup).not.toHaveBeenCalled();
   });
 
@@ -144,9 +165,87 @@ describe("checking a Team before a Match", () => {
     expect(custom.popup).toHaveBeenCalledWith(messages.customRules);
   });
 
-  it("leaves practice alone", async () => {
+  it("leaves scrimmages alone", async () => {
     const checkTeam = vi.fn();
-    expect((await prep(checkTeam, "gen9draft")).team).toHaveLength(2);
+    expect((await prep(checkTeam, SCRIMMAGE_FORMAT)).team).toHaveLength(2);
     expect(checkTeam).not.toHaveBeenCalled();
+  });
+});
+
+describe("starting a Match", () => {
+  const plugin = require("../chat-plugins/wcd-league-battles.js") as {
+    startMatches: (opts: object) => () => void;
+  };
+  const fine = { problems: [], may_tera: [] as number[] };
+  const answer = { match_id: 7, season_name: "Season 2", week_number: 3, p1: fine, p2: fine };
+
+  async function begin(startMatch: () => Promise<unknown>, formatid = MATCH_FORMAT) {
+    const { Teams } = sim;
+    // Misty tries to make her own Pokémon a Tera Captain.
+    const team = Teams.pack([garchomp({ dynamaxLevel: 10 }), blissey({ dynamaxLevel: 0 })]);
+    const readies = ["misty", "surge"].map((userid) => ({ userid, formatid, settings: { team } }));
+    const users = { misty: { name: "Misty", popup: vi.fn() }, surge: { name: "Surge", popup: vi.fn() } };
+    const lines: string[] = [];
+    const room = {
+      battle: {} as { wcdMatch?: { id: number } },
+      add: (line: string) => (lines.push(line), { update: () => {} }),
+    };
+    const original = vi.fn(() => room);
+    const Ladders = { match: original as (r: typeof readies) => unknown };
+    const Users = { get: (id: "misty" | "surge") => users[id] };
+    plugin.startMatches({ Ladders, Users, Teams, startMatch, log: () => {} });
+    await Ladders.match(readies);
+    return {
+      started: original.mock.calls.length === 1,
+      room,
+      lines,
+      captains: readies.map((r) => Teams.unpack(r.settings.team)!.map((p) => p.dynamaxLevel)),
+      told: [users.misty, users.surge].map((u) => String(u.popup.mock.calls[0]?.[0] ?? "")),
+    };
+  }
+
+  it("asks which one it is, says so, and lets that Season's Tera Captains terastallize", async () => {
+    const startMatch = vi.fn(() => Promise.resolve({ ...answer, p2: { ...fine, may_tera: [1] } }));
+    const { started, room, lines, captains } = await begin(startMatch);
+    expect(startMatch).toHaveBeenCalledWith(
+      { name: "Misty", team: [expect.objectContaining({ species: "Garchomp" }), expect.anything()] },
+      { name: "Surge", team: [expect.anything(), expect.anything()] },
+    );
+    expect(started).toBe(true);
+    expect(room.battle.wcdMatch?.id).toBe(7);
+    expect(lines.join()).toContain("This is your Season 2 week 3 match.");
+    expect(captains).toEqual([
+      [0, 0],
+      [0, 10],
+    ]);
+  });
+
+  it("doesn't start one that nobody pressed Play for, and tells both", async () => {
+    const message = 'Surge has to press "Play this match" first.';
+    const { started, told } = await begin(() =>
+      Promise.reject(new Refused(409, { code: "no-pass", message })),
+    );
+    expect(started).toBe(false);
+    for (const text of told) expect(text).toContain(message);
+  });
+
+  it("doesn't start with a Team from another Season, and tells only its Coach why", async () => {
+    const p2 = { problems: ["Garchomp isn't on your roster."], may_tera: [] };
+    const { started, told } = await begin(() => Promise.resolve({ ...answer, p2 }));
+    expect(started).toBe(false);
+    expect(told[0]).toBe(messages.theirTeam("Surge"));
+    expect(told[1]).toContain("Garchomp isn't on your roster.");
+  });
+
+  it("doesn't start when the API doesn't answer", async () => {
+    const { started, told } = await begin(() => Promise.reject(new Error("ECONNREFUSED")));
+    expect(started).toBe(false);
+    expect(told).toEqual([messages.unavailable, messages.unavailable]);
+  });
+
+  it("leaves scrimmages alone", async () => {
+    const startMatch = vi.fn();
+    expect((await begin(startMatch, SCRIMMAGE_FORMAT)).started).toBe(true);
+    expect(startMatch).not.toHaveBeenCalled();
   });
 });

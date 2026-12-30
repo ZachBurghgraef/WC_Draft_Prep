@@ -3,6 +3,7 @@
 Any Coach in the League:
 - `GET  /seasons/{id}/schedule`       weeks and Matches, with agreed times
 - `GET  /seasons/{id}/standings`      each Pool's table
+- `GET  /leagues/{id}/unfinished-seasons`   older Seasons that still have Matches to play
 - `GET/PUT /seasons/{id}/weeks/{number}/availability`   the signed-in Coach's own, and only theirs
 
 The two Coaches in a Match:
@@ -10,6 +11,7 @@ The two Coaches in a Match:
 - `POST /seasons/{id}/matches/{match}/postpone`   the same, before the Weekly Deadline
 - `DELETE /seasons/{id}/matches/{match}/offer`    turn a suggestion down, or take it back
 - `POST /seasons/{id}/matches/{match}/late`       running late or can't make it, so not a No-show
+- `PUT  /seasons/{id}/matches/{match}/pass`       about to play it, so their Battle is for it
 
 Admins only:
 - `GET  /admin/seasons/{id}/round-robin`   a starting point to edit; saves nothing
@@ -31,9 +33,10 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
-from wcd_api.membership import InSeason, SeasonAdmin
+from wcd_api.membership import InLeague, InSeason, SeasonAdmin
 from wcd_api.schedule.rules import Pairing, TimeRange, round_robin, standings
 from wcd_api.schedule.store import PlannedMatch, PlannedWeek, ScheduleStore
+from wcd_api.season.routes import SeasonName
 from wcd_api.stores import get_engine
 
 router = APIRouter()
@@ -152,6 +155,11 @@ class MatchAlert(BaseModel):
     slot_ids: list[int]
 
 
+@router.get("/leagues/{league_id}/unfinished-seasons")
+def unfinished_seasons(league_id: int, member: InLeague, store: Schedules) -> list[SeasonName]:
+    return [SeasonName(id=i, name=name) for i, name in store.unfinished_seasons(league_id)]
+
+
 @router.get("/seasons/{season_id}/schedule")
 def schedule(season_id: int, member: InSeason, store: Schedules) -> list[WeekOut]:
     weeks = store.weeks(member.season, member.slot_id, see_hidden=member.is_admin)
@@ -213,6 +221,11 @@ def drop_offer(season_id: int, match_id: int, member: InSeason, store: Schedules
 @router.post("/seasons/{season_id}/matches/{match_id}/late", status_code=204)
 def running_late(season_id: int, match_id: int, member: InSeason, store: Schedules) -> None:
     store.running_late(member.season, match_id, member.slot_id)
+
+
+@router.put("/seasons/{season_id}/matches/{match_id}/pass", status_code=204)
+def give_pass(season_id: int, match_id: int, member: InSeason, store: Schedules) -> None:
+    store.give_pass(member.season, match_id, member.slot_id)
 
 
 @router.get("/admin/seasons/{season_id}/round-robin")
