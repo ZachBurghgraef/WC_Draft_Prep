@@ -37,7 +37,8 @@ seasons = Table(
     Column("tera_captains", Integer, nullable=False),
     Column("tera_budget", Integer, nullable=False),
     Column("battle_bans", JSON, nullable=False),  # moves, abilities and items, by name
-    Column("free_agent_trades", Integer, nullable=False),  # how many each Coach may make
+    # How many each Coach may make.
+    Column("free_agent_trades", Integer, nullable=False, server_default="5"),
     Column("last_trade_day", Date),  # in deadline_zone; none: no end set yet
     Column("deadline_day", Integer, nullable=False),  # 0 is the day the week starts
     Column("deadline_time", String(5), nullable=False),  # "23:59"
