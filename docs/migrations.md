@@ -18,8 +18,15 @@ nothing: if a migration fails, the database stays as it was and the API doesn't 
    `server_default` or has to allow nulls.
 4. Write the migration on its own terms: never import the tables from the app, because they'll
    have moved on by the time an old database runs it.
-5. Run the tests again. One of them upgrades `tests/migrations/before_migrations.sql`, a copy of the
-   database layout from before migrations began, and checks that every row is still there.
+5. Run the tests again. They cover a new migration without a change:
+   - The finished layout has to match the code in full: column types, empty values, default values,
+     value rules (`CHECK`), keys and indexes. A copy of the layout from before migrations began
+     (`tests/migrations/before_migrations.sql`) has to end up the same.
+   - Each migration runs on a database with a row in every table, and has to leave every value as it
+     was.
+6. If the migration rewrites rows on purpose, write a test of the result, with rows it should change
+   and rows it should leave alone. The tests above can't tell whether the new values are right. If
+   they fail because of the rewrite, list its columns in `REWRITES` in `test_every_migration.py`.
 
 Never edit a migration that has been deployed; add another. There's no way back down: to undo a
 deploy that changed the database, restore a backup from before it. Make one just before such a
