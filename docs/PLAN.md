@@ -208,7 +208,7 @@ the core spec, ADR 0008 and the question tickets.
   items unreleased in SV. 5-minute pick timer: if it runs out the turn is skipped and the coach
   makes a catch-up pick on their next turn, never sooner. Missed picks add up. Async drafting comes later.
 - **Free agency:** up to five free-agent trades per coach in the first half of the season; no
-  coach-to-coach trades.
+  coach-to-coach trades. A trade made after a week's deadline counts from the next week.
 - **Schedule:** an admin enters the matchups (a round robin can be the starting point), and can
   hide a rivalry week's matchups until that week, plus a catch-up week at the end.
 - **Matches:** coaches enter availability by a weekly deadline (set at season setup, default
@@ -288,7 +288,7 @@ Core first (M1 to M6), then auxiliary features (M7 onward).
     **Roster** and the League bans, and only **Tera Captains** can Terastallize.
   - [x] Every finished **Match** is saved with its **Full Log**, input log, **Spectator View** and both exact **Teams**,
     and decides the result (ADR 0016).
-  - [x] The Battle page shows a practice **Battle's** stats when it ends, and saves nothing.
+  - [x] The Battle page shows a scrimmage's stats when it ends, and saves nothing.
   - [ ] `/battle` page embedding the official client with an open-in-new-tab fallback.
 - [ ] **M4 Scheduling and results.** Admin-entered matchups with an optional
   round-robin start, hidden rivalry weeks, availability entry and time matching,

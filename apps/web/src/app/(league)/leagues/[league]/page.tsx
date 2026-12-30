@@ -16,7 +16,7 @@ import {
 } from "@/lib/season/load";
 import { weekToAnswer } from "@/lib/season/availability";
 import { opponentsOf, type Team } from "@/lib/season/teams";
-import { dayText, tradesLeft } from "@/lib/season/trades";
+import { dayText, joiningNextWeek, tradesLeft } from "@/lib/season/trades";
 import type { DraftMon, Pool, Season, Trades, Week } from "@/lib/season/types";
 import { MonFace, TILE_GRID } from "../../draft/mon-tile";
 import { MatchAlerts } from "../../match-alerts";
@@ -178,11 +178,11 @@ function MyRoster({
   return (
     <>
       <p className="text-sm text-muted">
-        {team.picks.length} Pokémon, {settings.point_budget - team.pointsLeft} of{" "}
+        {team.upcoming.picks.length} Pokémon, {settings.point_budget - team.pointsLeft} of{" "}
         {settings.point_budget} points spent.{" "}
-        {team.teraCaptains.length < settings.tera_captains && (
+        {team.upcoming.teraCaptains.length < settings.tera_captains && (
           <Link href="/draft/room" className="text-accent underline">
-            {team.teraCaptains.length === 0
+            {team.upcoming.teraCaptains.length === 0
               ? "Name your Tera Captains"
               : "Name another Tera Captain"}
           </Link>
@@ -207,6 +207,7 @@ function MyRoster({
           );
         })}
       </ul>
+      <JoiningNextWeek team={team} byId={byId} />
       <p className="text-sm text-muted">
         {!trades.open
           ? "Free agent trades are over for this season."
@@ -264,8 +265,20 @@ function TeamRow({
           Prep<span className="sr-only"> for {team.coach}</span>
         </Link>
       )}
+      <JoiningNextWeek team={team} byId={byId} />
       <RosterProblems problems={team.problems} />
     </li>
+  );
+}
+
+/** Trades made after the Weekly Deadline, which don't count for this week's Match. */
+function JoiningNextWeek({ team, byId }: { team: Team; byId: Map<string, DraftMon> }) {
+  const joining = joiningNextWeek(team);
+  if (joining.length === 0) return null;
+  return (
+    <p className="w-full text-sm text-muted">
+      Joining next week: {joining.map((id) => byId.get(id)?.name ?? id).join(", ")}.
+    </p>
   );
 }
 
@@ -287,6 +300,11 @@ function TradeLog({ trades, byId }: { trades: Trades; byId: Map<string, DraftMon
             {mon(t.added)}
             <span className="text-muted">
               <LocalTime iso={t.at} />
+              {t.starts_at && t.starts_at !== t.at && (
+                <>
+                  , for matches from <LocalTime iso={t.starts_at} />
+                </>
+              )}
             </span>
           </li>
         ))}

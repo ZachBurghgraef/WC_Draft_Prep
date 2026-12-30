@@ -18,16 +18,18 @@ export function TeraCaptains({
   settings: SeasonSettings;
   byId: Map<string, DraftMon>;
 }) {
-  const [chosen, setChosen] = useState<string[]>(me.tera_captains);
+  // Whom they'll have once every trade has started.
+  const mons = me.upcoming ?? me.current;
+  const named = me.upcoming_captains ?? me.tera_captains;
+  const [chosen, setChosen] = useState<string[]>(named);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const price = (speciesId: string) => byId.get(speciesId)?.teraPoints ?? null;
   const rules = draftRules(limitsOf(settings), [...byId.values()]);
-  const roster = rosterOf(me.current, chosen, byId);
+  const roster = rosterOf(mons, chosen, byId);
   const refused = rules.whyNotCaptains(roster);
   const { pointsLeft, captainPoints } = rules.tally(roster);
-  const saved =
-    chosen.length > 0 && [...chosen].sort().join() === [...me.tera_captains].sort().join();
+  const saved = chosen.length > 0 && [...chosen].sort().join() === [...named].sort().join();
   return (
     <section className="space-y-3 rounded-lg border border-border bg-surface p-4 text-sm">
       <h2 className="text-base font-medium">Your Tera Captains</h2>
@@ -38,7 +40,7 @@ export function TeraCaptains({
         chose while drafting are ticked.
       </p>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
-        {me.current.map((p) => (
+        {mons.map((p) => (
           <label key={p.species_id} className="flex items-center gap-2">
             <input
               type="checkbox"

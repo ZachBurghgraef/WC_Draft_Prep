@@ -1,4 +1,4 @@
-"""What each Pokémon did in a practice Battle, for the site to show once. Nothing is saved (Zach,
+"""What each Pokémon did in a scrimmage, for the site to show once. Nothing is saved (Zach,
 2026-12-27): the stats wait in this process's memory until the Coach's page picks them up, or for
 half an hour, and a restart drops them."""
 
@@ -19,18 +19,18 @@ WAITS_FOR = timedelta(minutes=30)
 
 
 @dataclass(frozen=True)
-class PracticeResult:
+class ScrimmageResult:
     names: dict[Side, str]  # the Coaches'
     you: Side
     battle: ParsedBattle
 
 
-class PracticeResults:
+class ScrimmageResults:
     def __init__(self, engine: Engine, *, clock: Clock = utc_now) -> None:
         self._engine = engine
         self._now = clock
         self._lock = Lock()
-        self._waiting: dict[int, tuple[PracticeResult, datetime]] = {}  # by Coach
+        self._waiting: dict[int, tuple[ScrimmageResult, datetime]] = {}  # by Coach
 
     def add(self, players: Mapping[Side, str], log: str) -> None:
         """Keep a finished Battle's stats for its two Coaches, in place of any older ones.
@@ -50,9 +50,9 @@ class PracticeResults:
             self._forget_old()
             for side, id_ in ids.items():
                 if id_ in known:
-                    self._waiting[known[id_].id] = PracticeResult(names, side, battle), until
+                    self._waiting[known[id_].id] = ScrimmageResult(names, side, battle), until
 
-    def take(self, coach_id: int) -> PracticeResult | None:
+    def take(self, coach_id: int) -> ScrimmageResult | None:
         """The Coach's newest, which is forgotten here at the same time."""
         with self._lock:
             self._forget_old()

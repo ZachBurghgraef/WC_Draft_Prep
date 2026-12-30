@@ -32,15 +32,15 @@ interface Report {
   full_log: string;
   input_log: string;
 }
-interface Practice {
+interface Scrimmage {
   p1: string;
   p2: string;
   spectator_view: string;
 }
-function fakeApi(): Promise<{ server: Server; url: string; calls: string[]; reports: Report[]; practices: Practice[] }> {
+function fakeApi(): Promise<{ server: Server; url: string; calls: string[]; reports: Report[]; scrimmages: Scrimmage[] }> {
   const calls: string[] = [];
   const reports: Report[] = [];
-  const practices: Practice[] = [];
+  const scrimmages: Scrimmage[] = [];
   const server = createServer((req, res) => {
     calls.push(req.url ?? "");
     if (req.headers["x-wcd-battle-server-key"] !== KEY) {
@@ -63,8 +63,8 @@ function fakeApi(): Promise<{ server: Server; url: string; calls: string[]; repo
             may_tera: [0],
           });
         }
-        if (req.url === "/battle-server/practice-battles") {
-          practices.push(JSON.parse(raw) as Practice);
+        if (req.url === "/battle-server/scrimmages") {
+          scrimmages.push(JSON.parse(raw) as Scrimmage);
           return answer(200, { saved: false });
         }
         if (req.url === "/battle-server/battles") {
@@ -90,7 +90,7 @@ function fakeApi(): Promise<{ server: Server; url: string; calls: string[]; repo
   return new Promise((resolve) =>
     server.listen(0, "127.0.0.1", () => {
       const { port } = server.address() as AddressInfo;
-      resolve({ server, url: `http://127.0.0.1:${port}`, calls, reports, practices });
+      resolve({ server, url: `http://127.0.0.1:${port}`, calls, reports, scrimmages });
     }),
   );
 }
@@ -405,7 +405,7 @@ describe("overlay end to end (M3)", () => {
     if (process.env.REPORT_TO) writeFileSync(process.env.REPORT_TO, JSON.stringify(report, null, 1) + "\n");
   }, 60_000);
 
-  it("sends a practice battle to the league site, and shows nothing about it here", async () => {
+  it("sends a scrimmage to the league site, and shows nothing about it here", async () => {
     const misty = new Client(server.port);
     const surge = new Client(server.port);
     await misty.login("Misty", "2");
@@ -429,14 +429,14 @@ describe("overlay end to end (M3)", () => {
     const room = init.slice(1, init.indexOf("\n"));
     misty.send(`${room}|/forfeit`);
     await misty.waitFor(/\|win\|Surge/);
-    await vi.waitFor(() => expect(api.practices).toHaveLength(1), 5000);
-    const practice = api.practices[0]!;
-    expect([practice.p1, practice.p2].sort()).toEqual(["misty", "surge"]);
-    expect(practice.spectator_view).toMatch(/\|win\|Surge/);
+    await vi.waitFor(() => expect(api.scrimmages).toHaveLength(1), 5000);
+    const scrimmage = api.scrimmages[0]!;
+    expect([scrimmage.p1, scrimmage.p2].sort()).toEqual(["misty", "surge"]);
+    expect(scrimmage.spectator_view).toMatch(/\|win\|Surge/);
     expect(api.reports).toHaveLength(matches); // it's nobody's Match
     await new Promise((r) => setTimeout(r, 500));
     const inBattle = misty.messages.filter((m) => m.startsWith(`>${room}`)).join("\n");
-    expect(inBattle).not.toMatch(/practice|league site/i);
+    expect(inBattle).not.toMatch(/scrimmage|league site/i);
     misty.close();
     surge.close();
   }, 40_000);

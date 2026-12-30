@@ -96,10 +96,10 @@
         }
       }
     },
-    "finished practice battle": {
+    "finished scrimmage": {
       "request": {
         "method": "POST",
-        "path": "/practice-battles",
+        "path": "/scrimmages",
         "body": {
           "p1": "zachattack",
           "p2": "mistyw",

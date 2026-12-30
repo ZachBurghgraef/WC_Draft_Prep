@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 import { Sprite } from "@/components/sprite";
 import { mostKosFirst, whatItDid } from "@/lib/season/stats";
-import type { BattleSide, PracticeStats } from "@/lib/season/types";
+import type { BattleSide, ScrimmageStats } from "@/lib/season/types";
 
 const ASK_EVERY_MS = 4000;
 
-/** The Coach's practice Battle once it ends, with each Pokémon's stats. Only this page has them:
+/** The Coach's scrimmage once it ends, with each Pokémon's stats. Only this page has them:
  * leaving it or reloading is the end of them (Zach, 2026-12-27). */
-export function PracticeResult() {
-  const [stats, setStats] = useState<PracticeStats | null>(null);
+export function ScrimmageResult() {
+  const [stats, setStats] = useState<ScrimmageStats | null>(null);
 
   useEffect(() => {
     let left = false;
@@ -21,9 +21,9 @@ export function PracticeResult() {
       if (asking || document.hidden) return;
       asking = true;
       try {
-        const res = await fetch("/battle/practice-stats", { method: "POST" });
+        const res = await fetch("/battle/scrimmage-stats", { method: "POST" });
         const found =
-          res.ok && !res.redirected ? ((await res.json()) as PracticeStats | null) : null;
+          res.ok && !res.redirected ? ((await res.json()) as ScrimmageStats | null) : null;
         if (found && !left) setStats(found);
       } catch {
         // Offline for a moment: ask again next time.
@@ -47,18 +47,18 @@ export function PracticeResult() {
   return <div aria-live="polite">{stats && <Result stats={stats} />}</div>;
 }
 
-function Result({ stats }: { stats: PracticeStats }) {
+function Result({ stats }: { stats: ScrimmageStats }) {
   const { names, you, winner, margin, pokemon, sprites } = stats;
   const sides: BattleSide[] = you === "p1" ? ["p1", "p2"] : ["p2", "p1"];
   const loser = winner === "p1" ? "p2" : "p1";
   return (
     <section
-      aria-labelledby="practice-result"
+      aria-labelledby="scrimmage-result"
       className="space-y-4 rounded-lg border border-border p-5"
     >
       <header className="space-y-1">
-        <h2 id="practice-result" className="text-lg font-medium">
-          Practice: {winner ? `${names[winner]} beat ${names[loser]} by ${margin}` : "a tie"}
+        <h2 id="scrimmage-result" className="text-lg font-medium">
+          Scrimmage: {winner ? `${names[winner]} beat ${names[loser]} by ${margin}` : "a tie"}
         </h2>
         <p className="text-sm text-muted">
           Not saved. These stats are gone once you leave this page.

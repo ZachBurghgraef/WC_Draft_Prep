@@ -5,10 +5,10 @@ The Battle Server, with its key:
 - `POST /battle-server/team-check`      may this Coach bring this Team, and who on it may Tera
 - `GET  /battle-server/match`           the Match these two names are about to play
 - `POST /battle-server/battles`         a finished Battle: it decides their Match
-- `POST /battle-server/practice-battles`  a finished practice Battle: kept in memory, never saved
+- `POST /battle-server/scrimmages`      a finished scrimmage: kept in memory, never saved
 
 A signed-in Coach:
-- `POST /me/practice-stats`             their last practice Battle's stats, handed over once
+- `POST /me/scrimmage-stats`            their last scrimmage's stats, handed over once
 
 Any Coach in the League:
 - `GET  /leagues/{id}/battles/{battle}/stats`   what each Pokémon did, with its Set
@@ -23,25 +23,23 @@ The two Coaches in a Match, or an Admin:
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import datetime
 from functools import lru_cache
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from wcd_api.access.routes import CurrentCoach, get_engine, require_battle_server
-from wcd_api.battles.practice import PracticeResults
-from wcd_api.battles.replays import ReplayError, ReplaySite
+from wcd_api.access.routes import require_battle_server
+from wcd_api.battles.replays import ReplaySite
 from wcd_api.battles.rosters import TeamMember
+from wcd_api.battles.scrimmages import ScrimmageResults
 from wcd_api.battles.store import BattleError, BattleStore, Report
-from wcd_api.membership import InLeague, InSeason
+from wcd_api.membership import CurrentCoach, InLeague, InSeason
 from wcd_api.not_built import NotBuiltYet
 from wcd_api.replays.timeline import Side
 from wcd_api.season.format import shipped_format
-from wcd_api.season.routes import get_seasons
+from wcd_api.stores import get_engine, get_seasons
 
 router = APIRouter()
 
@@ -59,25 +57,13 @@ def get_replay_site() -> ReplaySite:
 
 
 @lru_cache(maxsize=1)
-def get_practices() -> PracticeResults:
-    return PracticeResults(get_engine())
+def get_scrimmages() -> ScrimmageResults:
+    return ScrimmageResults(get_engine())
 
 
-Practices = Annotated[PracticeResults, Depends(get_practices)]
+Scrimmages = Annotated[ScrimmageResults, Depends(get_scrimmages)]
 Battles = Annotated[BattleStore, Depends(get_battles)]
 Replays = Annotated[ReplaySite, Depends(get_replay_site)]
-
-
-@contextmanager
-def refusing() -> Iterator[None]:
-    """Turn a refused step into an answer the site or the Battle Server can show."""
-    try:
-        yield
-    except (BattleError, ReplayError) as err:
-        status = 404 if err.code.startswith("unknown-") else 409
-        if err.code == "showdown-unavailable":
-            status = 502
-        raise HTTPException(status, {"code": err.code, "message": str(err)}) from None
 
 
 Name = Annotated[str, Field(max_length=64)]
@@ -139,19 +125,19 @@ class BattleSaved(BaseModel):
     battle_id: int
 
 
-class PracticeBattle(BaseModel):
+class ScrimmageReport(BaseModel):
     p1: str = Field(max_length=18)  # Showdown usernames
     p2: str = Field(max_length=18)
     spectator_view: str = Field(max_length=LONGEST_LOG)
 
 
-class PracticeKept(BaseModel):
+class ScrimmageKept(BaseModel):
     saved: Literal[False] = False
 
 
-class PracticePokemon(BaseModel):
+class ScrimmagePokemon(BaseModel):
     side: Side
-    species: str  # as Showdown names it; practice needn't use a Roster
+    species: str  # as Showdown names it; a scrimmage needn't use a Roster
     kos: int
     indirect_kos: int
     fainted: bool
@@ -160,12 +146,12 @@ class PracticePokemon(BaseModel):
     switches_in: int
 
 
-class PracticeStats(BaseModel):
+class ScrimmageStats(BaseModel):
     names: dict[Side, str]
     you: Side
     winner: Side | None  # none: a tie
     margin: int  # the winner's Pokémon left, counted as for a Match
-    pokemon: list[PracticePokemon]
+    pokemon: list[ScrimmagePokemon]
 
 
 class BattleSummary(BaseModel):
@@ -264,10 +250,7 @@ def check_team(body: TeamCheckBody, store: Battles) -> TeamCheckOut:
 
 @router.get("/battle-server/match", dependencies=[Depends(require_battle_server)])
 def next_match(p1: str, p2: str, store: Battles) -> NextMatch:
-    with refusing():
-        return NextMatch.model_validate(
-            store.find_match({"p1": p1, "p2": p2}), from_attributes=True
-        )
+    return NextMatch.model_validate(store.find_match({"p1": p1, "p2": p2}), from_attributes=True)
 
 
 @router.post(
@@ -281,34 +264,32 @@ def report_battle(body: BattleReport, store: Battles) -> BattleSaved:
         teams=teams,
         **body.model_dump(exclude={"p1", "p2", "teams"}),
     )
-    with refusing():
-        return BattleSaved(battle_id=store.record(report))
+    return BattleSaved(battle_id=store.record(report))
 
 
-@router.post("/battle-server/practice-battles", dependencies=[Depends(require_battle_server)])
-def report_practice(body: PracticeBattle, results: Practices) -> PracticeKept:
-    """Read the same way as a Match, but never saved: see `battles/practice.py`."""
-    with refusing():
-        try:
-            results.add({"p1": body.p1, "p2": body.p2}, body.spectator_view)
-        except ValueError:
-            raise BattleError("not-a-battle", "That isn't a finished 1v1 battle.") from None
-    return PracticeKept()
+@router.post("/battle-server/scrimmages", dependencies=[Depends(require_battle_server)])
+def report_scrimmage(body: ScrimmageReport, results: Scrimmages) -> ScrimmageKept:
+    """Read the same way as a Match, but never saved: see `battles/scrimmages.py`."""
+    try:
+        results.add({"p1": body.p1, "p2": body.p2}, body.spectator_view)
+    except ValueError:
+        raise BattleError("not-a-battle", "That isn't a finished 1v1 battle.") from None
+    return ScrimmageKept()
 
 
-@router.post("/me/practice-stats")
-def take_practice_stats(coach: CurrentCoach, results: Practices) -> PracticeStats | None:
-    """The Coach's newest practice Battle, handed over once. A POST, because it's gone after."""
+@router.post("/me/scrimmage-stats")
+def take_scrimmage_stats(coach: CurrentCoach, results: Scrimmages) -> ScrimmageStats | None:
+    """The Coach's newest scrimmage, handed over once. A POST, because it's gone after."""
     result = results.take(coach.id)
     if result is None:
         return None
     battle = result.battle
-    return PracticeStats(
+    return ScrimmageStats(
         names=result.names,
         you=result.you,
         winner=battle.winner,
         margin=battle.margin if battle.winner else 0,
-        pokemon=[PracticePokemon.model_validate(p, from_attributes=True) for p in battle.pokemon],
+        pokemon=[ScrimmagePokemon.model_validate(p, from_attributes=True) for p in battle.pokemon],
     )
 
 
@@ -323,11 +304,10 @@ def attach_replay(
 ) -> BattleSaved:
     """The replay's result becomes the Match's. Only an Admin may replace a result."""
     season, slot, admin = member.season, member.slot_id, member.is_admin
-    with refusing():
-        store.check_may_attach(season, match_id, slot, is_admin=admin)  # before asking Showdown
-        replay = replays.fetch(body.replay_id)
-        battle_id = store.attach_replay(season, match_id, slot, replay=replay, is_admin=admin)
-        return BattleSaved(battle_id=battle_id)
+    store.check_may_attach(season, match_id, slot, is_admin=admin)  # before asking Showdown
+    replay = replays.fetch(body.replay_id)
+    battle_id = store.attach_replay(season, match_id, slot, replay=replay, is_admin=admin)
+    return BattleSaved(battle_id=battle_id)
 
 
 @router.get("/leagues/{league_id}/battles")
@@ -338,8 +318,7 @@ def list_battles(league_id: int, member: InLeague) -> list[BattleSummary]:
 @router.get("/leagues/{league_id}/battles/{battle_id}")
 def battle(league_id: int, battle_id: int, member: InLeague, store: Battles) -> BattleOut:
     """Players are "p1" and "p2" in the logs; the site puts the Coaches' names back."""
-    with refusing():
-        b = store.battle(league_id, battle_id)
+    b = store.battle(league_id, battle_id)
     logs = store.logs(battle_id)
     live = b.ended_at is None
     return BattleOut(
@@ -361,8 +340,7 @@ def stats_for_battle(
     league_id: int, battle_id: int, member: InLeague, store: Battles
 ) -> BattleStats:
     """Battles are only saved once they're over, so both Coaches' Sets are open to the League."""
-    with refusing():
-        b = store.battle(league_id, battle_id)
+    b = store.battle(league_id, battle_id)
     return BattleStats(
         id=b.id,
         match_id=b.match_id,

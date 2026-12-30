@@ -32,9 +32,9 @@ What's here today:
   who may Terastallize, says in the battle room which **Match** it is, and sends the finished
   **Battle** to the API. Unsent ones wait in `logs/wcd-battles/` and are tried again every minute.
   One the API can't read is kept there as `.refused` for two weeks (ADR 0016).
-- `chat-plugins/wcd-practice-stats.js`: when a practice **Battle** (`[Gen 9] Draft`) ends, sends it to
-  the API, so the site's Battle page can show both **Coaches** what each Pokémon did. Nothing is said in
-  the battle, and nothing is saved.
+- `chat-plugins/wcd-scrimmage-stats.js`: when a scrimmage ends (`[Gen 9] WC Draft Scrimmage` or
+  `[Gen 9] Draft`), sends it to the API, so the site's Battle page can show both **Coaches** what each
+  Pokémon did. Nothing is said in the battle, and nothing is saved.
 - `Dockerfile`: installs the pinned package and copies the overlay in, with everything in
   `chat-plugins/`, so a new plugin only needs its file there. `deploy/compose.yaml`
   runs it behind Caddy; see `deploy/README.md` to try it locally.
