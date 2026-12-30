@@ -6,7 +6,7 @@ import type { MatchResult } from "@/lib/season/types";
 import { useAct } from "@/lib/season/use-act";
 import { clearResult, setResult } from "./actions";
 
-const input = "rounded border border-border bg-background px-2 py-1.5";
+const input = "field bg-background px-2 py-1.5";
 
 interface Player {
   slot: number;
@@ -94,11 +94,7 @@ export function ResultForm({
             Pokémon left
           </label>
         )}
-        <button
-          type="submit"
-          disabled={pending || !chosen}
-          className="rounded bg-accent px-3 py-1.5 font-medium text-background disabled:opacity-50"
-        >
+        <button type="submit" disabled={pending || !chosen} className="btn-main">
           {pending ? "Saving…" : "Save the result"}
         </button>
       </form>

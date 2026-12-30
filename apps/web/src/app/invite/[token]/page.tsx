@@ -45,7 +45,7 @@ async function Invite({ params, searchParams }: PageProps<"/invite/[token]">) {
 
 function Problem({ text }: { text: string | null }) {
   return (
-    <p role="alert" className="rounded border border-red-500/40 bg-red-500/10 p-3 text-sm">
+    <p role="alert" className="rounded-control border border-bad/40 bg-bad/10 p-3 text-sm">
       {text}
     </p>
   );

@@ -31,7 +31,7 @@ export function TeraCaptains({
   const { pointsLeft, captainPoints } = rules.tally(roster);
   const saved = chosen.length > 0 && [...chosen].sort().join() === [...named].sort().join();
   return (
-    <section className="space-y-3 rounded-lg border border-border bg-surface p-4 text-sm">
+    <section className="card space-y-3 bg-surface p-4 text-sm">
       <h2 className="text-base font-medium">Your Tera Captains</h2>
       <p className="text-muted">
         Choose up to {settings.tera_captains}, worth at most {settings.tera_budget} points together.
@@ -67,18 +67,18 @@ export function TeraCaptains({
           type="button"
           disabled={refused !== null || saved || pending}
           onClick={() => start(async () => setError(await nameTeraCaptains(poolId, chosen)))}
-          className="rounded bg-accent px-3 py-1.5 font-medium text-background disabled:opacity-50"
+          className="btn-main"
         >
           {saved ? "Saved" : "Save Tera Captains"}
         </button>
-        <span className={refused ? "text-red-400" : "text-muted"}>
+        <span className={refused ? "text-bad" : "text-muted"}>
           {chosen.length} chosen, {captainPoints} of {settings.tera_budget} captain points.{" "}
           {pointsLeft} of your {settings.point_budget} points left.
           {refused && ` Not allowed: ${refused.message}.`}
         </span>
       </div>
       {error && (
-        <p role="alert" className="text-red-400">
+        <p role="alert" className="text-bad">
           {error}
         </p>
       )}

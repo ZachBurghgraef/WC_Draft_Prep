@@ -454,10 +454,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Report Battle
-         * @description Refused with "not-a-match" if these two have no Match left to play: nothing is saved.
-         */
+        /** Report Battle */
         post: operations["report_battle_battle_server_battles_post"];
         delete?: never;
         options?: never;
@@ -492,10 +489,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Next Match */
-        get: operations["next_match_battle_server_match_get"];
+        get?: never;
         put?: never;
-        post?: never;
+        /**
+         * Start Match
+         * @description Asked just before a Battle. Refused with "no-pass" or "different-matches" unless both
+         *     Coaches have a Match Pass for the same Match.
+         */
+        post: operations["start_match_battle_server_match_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -769,6 +770,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/leagues/{league_id}/unfinished-seasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unfinished Seasons */
+        get: operations["unfinished_seasons_leagues__league_id__unfinished_seasons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -995,6 +1013,23 @@ export interface paths {
         post?: never;
         /** Drop Offer */
         delete: operations["drop_offer_seasons__season_id__matches__match_id__offer_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/seasons/{season_id}/matches/{match_id}/pass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Give Pass */
+        put: operations["give_pass_seasons__season_id__matches__match_id__pass_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1348,6 +1383,8 @@ export interface components {
             full_log: string;
             /** Input Log */
             input_log: string;
+            /** Match Id */
+            match_id: number;
             /** P1 */
             p1: string;
             /** P2 */
@@ -1645,6 +1682,11 @@ export interface components {
             /** Slot B Id */
             slot_b_id: number;
         };
+        /** MatchStart */
+        MatchStart: {
+            p1: components["schemas"]["TeamCheckBody"];
+            p2: components["schemas"]["TeamCheckBody"];
+        };
         /** MatchTimeBody */
         MatchTimeBody: {
             /**
@@ -1687,13 +1729,6 @@ export interface components {
         NewSlot: {
             /** Label */
             label: string;
-        };
-        /** NextMatch */
-        NextMatch: {
-            /** Match Id */
-            match_id: number;
-            /** Week Number */
-            week_number: number;
         };
         /** NoteBody */
         NoteBody: {
@@ -2075,6 +2110,17 @@ export interface components {
             slot_id: number;
             /** Wins */
             wins: number;
+        };
+        /** StartedMatch */
+        StartedMatch: {
+            /** Match Id */
+            match_id: number;
+            p1: components["schemas"]["TeamCheckOut"];
+            p2: components["schemas"]["TeamCheckOut"];
+            /** Season Name */
+            season_name: string;
+            /** Week Number */
+            week_number: number;
         };
         /** TeamCheckBody */
         TeamCheckBody: {
@@ -3430,19 +3476,20 @@ export interface operations {
             };
         };
     };
-    next_match_battle_server_match_get: {
+    start_match_battle_server_match_post: {
         parameters: {
-            query: {
-                p1: string;
-                p2: string;
-            };
+            query?: never;
             header?: {
                 "x-wcd-battle-server-key"?: string | null;
             };
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchStart"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -3450,7 +3497,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NextMatch"];
+                    "application/json": components["schemas"]["StartedMatch"];
                 };
             };
             /** @description Validation Error */
@@ -3930,6 +3977,39 @@ export interface operations {
         };
     };
     list_seasons_leagues__league_id__seasons_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                league_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonName"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unfinished_seasons_leagues__league_id__unfinished_seasons_get: {
         parameters: {
             query?: never;
             header?: {
@@ -4467,6 +4547,38 @@ export interface operations {
         };
     };
     drop_offer_seasons__season_id__matches__match_id__offer_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                match_id: number;
+                season_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_pass_seasons__season_id__matches__match_id__pass_put: {
         parameters: {
             query?: never;
             header?: {

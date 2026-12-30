@@ -12,12 +12,12 @@ export type TypeChartData = {
   rows: readonly TypeRow[];
 };
 
-const WEAK = "bg-[#df6a72] text-[#210608]";
-const VERY_WEAK = "bg-[#a90814] text-white ring-1 ring-[#ff7179] ring-inset";
-const RESISTS = "bg-[#9bc78e] text-[#0c2009]";
-const RESISTS_WELL = "bg-[#3c8a2c] text-white ring-1 ring-[#9bc28f] ring-inset";
-const IMMUNE = "bg-black text-[#ffe0a0] ring-1 ring-border ring-inset";
-const NEUTRAL = "bg-[#2b3037]";
+const WEAK = "bg-weak text-on-weak";
+const VERY_WEAK = "bg-very-weak text-on-very-weak ring-1 ring-weak ring-inset";
+const RESISTS = "bg-resist text-on-resist";
+const RESISTS_WELL = "bg-resist-well text-on-resist-well ring-1 ring-resist ring-inset";
+const IMMUNE = "bg-immune text-on-immune ring-1 ring-border ring-inset";
+const NEUTRAL = "bg-even";
 
 const HEADER = "border border-border bg-surface-2 px-3 text-left";
 
@@ -40,15 +40,15 @@ function cellTitle(name: string, type: string, { multiplier, ability }: TypeCell
 }
 
 const COUNTS = [
-  { id: "weak", times: "2×", label: "Weak", color: "text-[#ff8d95]" },
-  { id: "resist", times: "1/2×", label: "Resist", color: "text-[#a5dc95]" },
-  { id: "immune", times: "0×", label: "Immune", color: "text-[#ffe0a0]" },
+  { id: "weak", times: "2×", label: "Weak", color: "text-bad" },
+  { id: "resist", times: "1/2×", label: "Resist", color: "text-good" },
+  { id: "immune", times: "0×", label: "Immune", color: "text-warn" },
 ] as const;
 
 function verdict({ gap }: TypeRow) {
-  if (gap < 0) return { word: "SAFE", look: "bg-[#356f28] text-white" };
-  if (gap > 0) return { word: "WEAK", look: "bg-[#8f1d28] text-white" };
-  return { word: "EVEN", look: "bg-[#343a40] text-[#aeb6bf]" };
+  if (gap < 0) return { word: "SAFE", look: "bg-resist-well text-on-resist-well" };
+  if (gap > 0) return { word: "WEAK", look: "bg-very-weak text-on-very-weak" };
+  return { word: "EVEN", look: "bg-even text-on-even" };
 }
 
 /** How every Pokémon on each Roster takes each attacking type. */
@@ -71,19 +71,17 @@ export function TypeCharts(charts: Record<Side, TypeChartData>) {
 function TypeChart({ side, pokemon, rows }: TypeChartData & { side: Side }) {
   const [showCounts, setShowCounts] = useState(true);
   return (
-    <article
-      className={`overflow-hidden rounded-xl border border-t-[3px] border-border bg-surface ${SIDES[side].edge}`}
-    >
+    <article className={`panel overflow-hidden border-t-[3px] bg-surface ${SIDES[side].edge}`}>
       <header className="flex items-center justify-between border-b border-border bg-surface-2 px-4 py-3">
         <h3 className={`text-base font-bold ${SIDES[side].text}`}>{SIDES[side].label}</h3>
         <p className="flex gap-2 font-mono text-[0.65rem] font-bold uppercase">
-          <span className="rounded-md border border-[#df6a72] bg-[#742630] px-2.5 py-1.5">
+          <span className="rounded-tile border border-weak bg-very-weak text-on-very-weak px-2.5 py-1.5">
             2× weak
           </span>
-          <span className="rounded-md border border-[#6fae60] bg-[#2f6325] px-2.5 py-1.5">
+          <span className="rounded-tile border border-resist bg-resist-well text-on-resist-well px-2.5 py-1.5">
             1/2× resist
           </span>
-          <span className="rounded-md border border-[#aeb6bf] bg-black px-2.5 py-1.5">
+          <span className="rounded-tile border border-on-even bg-immune text-on-immune px-2.5 py-1.5">
             0× immune
           </span>
         </p>

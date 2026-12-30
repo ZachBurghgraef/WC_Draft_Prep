@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ConfirmButton } from "@/components/confirm-button";
 import { api } from "@/lib/access/api";
 import { adminLeagues, requireCoach, sessionToken } from "@/lib/access/session";
-import { leagueSeason, seasonSchedule } from "@/lib/season/load";
+import { leagueSeason, seasonSchedule, unfinishedSeasons } from "@/lib/season/load";
 import { MatchAlerts } from "../match-alerts";
 import { addSlot, removeCoach } from "./actions";
 import { InviteControls } from "./invite-controls";
@@ -92,11 +92,9 @@ async function Leagues() {
             placeholder="Slot name, e.g. Slot 5"
             maxLength={64}
             required
-            className="rounded border border-border bg-surface px-3 py-1.5 text-sm"
+            className="field bg-surface text-sm"
           />
-          <button className="rounded bg-accent px-3 py-1.5 text-sm font-medium text-background">
-            Add slot
-          </button>
+          <button className="btn-main text-sm">Add slot</button>
         </form>
       </div>
     );
@@ -104,8 +102,10 @@ async function Leagues() {
 }
 
 async function Alerts({ leagueId }: { leagueId: number }) {
-  const season = await leagueSeason(leagueId);
-  if (!season) return null;
-  const { weeks } = await seasonSchedule(season);
-  return <MatchAlerts season={season} weeks={weeks} />;
+  const [current, older] = await Promise.all([leagueSeason(leagueId), unfinishedSeasons(leagueId)]);
+  if (!current) return null;
+  return [current, ...older].map(async (season) => {
+    const { weeks } = await seasonSchedule(season);
+    return <MatchAlerts key={season.id} season={season} weeks={weeks} older={season !== current} />;
+  });
 }

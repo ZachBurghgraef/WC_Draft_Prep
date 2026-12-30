@@ -78,14 +78,14 @@ export function DraftBoard({
           onFocus={(e) => e.target.select()}
           aria-label={searchLabel}
           placeholder={searchLabel}
-          className="rounded border border-border bg-surface px-3 py-1.5"
+          className="field bg-surface"
         />
         {!facts && (
           <select
             value={type}
             onChange={(e) => setType(e.target.value)}
             aria-label="Type"
-            className="rounded border border-border bg-surface px-3 py-1.5"
+            className="field bg-surface"
           >
             <option value="">Any type</option>
             {types.map((t) => (
@@ -122,7 +122,7 @@ export function DraftBoard({
       )}
       {columns.length === 0 && <p className="text-sm text-muted">No Pokémon match.</p>}
       {/* Wider than the rest of the page, because there can be twenty columns. */}
-      <div className="relative left-1/2 flex max-h-[75vh] w-[min(100vw-2rem,110rem)] -translate-x-1/2 gap-1.5 overflow-auto overscroll-x-contain rounded-lg border border-border bg-surface p-1.5 empty:hidden">
+      <div className="card relative left-1/2 flex max-h-[75vh] w-[min(100vw-2rem,110rem)] -translate-x-1/2 gap-1.5 overflow-auto overscroll-x-contain bg-surface p-1.5 empty:hidden">
         {columns.map(({ points, mons: stack }) => (
           <section
             key={points ?? "none"}
@@ -130,11 +130,11 @@ export function DraftBoard({
             style={
               { "--tier": points === null ? "var(--muted)" : hue(points / most) } as CSSProperties
             }
-            className={`rounded-md bg-[color-mix(in_oklab,var(--tier)_9%,var(--surface))] ${
+            className={`rounded-tile bg-[color-mix(in_oklab,var(--tier)_9%,var(--surface))] ${
               priced ? "w-44 shrink-0" : "w-full"
             }`}
           >
-            <h3 className="sticky top-0 z-[1] flex items-baseline justify-between rounded-md bg-[color-mix(in_oklab,var(--tier)_32%,var(--surface))] px-2 py-1.5 text-sm font-semibold">
+            <h3 className="sticky top-0 z-[1] flex items-baseline justify-between rounded-tile bg-[color-mix(in_oklab,var(--tier)_32%,var(--surface))] px-2 py-1.5 text-sm font-semibold">
               {heading(points, priced)}
               <span className="text-xs font-normal text-foreground/70 tabular-nums">
                 {stack.length}
@@ -201,13 +201,13 @@ function Row({
       aria-label={[monLabel(mon, refused), ...why].join(", ")}
       title={refused}
       onClick={() => onPick(mon)}
-      className={`flex min-h-9 w-full items-center gap-1.5 rounded px-1 text-left text-xs disabled:cursor-not-allowed ${
+      className={`flex min-h-9 w-full items-center gap-1.5 rounded-control px-1 text-left text-xs disabled:cursor-not-allowed ${
         chosen
           ? joining
-            ? "bg-emerald-500/20 font-bold ring-2 ring-emerald-400 ring-inset"
+            ? "bg-good/20 font-bold ring-2 ring-good ring-inset"
             : "bg-accent/20 font-bold ring-2 ring-accent ring-inset"
           : joining
-            ? "enabled:hover:bg-emerald-500/20 enabled:focus-visible:bg-emerald-500/20"
+            ? "enabled:hover:bg-good/20 enabled:focus-visible:bg-good/20"
             : "enabled:hover:bg-foreground/10"
       }`}
     >

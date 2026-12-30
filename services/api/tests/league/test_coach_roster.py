@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
-from match_fixtures import SERVER, add_match, link_names
+from match_fixtures import SERVER, add_match, link_names, press
 from room_fixtures import Room, configure
 
 from wcd_api.schedule.rules import trade_starts
@@ -132,6 +132,7 @@ def test_a_trade_before_the_weekly_deadline_counts_that_week(in_season: Room) ->
 def test_a_later_trade_counts_from_the_next_week(in_season: Room) -> None:
     room = in_season
     link_names(room.league)
+    press(room, 1, "misty")
     room.league.clock.advance(TO_FRIDAY)
     room.league.seasons.trade(room.pool, room.misty_slot, "mon1", "mon9")
     misty = roster(room, room.misty_slot)

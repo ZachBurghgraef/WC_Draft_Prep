@@ -13,7 +13,7 @@ export function Rosters({ season, teams }: { season: Season; teams: readonly Tea
         {teams.map((team) => (
           <li
             key={team.slotId}
-            className="flex flex-wrap gap-x-4 rounded border border-border bg-surface px-3 py-2"
+            className="flex flex-wrap gap-x-4 rounded-control border border-border bg-surface px-3 py-2"
           >
             <span className="font-medium">{team.coach}</span>
             {season.pools.length > 1 && <span className="text-muted">{team.poolName}</span>}

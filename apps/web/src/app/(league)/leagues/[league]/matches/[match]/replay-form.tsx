@@ -30,14 +30,10 @@ export function ReplayForm({
           value={link}
           onChange={(e) => setLink(e.target.value)}
           placeholder="https://replay.pokemonshowdown.com/gen9draft-1234567"
-          className="block w-full rounded border border-border bg-background px-2 py-1.5"
+          className="field block w-full bg-background px-2 py-1.5"
         />
       </label>
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded bg-accent px-3 py-1.5 font-medium text-background disabled:opacity-50"
-      >
+      <button type="submit" disabled={pending} className="btn-main">
         {pending ? "Reading the replay…" : "Use this replay"}
       </button>
       {problem}

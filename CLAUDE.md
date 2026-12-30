@@ -6,6 +6,7 @@
 - Front end: `apps/web` (Next.js 16, App Router, Tailwind 4). Read `apps/web/AGENTS.md`;
   this Next.js version differs from older docs, so check `node_modules/next/dist/docs/`.
   Verify with `npm run check && npm run build` (lint, types, Prettier, Vitest).
+- Colors and shapes come from two swappable themes. Use their names, never stock colors or codes: `docs/themes.md`.
 - Back end: `services/api` (FastAPI, rdflib, managed with uv). Verify with
   `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest`.
 - The site's API types are generated: after changing an API route or model, run `npm run api-types`

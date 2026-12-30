@@ -25,7 +25,7 @@ export function SignUpButton({ seasonId, signedUp }: { seasonId: number; signedU
           type="button"
           disabled={pending}
           onClick={() => run(() => signUp(seasonId))}
-          className="rounded bg-accent px-3 py-1.5 font-medium text-background disabled:opacity-50"
+          className="btn-main"
         >
           Sign up
         </button>

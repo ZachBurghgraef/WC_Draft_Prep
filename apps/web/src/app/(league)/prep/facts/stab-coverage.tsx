@@ -68,7 +68,7 @@ export function StabCoverageTables(threats: Threats) {
                       </span>
                     </td>
                     <td className="px-3 font-mono text-sm">
-                      <span className={coverage.resisters.length === 0 ? "text-[#a5dc95]" : ""}>
+                      <span className={coverage.resisters.length === 0 ? "text-good" : ""}>
                         {coverage.neutral}
                       </span>
                       <span className="text-muted">/{targets.length}</span>
@@ -110,7 +110,7 @@ function Before({ now, before }: { now: number; before: number }) {
 }
 
 function Resisters({ side, resisters }: { side: Side; resisters: readonly Resister[] }) {
-  if (resisters.length === 0) return <b className="text-[#a5dc95]">Nobody</b>;
+  if (resisters.length === 0) return <b className="text-good">Nobody</b>;
   return (
     <ul className="flex gap-1">
       {resisters.map(({ name, sprite, multiplier, ability }) => {
@@ -119,7 +119,7 @@ function Resisters({ side, resisters }: { side: Side; resisters: readonly Resist
           <li
             key={name}
             title={text}
-            className={`grid size-9 shrink-0 place-items-center rounded-lg border ${SIDES[side].tile}`}
+            className={`grid size-9 shrink-0 place-items-center rounded-card border ${SIDES[side].tile}`}
           >
             <Sprite id={sprite} size={32} />
             <span className="sr-only">{text}</span>

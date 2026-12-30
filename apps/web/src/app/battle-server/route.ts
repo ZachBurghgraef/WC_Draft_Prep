@@ -1,21 +1,32 @@
 import { redirect } from "next/navigation";
+import type { NextRequest } from "next/server";
 import { api, ApiError, apiUrl } from "@/lib/access/api";
 import { sessionToken } from "@/lib/access/session";
 
 // GET /battle-server: open the Showdown client on our Battle Server (ADR 0011). The browser goes
 // through the API with a one-time ticket, so the API sees the Coach's own network and lets it in.
 // Link here with a plain <a>: a prefetch would spend the ticket.
-export async function GET() {
+//
+// With ?season=1&match=2 it's "Play this match", which first gives the Coach their Match Pass.
+export async function GET(request: NextRequest) {
+  const { searchParams, pathname, search } = request.nextUrl;
+  const match = searchParams.get("match");
+  const token = await sessionToken();
   let target: string;
   try {
+    if (match) {
+      const path = { season_id: Number(searchParams.get("season")), match_id: Number(match) };
+      await api("PUT /seasons/{season_id}/matches/{match_id}/pass", { path, token });
+    }
     const { ticket } = await api("POST /me/battle-ticket", {
-      token: await sessionToken(),
+      token,
     });
     target = `${apiUrl()}/battle-pass/${ticket}`;
   } catch (err) {
     if (!(err instanceof ApiError)) throw err;
-    target =
-      err.status === 401 ? "/sign-in?next=%2Fbattle-server" : "/battle?problem=api-unavailable";
+    if (err.status === 401) target = `/sign-in?next=${encodeURIComponent(pathname + search)}`;
+    else if (err.status >= 500) target = "/battle?problem=api-unavailable";
+    else target = "/battle?problem=not-your-match";
   }
   redirect(target);
 }

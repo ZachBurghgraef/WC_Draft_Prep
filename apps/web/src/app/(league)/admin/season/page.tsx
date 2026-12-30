@@ -77,7 +77,8 @@ async function Setup({ searchParams }: { searchParams: Search }) {
       <SeasonLinks names={names} shown={season.id} />
       {past && (
         <p className="max-w-2xl text-sm text-muted">
-          {season.name} is over. Correcting its rules here changes nothing in {current.name}.
+          {season.name} isn&apos;t the current season. Correcting its rules here changes nothing in{" "}
+          {current.name}.
         </p>
       )}
       <SettingsForm key={`settings-${season.id}`} season={season} />

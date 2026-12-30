@@ -24,8 +24,7 @@ function slotsOf({ choices, captains, rows }: Menu, teras: readonly Tera[]): Slo
   );
 }
 
-const SELECT =
-  "h-8 min-w-0 rounded-md border border-border bg-surface-2 px-2 text-sm text-foreground disabled:opacity-50";
+const SELECT = "field h-8 min-w-0 bg-surface-2 px-2 text-sm text-foreground disabled:opacity-50";
 
 /**
  * A column of menus for each team, to Terastallize its Pokémon. The choice goes in the page's address,
@@ -66,7 +65,7 @@ export function TeraMenus({
   };
   return (
     <div className="space-y-10">
-      <div className="sticky top-14 z-10 flex flex-wrap items-start gap-x-8 gap-y-2 rounded-xl border border-border bg-surface/95 px-4 py-2.5 text-sm shadow-lg backdrop-blur">
+      <div className="panel sticky top-14 z-10 flex flex-wrap items-start gap-x-8 gap-y-2 bg-surface/95 px-4 py-2.5 text-sm shadow-lg backdrop-blur">
         <h2 className="flex h-8 items-center font-bold">Terastallize</h2>
         {BOTH_SIDES.filter((side) => menus[side].rows > 0).map((side) => (
           <div

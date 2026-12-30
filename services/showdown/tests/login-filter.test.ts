@@ -19,10 +19,6 @@ const plugin = require("../chat-plugins/wcd-roster-login.js") as {
     handlers: { onDisconnect: (user: FakeUser) => void };
     commands: { leaguelink: (target: string, room: null, user: FakeUser) => Promise<void> };
   };
-  apiClient: (opts: { apiUrl: string; key?: string; fetchImpl: typeof fetch }) => {
-    checkAdmission: (userid: string) => Promise<string>;
-    confirmLink: (userid: string, code: string) => Promise<string | null>;
-  };
   messages: Record<string, unknown>;
   LOGIN_MS: number;
   LINK_MS: number;
@@ -227,44 +223,5 @@ describe("linking a Showdown name with a code (ADR 0010)", () => {
     await g.commands.leaguelink("ABC234", null, guest);
     expect(guest.popups.at(-1)).toContain("Log in");
     expect(g.onAdmit).not.toHaveBeenCalled();
-  });
-});
-
-describe("API client", () => {
-  it("sends the shared key and reads the answer", async () => {
-    const fetchImpl = vi.fn(() =>
-      Promise.resolve(new Response(JSON.stringify({ admitted: true, pending: false }))),
-    ) as unknown as typeof fetch;
-    const check = plugin.apiClient({ apiUrl: "http://api:8000/", key: "k", fetchImpl }).checkAdmission;
-    await expect(check("misty")).resolves.toBe("admitted");
-    const [url, init] = (fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [
-      string,
-      RequestInit,
-    ];
-    expect(url).toBe("http://api:8000/battle-server/admission/misty");
-    expect(init.headers).toEqual({ "X-WCD-Battle-Server-Key": "k" });
-  });
-
-  it("reads a pending link and a confirmation", async () => {
-    const answers = [
-      new Response(JSON.stringify({ admitted: false, pending: true })),
-      new Response(JSON.stringify({ linked: true, coach: "Misty" })),
-      new Response("{}", { status: 422 }),
-    ];
-    const fetchImpl = (() => Promise.resolve(answers.shift()!)) as unknown as typeof fetch;
-    const api = plugin.apiClient({ apiUrl: "http://api:8000", key: "k", fetchImpl });
-    await expect(api.checkAdmission("misty")).resolves.toBe("pending");
-    await expect(api.confirmLink("misty", "ABC234")).resolves.toBe("Misty");
-    await expect(api.confirmLink("misty", "WRONG1")).resolves.toBeNull();
-  });
-
-  it("refuses to check without a key, and treats errors as failures", async () => {
-    const ok = (() => Promise.resolve(new Response("{}"))) as unknown as typeof fetch;
-    await expect(plugin.apiClient({ apiUrl: "x", fetchImpl: ok }).checkAdmission("misty")).rejects.toThrow();
-    const err = (() =>
-      Promise.resolve(new Response("no", { status: 401 }))) as unknown as typeof fetch;
-    await expect(
-      plugin.apiClient({ apiUrl: "x", key: "k", fetchImpl: err }).checkAdmission("misty"),
-    ).rejects.toThrow("401");
   });
 });

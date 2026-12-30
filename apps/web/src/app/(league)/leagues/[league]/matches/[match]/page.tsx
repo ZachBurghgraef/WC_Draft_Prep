@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PlayThisMatch } from "@/components/battle-server-link";
 import { LocalTime } from "@/components/local-time";
 import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
 import { canAnswer } from "@/lib/season/availability";
-import {
-  battleStats,
-  leagueSeason,
-  savedBattle,
-  seasonMons,
-  seasonSchedule,
-} from "@/lib/season/load";
+import { battleStats, savedBattle, seasonMons, seasonOfMatch } from "@/lib/season/load";
 import { lastTurn, replayLines } from "@/lib/season/replay";
 import { canPostpone, coachNames, isOpen, outcome } from "@/lib/season/schedule";
 import { allKos, evText, shown } from "@/lib/season/stats";
@@ -32,9 +27,9 @@ export default async function MatchPage({
   const { league, match: matchId } = await params;
   const coach = await requireCoach();
   const slot = coach.slots.find((s) => String(s.league_id) === league);
-  const season = slot && (await leagueSeason(slot.league_id));
-  if (!season) notFound();
-  const { weeks } = await seasonSchedule(season);
+  const found = slot && (await seasonOfMatch(slot.league_id, matchId));
+  if (!found) notFound();
+  const { season, weeks } = found;
   const week = weeks.find((w) => w.matches.some((m) => String(m.id) === matchId));
   const match = week?.matches.find((m) => String(m.id) === matchId);
   if (!week || !match) notFound();
@@ -66,7 +61,7 @@ export default async function MatchPage({
           {name(match.slot_a_id)} vs {name(match.slot_b_id)}
         </h1>
         <p className="text-sm text-muted">
-          Week {week.number} · {outcome(match, name) ?? "Not played yet"}
+          {season.name} · Week {week.number} · {outcome(match, name) ?? "Not played yet"}
           {battle && (
             <>
               {" · "}
@@ -152,7 +147,7 @@ export default async function MatchPage({
             <p className="max-w-xl text-sm text-muted">
               Or{" "}
               <Link
-                href={`/leagues/${league}/weeks/${week.number}`}
+                href={`/leagues/${league}/weeks/${week.number}?season=${season.id}`}
                 className="text-accent underline"
               >
                 say when you&apos;re free
@@ -171,16 +166,15 @@ export default async function MatchPage({
           />
         </section>
       )}
-      {!match.result && open && (
+      {!match.result && open && playing && (
         <section className="space-y-3">
           <h2 className="text-lg font-medium">Play it</h2>
+          <PlayThisMatch seasonId={season.id} matchId={match.id} />
           <p className="max-w-xl text-sm text-muted">
-            On the{" "}
-            <Link href="/battle" className="text-accent underline">
-              league&apos;s battle server
-            </Link>
-            , challenge your opponent in the format &ldquo;[Gen 9] WC Draft Match&rdquo;. The
-            result, stats and both teams&apos; sets show up here when it ends.
+            It opens our battle server. You both have to press it, so the battle counts for{" "}
+            {season.name} week {week.number} and your teams are checked against your {season.name}{" "}
+            rosters. Then one of you challenges the other in the format &ldquo;[Gen 9] WC Draft
+            Match&rdquo;. The result, stats and both teams&apos; sets show up here when it ends.
           </p>
         </section>
       )}
@@ -227,7 +221,7 @@ function PokemonRow({ pokemon, mon }: { pokemon: BattlePokemon; mon?: DraftMon }
     ...(pokemon.fainted ? ["fainted"] : []),
   ];
   return (
-    <li className="flex gap-3 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+    <li className="card flex gap-3 bg-surface px-3 py-2 text-sm">
       <Sprite id={mon?.sprite ?? pokemon.species_id} size={56} />
       <div className="min-w-0 space-y-1">
         <p>

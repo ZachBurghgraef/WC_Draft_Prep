@@ -8,30 +8,35 @@ import { Sprite } from "@/components/sprite";
 import { requireCoach } from "@/lib/access/session";
 import {
   leagueSeason,
-  myAvailability,
   seasonMons,
   seasonSchedule,
   seasonTeams,
   seasonTrades,
+  unfinishedSeasons,
 } from "@/lib/season/load";
 import { weekToAnswer } from "@/lib/season/availability";
 import { opponentsOf, type Team } from "@/lib/season/teams";
 import { dayText, joiningNextWeek, tradesLeft } from "@/lib/season/trades";
-import type { DraftMon, Pool, Season, Trades, Week } from "@/lib/season/types";
+import type { DraftMon, Pool, Season, Trades } from "@/lib/season/types";
 import { MonFace, TILE_GRID } from "../../draft/mon-tile";
 import { MatchAlerts } from "../../match-alerts";
+import { Leftovers } from "./leftovers";
 import { SeasonSoFar } from "./season-so-far";
+import { WhenYoureFree } from "./when-youre-free";
 
 export const metadata: Metadata = { title: "League" };
 
-const BUTTON = "inline-block rounded bg-accent px-3 py-1.5 text-sm font-medium text-background";
+const BUTTON = "btn-main inline-block text-sm";
 
 export default async function LeaguePage({ params }: PageProps<"/leagues/[league]">) {
   const { league } = await params;
   const coach = await requireCoach();
   const slot = coach.slots.find((s) => String(s.league_id) === league);
   if (!slot) notFound();
-  const season = await leagueSeason(slot.league_id);
+  const [season, unfinished] = await Promise.all([
+    leagueSeason(slot.league_id),
+    unfinishedSeasons(slot.league_id),
+  ]);
   const pool = season?.pools.find((p) => p.id === season.my_pool_id);
   return (
     <section className="space-y-8">
@@ -49,6 +54,9 @@ export default async function LeaguePage({ params }: PageProps<"/leagues/[league
           </p>
         )}
       </header>
+      {unfinished.map((old) => (
+        <Leftovers key={old.id} season={old} isAdmin={slot.is_admin} />
+      ))}
       {season ? (
         <Rosters season={season} pool={pool} isAdmin={slot.is_admin} />
       ) : (
@@ -133,35 +141,6 @@ async function Rosters({
   );
 }
 
-/** Asks for the Coach's Availability, which they forfeit without. */
-async function WhenYoureFree({ season, week }: { season: Season; week: Week }) {
-  const times = await myAvailability(season, week.number);
-  if (times === undefined) return null;
-  const href = `/leagues/${season.league_id}/weeks/${week.number}`;
-  if (times) {
-    return (
-      <p className="text-sm text-muted">
-        You&apos;ve said when you can play in week {week.number}.{" "}
-        <Link href={href} className="text-accent underline">
-          Change it
-        </Link>{" "}
-        until <LocalTime iso={week.deadline} />.
-      </p>
-    );
-  }
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent bg-surface p-4 text-sm">
-      <p>
-        Say when you can play in week {week.number} by <LocalTime iso={week.deadline} />. If you
-        don&apos;t, and haven&apos;t agreed a time, you forfeit your match.
-      </p>
-      <Link href={href} className={BUTTON}>
-        Say when you&apos;re free
-      </Link>
-    </div>
-  );
-}
-
 function MyRoster({
   team,
   season,
@@ -197,7 +176,7 @@ function MyRoster({
             mon && (
               <li
                 key={speciesId}
-                className={`flex flex-col items-center gap-1 rounded-lg border bg-surface px-1 py-2 text-center text-xs ${
+                className={`card flex flex-col items-center gap-1 bg-surface px-1 py-2 text-center text-xs ${
                   captain ? "border-accent" : "border-border"
                 }`}
               >
@@ -238,7 +217,7 @@ function TeamRow({
   canPrep: boolean;
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-border bg-surface px-4 py-3 text-sm">
+    <li className="card flex flex-wrap items-center gap-x-6 gap-y-2 bg-surface px-4 py-3 text-sm">
       <span className="w-32">
         <span className="block truncate font-medium">{team.coach}</span>
         {showPool && <span className="text-muted">{team.poolName}</span>}
@@ -252,7 +231,7 @@ function TeamRow({
             <li
               key={speciesId}
               title={label}
-              className={`rounded border ${captain ? "border-accent" : "border-transparent"}`}
+              className={`rounded-control border ${captain ? "border-accent" : "border-transparent"}`}
             >
               <Sprite id={mon?.sprite ?? speciesId} size={44} />
               <span className="sr-only">{label}</span>

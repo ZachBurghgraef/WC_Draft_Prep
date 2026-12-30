@@ -52,7 +52,7 @@ export function TradePreview({
       {board}
       <section
         aria-label="What the trade changes"
-        className="sticky bottom-4 z-10 space-y-2 rounded-lg border border-border bg-surface-2 p-3 text-sm"
+        className="card sticky bottom-4 z-10 space-y-2 bg-surface-2 p-3 text-sm"
       >
         <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1">
           {drop && (
@@ -105,8 +105,8 @@ export function TradePreview({
 }
 
 const CELLS = {
-  better: "bg-emerald-500/30 ring-1 ring-emerald-400",
-  worse: "bg-red-500/30 ring-1 ring-red-400",
+  better: "bg-good/30 ring-1 ring-good",
+  worse: "bg-bad/30 ring-1 ring-bad",
   mixed: "bg-accent/20 ring-1 ring-accent",
   same: "bg-surface",
 };
@@ -117,7 +117,10 @@ function TypeCell({ counts, verdict }: { counts: TypeCounts; verdict: Verdict })
   const { type, weak, resist, immune } = counts;
   const words = `${type}: ${weak} weak, ${resist} resist, ${immune} immune`;
   return (
-    <li title={words} className={`flex items-center gap-1.5 rounded px-1 py-1 ${CELLS[verdict]}`}>
+    <li
+      title={words}
+      className={`flex items-center gap-1.5 rounded-control px-1 py-1 ${CELLS[verdict]}`}
+    >
       <span className="sr-only">
         {words}
         {verdict !== "same" && `, ${verdict}`}
@@ -125,8 +128,8 @@ function TypeCell({ counts, verdict }: { counts: TypeCounts; verdict: Verdict })
       <span aria-hidden className="contents">
         <TypeBadge type={type} className="w-8 shrink-0 text-[0.6rem]" />
         <span className="space-y-0.5">
-          <Dots count={weak} color="bg-red-400" />
-          <Dots count={resist + immune} color="bg-emerald-400" />
+          <Dots count={weak} color="bg-bad" />
+          <Dots count={resist + immune} color="bg-good" />
         </span>
         <span className="ml-auto font-bold">
           {verdict === "better" ? "▲" : verdict === "worse" ? "▼" : ""}

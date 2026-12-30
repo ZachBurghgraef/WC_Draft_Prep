@@ -68,7 +68,7 @@ export function MoveButton({ clicked }: { clicked: ClickedMove }) {
     >
       {clicked.move}
       {chosen && (
-        <span className="ml-1 text-[#a5dc95]" title="In this week's set">
+        <span className="ml-1 text-good" title="In this week's set">
           ✓<span className="sr-only"> in this week&apos;s set</span>
         </span>
       )}
@@ -96,7 +96,7 @@ function MoveDialog({ clicked, onClose }: { clicked: ClickedMove; onClose: () =>
         // The dialog's own box is covered by its content, so this is a click outside it.
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
-      className="m-auto w-full max-w-sm rounded-xl border border-border bg-surface text-foreground shadow-xl backdrop:bg-black/60"
+      className="panel m-auto w-full max-w-sm bg-surface text-foreground shadow-xl backdrop:bg-scrim/60"
     >
       <div className="space-y-4 p-5 text-sm">
         <header className="flex items-center gap-2">
@@ -107,7 +107,7 @@ function MoveDialog({ clicked, onClose }: { clicked: ClickedMove; onClose: () =>
             type="button"
             aria-label="Close"
             onClick={() => dialog.current?.close()}
-            className="ml-auto rounded px-2 text-lg text-muted hover:bg-surface-2"
+            className="ml-auto rounded-control px-2 text-lg text-muted hover:bg-surface-2"
           >
             ×
           </button>
@@ -140,7 +140,7 @@ function SetEditor({ clicked: { pokemon, move, safer } }: { clicked: ClickedMove
         {Array.from({ length: MOVES_PER_SET }, (_, i) => moves[i]).map((chosen, i) => (
           <li
             key={chosen ?? i}
-            className="flex h-9 items-center justify-between rounded-md border border-border bg-surface-2 px-3"
+            className="flex h-9 items-center justify-between rounded-tile border border-border bg-surface-2 px-3"
           >
             {chosen ?? <span className="text-muted">Empty</span>}
             {chosen && (
@@ -168,7 +168,7 @@ function SetEditor({ clicked: { pokemon, move, safer } }: { clicked: ClickedMove
               if (moves.length < MOVES_PER_SET) add(option);
               else setAdding(option);
             }}
-            className="rounded-md border border-you/50 bg-you/20 px-3 py-1.5 font-bold hover:bg-you/30"
+            className="rounded-tile border border-you/50 bg-you/20 px-3 py-1.5 font-bold hover:bg-you/30"
           >
             Add {option}
           </button>

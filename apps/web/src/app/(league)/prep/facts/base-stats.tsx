@@ -19,10 +19,10 @@ export const STATS: readonly { id: StatId; label: string; name: string }[] = [
 ];
 
 const LEVELS = {
-  elite: "border-[#4e722d] bg-[#2c451d] text-[#d8ff98]",
-  high: "border-[#28605d] bg-[#173e3c] text-[#a8eee7]",
-  mid: "border-[#6a5227] bg-[#46371d] text-[#ffe0a0]",
-  low: "border-[#74303b] bg-[#4a2028] text-[#ffbec4]",
+  elite: "border-stat-elite/40 bg-stat-elite/20 text-stat-elite",
+  high: "border-stat-high/40 bg-stat-high/20 text-stat-high",
+  mid: "border-stat-mid/40 bg-stat-mid/20 text-stat-mid",
+  low: "border-stat-low/40 bg-stat-low/20 text-stat-low",
 };
 
 const SORTED = { you: "bg-you/25", opponent: "bg-opponent/25" };
@@ -76,15 +76,13 @@ function StatTable({
   const average = averageStats(pokemon.map((p) => p.baseStats));
   const box = (value: number) => (
     <span
-      className={`mx-auto block w-10 rounded border py-0.5 ${highlight ? LEVELS[statLevel(value)] : "border-border bg-surface-2"}`}
+      className={`mx-auto block w-10 rounded-control border py-0.5 ${highlight ? LEVELS[statLevel(value)] : "border-border bg-surface-2"}`}
     >
       {value}
     </span>
   );
   return (
-    <article
-      className={`overflow-hidden rounded-xl border border-t-[3px] border-border bg-surface ${SIDES[side].edge}`}
-    >
+    <article className={`panel overflow-hidden border-t-[3px] bg-surface ${SIDES[side].edge}`}>
       <h3 className="border-b border-border bg-surface-2 px-4 py-2.5 text-sm font-bold">
         <SideLabel side={side} />
       </h3>
@@ -117,7 +115,7 @@ function StatTable({
                       onClick={() => {
                         setSort({ stat: id, highestFirst: active ? !sort.highestFirst : true });
                       }}
-                      className={`w-full rounded py-0.5 whitespace-nowrap ${active ? `${SORTED[side]} ${SIDES[side].text}` : "text-muted hover:text-foreground"}`}
+                      className={`w-full rounded-control py-0.5 whitespace-nowrap ${active ? `${SORTED[side]} ${SIDES[side].text}` : "text-muted hover:text-foreground"}`}
                     >
                       {label}
                       {active && <span aria-hidden> {sort.highestFirst ? "↓" : "↑"}</span>}

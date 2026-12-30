@@ -47,7 +47,7 @@ export function PickComparison({ mons, board, rules, types, chart, stats, format
             onFocus={(e) => e.target.select()}
             aria-label={`${label} Pokémon to compare`}
             placeholder={`${label} Pokémon`}
-            className="rounded border border-border bg-surface px-3 py-1.5"
+            className="field bg-surface"
           />
         ))}
         <datalist id="compare-pokemon">
@@ -64,7 +64,7 @@ export function PickComparison({ mons, board, rules, types, chart, stats, format
                 type="button"
                 aria-pressed={m === second}
                 onClick={() => setNames([first.name, m.name])}
-                className="rounded border border-border bg-surface px-2 py-1 text-foreground hover:bg-surface-2 aria-pressed:border-accent"
+                className="rounded-control border border-border bg-surface px-2 py-1 text-foreground hover:bg-surface-2 aria-pressed:border-accent"
               >
                 {m.name}
               </button>
@@ -74,7 +74,7 @@ export function PickComparison({ mons, board, rules, types, chart, stats, format
       </div>
       {same && <p className="text-sm text-muted">Choose two different Pokémon.</p>}
       {first && second && sides && (
-        <div className="max-w-2xl rounded-lg border border-border bg-background p-4">
+        <div className="card max-w-2xl bg-background p-4">
           <Comparison
             from={{ mon: first, stats: stats[first.id]!, ...shown(sides[0]) }}
             to={{ mon: second, stats: stats[second.id]!, ...shown(sides[1]) }}
