@@ -16,9 +16,7 @@ export function TeamCard({
   children: React.ReactNode;
 }) {
   return (
-    <article
-      className={`overflow-hidden rounded-xl border border-t-[3px] border-border bg-surface ${SIDES[side].edge}`}
-    >
+    <article className={`panel overflow-hidden border-t-[3px] bg-surface ${SIDES[side].edge}`}>
       <header className="flex items-baseline justify-between border-b border-border bg-surface-2 px-4 py-2.5">
         <h3 className={`text-base font-bold ${SIDES[side].text}`}>{title}</h3>
         {note && <p className="text-xs text-muted">{note}</p>}

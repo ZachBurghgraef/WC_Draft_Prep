@@ -1,4 +1,4 @@
-const LOOK = "inline-block rounded bg-accent px-3 py-1.5 text-sm font-medium text-background";
+const LOOK = "btn-main inline-block text-sm";
 
 // Plain links: next/link would prefetch them and spend the one-time ticket.
 

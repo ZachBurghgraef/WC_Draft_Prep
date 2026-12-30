@@ -25,8 +25,7 @@ type Props = {
   formatId: string;
 };
 
-const button =
-  "rounded border border-border bg-surface px-3 py-1.5 text-sm hover:bg-surface-2 disabled:opacity-50";
+const button = "btn-quiet text-sm";
 
 export function DraftPlanner({
   seasonId,
@@ -103,7 +102,7 @@ export function DraftPlanner({
             disabled={unsaved || pending}
             title={unsaved ? "Save this board first" : undefined}
             onChange={(e) => open(boards.find((b) => b.id === Number(e.target.value)) ?? null)}
-            className="rounded border border-border bg-surface px-3 py-1.5 disabled:opacity-50"
+            className="field bg-surface disabled:opacity-50"
           >
             {boards.map((b) => (
               <option key={b.id} value={b.id}>
@@ -117,13 +116,13 @@ export function DraftPlanner({
             value={name}
             maxLength={64}
             onChange={(e) => setName(e.target.value)}
-            className="rounded border border-border bg-surface px-3 py-1.5"
+            className="field bg-surface"
           />
           <button
             type="button"
             disabled={!unsaved || !name.trim() || pending}
             onClick={() => save(seasonId)}
-            className="rounded bg-accent px-3 py-1.5 font-medium text-background disabled:opacity-50"
+            className="btn-main"
           >
             {unsaved ? "Save board" : "Saved"}
           </button>
@@ -145,7 +144,7 @@ export function DraftPlanner({
             />
           )}
           {error && (
-            <p role="alert" className="w-full text-red-400">
+            <p role="alert" className="w-full text-bad">
               {error}
             </p>
           )}
@@ -159,7 +158,7 @@ export function DraftPlanner({
           {left !== null && (
             <>
               <span className="text-muted">, </span>
-              <span className={`font-medium tabular-nums ${left < 0 ? "text-red-400" : ""}`}>
+              <span className={`font-medium tabular-nums ${left < 0 ? "text-bad" : ""}`}>
                 {left}
               </span>{" "}
               <span className="text-muted">of {limits.pointBudget} points left</span>
@@ -176,7 +175,7 @@ export function DraftPlanner({
         )}
         {problems.length > 0 && (
           <div role="status" aria-label="What the draft wouldn't allow" className="text-sm">
-            <p className="font-medium text-red-400">The draft wouldn&apos;t allow this board.</p>
+            <p className="font-medium text-bad">The draft wouldn&apos;t allow this board.</p>
             <ul className="list-disc pl-5">
               {problems.map(({ ids, message }) => (
                 <li key={`${ids.join()} ${message}`}>
@@ -235,7 +234,7 @@ function Coverage({
   chart: TypeChart;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+    <div className="card overflow-x-auto bg-surface">
       <table className="w-full text-sm">
         <thead className="text-muted">
           <tr className="border-b border-border">
@@ -250,7 +249,7 @@ function Coverage({
             const danger = weak > 0 && weak > resist + immune;
             return (
               <tr key={type} className="border-b border-border last:border-0">
-                <td className={`px-3 py-1.5 ${danger ? "text-red-400" : ""}`}>{type}</td>
+                <td className={`px-3 py-1.5 ${danger ? "text-bad" : ""}`}>{type}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{weak || "–"}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{resist || "–"}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{immune || "–"}</td>

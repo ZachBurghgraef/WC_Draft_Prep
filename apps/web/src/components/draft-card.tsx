@@ -20,9 +20,7 @@ export function DraftCard({
   children?: React.ReactNode;
 }) {
   return (
-    <li
-      className={`space-y-3 rounded-lg border bg-surface p-5 ${mine ? "border-accent" : "border-border"}`}
-    >
+    <li className={`card space-y-3 bg-surface p-5 ${mine ? "border-accent" : "border-border"}`}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-medium">
           {pool.name} draft{mine && <span className="text-accent"> (yours)</span>}

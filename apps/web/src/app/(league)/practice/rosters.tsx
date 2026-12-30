@@ -18,7 +18,7 @@ export function PracticeRosters({ matchup, ...sides }: { matchup: string } & Rec
         <section
           key={side}
           aria-label={side === "you" ? "Your side" : "Their side"}
-          className="space-y-3 rounded-lg border border-border bg-surface p-5 text-sm"
+          className="card space-y-3 bg-surface p-5 text-sm"
         >
           <h2 className="font-medium">
             <SideLabel side={side} />

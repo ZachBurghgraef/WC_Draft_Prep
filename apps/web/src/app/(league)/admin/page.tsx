@@ -89,11 +89,9 @@ async function Leagues() {
             placeholder="Slot name, e.g. Slot 5"
             maxLength={64}
             required
-            className="rounded border border-border bg-surface px-3 py-1.5 text-sm"
+            className="field bg-surface text-sm"
           />
-          <button className="rounded bg-accent px-3 py-1.5 text-sm font-medium text-background">
-            Add slot
-          </button>
+          <button className="btn-main text-sm">Add slot</button>
         </form>
       </div>
     );

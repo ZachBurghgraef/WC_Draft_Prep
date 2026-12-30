@@ -14,7 +14,7 @@ const ZONES: Record<string, string> = {
   "America/Los_Angeles": "Pacific",
   UTC: "UTC",
 };
-const field = "w-full rounded border border-border bg-surface px-3 py-1.5 disabled:opacity-50";
+const field = "field w-full bg-surface disabled:opacity-50";
 
 export function SettingsForm({ season }: { season: Season }) {
   const { run, pending, problem } = useAct();
@@ -175,10 +175,7 @@ export function SettingsForm({ season }: { season: Season }) {
           </Field>
         </div>
         <div className="flex items-center gap-3 sm:col-span-3">
-          <button
-            disabled={pending}
-            className="rounded bg-accent px-3 py-1.5 font-medium text-background disabled:opacity-50"
-          >
+          <button disabled={pending} className="btn-main">
             Save rules
           </button>
           {saved && <span role="status">Saved.</span>}

@@ -221,7 +221,7 @@ function PokemonRow({ pokemon, mon }: { pokemon: BattlePokemon; mon?: DraftMon }
     ...(pokemon.fainted ? ["fainted"] : []),
   ];
   return (
-    <li className="flex gap-3 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+    <li className="card flex gap-3 bg-surface px-3 py-2 text-sm">
       <Sprite id={mon?.sprite ?? pokemon.species_id} size={56} />
       <div className="min-w-0 space-y-1">
         <p>

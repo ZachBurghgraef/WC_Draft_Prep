@@ -42,7 +42,7 @@ export function CoverageMove({
       onFocus={show}
       onBlur={hide}
       onWheel={hide}
-      className={`flex items-center gap-1 rounded-md border bg-surface-2 py-0.5 pr-1.5 pl-0.5 whitespace-nowrap ${
+      className={`flex items-center gap-1 rounded-tile border bg-surface-2 py-0.5 pr-1.5 pl-0.5 whitespace-nowrap ${
         useful ? "border-accent" : "border-border text-muted"
       }`}
     >
@@ -69,14 +69,14 @@ export function CoverageMove({
         <div
           role="tooltip"
           style={hover}
-          className="pointer-events-none fixed z-50 w-64 space-y-2 rounded-lg border border-border bg-surface-2 p-3 text-xs whitespace-normal text-foreground shadow-xl"
+          className="card pointer-events-none fixed z-50 w-64 space-y-2 bg-surface-2 p-3 text-xs whitespace-normal text-foreground shadow-xl"
         >
           {useful && (
             <div className="flex gap-1">
               {answers.map((answer) => (
                 <span
                   key={answer.name}
-                  className={`grid size-14 place-items-center rounded-lg border ${SIDES[OTHER[side]].tile}`}
+                  className={`grid size-14 place-items-center rounded-card border ${SIDES[OTHER[side]].tile}`}
                 >
                   <Sprite id={answer.sprite} size={50} />
                 </span>

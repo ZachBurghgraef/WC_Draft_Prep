@@ -56,7 +56,7 @@ async function Home() {
       </header>
       <ul className="grid gap-4 sm:grid-cols-2">
         {site.sections.map((section) => (
-          <li key={section.href} className="rounded-lg border border-border bg-surface p-5">
+          <li key={section.href} className="card bg-surface p-5">
             <h2 className="text-lg font-medium">
               <Link href={section.href} className="hover:text-accent">
                 {section.label}

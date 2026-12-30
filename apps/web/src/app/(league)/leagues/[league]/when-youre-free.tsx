@@ -20,15 +20,12 @@ export async function WhenYoureFree({ season, week }: { season: Season; week: We
     );
   }
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent bg-surface p-4 text-sm">
+    <div className="card flex flex-wrap items-center justify-between gap-3 border-accent bg-surface p-4 text-sm">
       <p>
         Say when you can play in week {week.number} by <LocalTime iso={week.deadline} />. If you
         don&apos;t, and haven&apos;t agreed a time, you forfeit your match.
       </p>
-      <Link
-        href={href}
-        className="inline-block rounded bg-accent px-3 py-1.5 text-sm font-medium text-background"
-      >
+      <Link href={href} className="btn-main inline-block text-sm">
         Say when you&apos;re free
       </Link>
     </div>

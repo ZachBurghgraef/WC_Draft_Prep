@@ -16,8 +16,8 @@ import type { Week } from "@/lib/season/types";
 import { useAct } from "@/lib/season/use-act";
 import { saveSchedule, suggestRoundRobin } from "./actions";
 
-const input = "rounded border border-border bg-surface px-2 py-1.5";
-const button = `${input} hover:bg-surface-2 disabled:opacity-50`;
+const input = "field bg-surface px-2 py-1.5";
+const button = "btn-quiet bg-surface";
 
 export function ScheduleForm({
   seasonId,
@@ -88,11 +88,7 @@ export function ScheduleForm({
       )}
       <ol className="grid items-start gap-4 lg:grid-cols-2">
         {weeks.map((week, i) => (
-          <li
-            key={i}
-            aria-label={`Week ${i + 1}`}
-            className="space-y-3 rounded-lg border border-border bg-surface p-4"
-          >
+          <li key={i} aria-label={`Week ${i + 1}`} className="card space-y-3 bg-surface p-4">
             <WeekFields
               number={i + 1}
               week={week}
@@ -139,7 +135,7 @@ export function ScheduleForm({
               return typeof body === "string" ? body : saveSchedule(seasonId, body);
             })
           }
-          className="rounded bg-accent px-4 py-1.5 font-medium text-background disabled:opacity-50"
+          className="btn-main"
         >
           {pending ? "Saving…" : "Save the schedule"}
         </button>
