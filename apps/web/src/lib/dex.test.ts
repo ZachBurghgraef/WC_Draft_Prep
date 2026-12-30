@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { listDraftableSpecies, typeChart } from "@/lib/dex";
+import { listDraftableSpecies, spriteFor, typeChart } from "@/lib/dex";
 import { fakeFormat, fakeSpecies } from "@/test/fake-format";
+
+describe("spriteFor", () => {
+  it("finds a Pokémon by the name in a battle log, or the one it's a forme of", () => {
+    const format = fakeFormat({
+      species: () => [
+        fakeSpecies({ name: "Rotom", sprite: "rotom" }),
+        fakeSpecies({ name: "Rotom-Wash", sprite: "rotom-wash" }),
+      ],
+    });
+    expect(spriteFor(format, "Rotom-Wash")).toBe("rotom-wash");
+    expect(spriteFor(format, "Rotom-*")).toBe("rotom");
+    expect(spriteFor(format, "Mr. Mime")).toBe("mrmime");
+  });
+});
 
 describe("listDraftableSpecies", () => {
   it("leaves out non-standard and illegal species and sorts by name", () => {

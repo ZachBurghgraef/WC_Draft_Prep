@@ -34,9 +34,15 @@ interface Report {
   full_log: string;
   input_log: string;
 }
-function fakeApi(): Promise<{ server: Server; url: string; calls: string[]; reports: Report[] }> {
+interface Scrimmage {
+  p1: string;
+  p2: string;
+  spectator_view: string;
+}
+function fakeApi(): Promise<{ server: Server; url: string; calls: string[]; reports: Report[]; scrimmages: Scrimmage[] }> {
   const calls: string[] = [];
   const reports: Report[] = [];
+  const scrimmages: Scrimmage[] = [];
   const server = createServer((req, res) => {
     calls.push(req.url ?? "");
     if (req.headers["x-wcd-battle-server-key"] !== KEY) {
@@ -68,6 +74,10 @@ function fakeApi(): Promise<{ server: Server; url: string; calls: string[]; repo
           const season = { season_name: "Season 1", week_number: 3 };
           return answer(200, { match_id: 1, ...season, p1: check, p2: check });
         }
+        if (req.url === "/battle-server/scrimmages") {
+          scrimmages.push(JSON.parse(raw) as Scrimmage);
+          return answer(200, { saved: false });
+        }
         if (req.url === "/battle-server/battles") {
           reports.push(JSON.parse(raw) as Report);
           return answer(201, { battle_id: 1 });
@@ -86,7 +96,7 @@ function fakeApi(): Promise<{ server: Server; url: string; calls: string[]; repo
   return new Promise((resolve) =>
     server.listen(0, "127.0.0.1", () => {
       const { port } = server.address() as AddressInfo;
-      resolve({ server, url: `http://127.0.0.1:${port}`, calls, reports });
+      resolve({ server, url: `http://127.0.0.1:${port}`, calls, reports, scrimmages });
     }),
   );
 }
@@ -409,4 +419,40 @@ describe("overlay end to end (M3)", () => {
     // `REPORT_TO=../api/tests/battles/recorded_battle.json` updates the one the API's tests read.
     if (process.env.REPORT_TO) writeFileSync(process.env.REPORT_TO, JSON.stringify(report, null, 1) + "\n");
   }, 60_000);
+
+  it("sends a scrimmage to the league site, and shows nothing about it here", async () => {
+    const misty = new Client(server.port);
+    const surge = new Client(server.port);
+    await misty.login("Misty", "2");
+    await surge.login("Surge", "2");
+    await misty.waitFor(/\|init\|chat/);
+    await surge.waitFor(/\|init\|chat/);
+    const matches = api.reports.length;
+    for (const c of [misty, surge]) {
+      c.send("|/utm |blissey|leftovers|naturalcure|protect|Hardy|252,,,,,||||100|");
+    }
+    // Showdown makes people wait 10 seconds between challenges, and the test above just sent one.
+    await vi.waitFor(
+      () => {
+        surge.send("|/challenge misty, gen9draft");
+        expect(misty.saw(/\|\/challenge gen9draft/)).toBe(true);
+      },
+      { timeout: 15_000, interval: 1000 },
+    );
+    misty.send("|/accept surge");
+    const init = await misty.waitFor(/^>battle-gen9draft-\d+\n\|init\|battle/);
+    const room = init.slice(1, init.indexOf("\n"));
+    misty.send(`${room}|/forfeit`);
+    await misty.waitFor(/\|win\|Surge/);
+    await vi.waitFor(() => expect(api.scrimmages).toHaveLength(1), 5000);
+    const scrimmage = api.scrimmages[0]!;
+    expect([scrimmage.p1, scrimmage.p2].sort()).toEqual(["misty", "surge"]);
+    expect(scrimmage.spectator_view).toMatch(/\|win\|Surge/);
+    expect(api.reports).toHaveLength(matches); // it's nobody's Match
+    await new Promise((r) => setTimeout(r, 500));
+    const inBattle = misty.messages.filter((m) => m.startsWith(`>${room}`)).join("\n");
+    expect(inBattle).not.toMatch(/scrimmage|league site/i);
+    misty.close();
+    surge.close();
+  }, 40_000);
 });

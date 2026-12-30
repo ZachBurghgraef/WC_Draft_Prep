@@ -17,7 +17,8 @@ from wcd_api import main
 from wcd_api.access import routes
 from wcd_api.access.store import AccessError, AccessStore, DiscordIdentity
 from wcd_api.battles.replays import PublicReplay, ReplayError
-from wcd_api.battles.routes import get_battles, get_replay_site
+from wcd_api.battles.routes import get_battles, get_replay_site, get_scrimmages
+from wcd_api.battles.scrimmages import ScrimmageResults
 from wcd_api.battles.store import BattleStore
 from wcd_api.db import bring_up_to_date
 from wcd_api.dev.fake_discord import user_for
@@ -120,6 +121,8 @@ def make_league(tmp_path: Path, format_: FormatData | None = None) -> Iterator[L
     main.app.dependency_overrides[get_schedules] = lambda: schedules
     battles = BattleStore(engine, seasons, format_, clock=clock)
     main.app.dependency_overrides[get_battles] = lambda: battles
+    scrimmages = ScrimmageResults(engine, clock=clock)
+    main.app.dependency_overrides[get_scrimmages] = lambda: scrimmages
     main.app.dependency_overrides[get_replay_site] = FakeReplaySite
     main.app.dependency_overrides[routes.get_discord] = FakeDiscord
     main.app.dependency_overrides[routes.battle_server_key] = lambda: BATTLE_SERVER_KEY

@@ -3,6 +3,28 @@ import type { BattlePokemon, DefenseBoost, PlayedSet, PoolStandings, SeasonPokem
 /** Knockouts a Pokémon caused, whether by a move or by something it left behind. */
 export const allKos = (p: { kos: number; indirect_kos: number }): number => p.kos + p.indirect_kos;
 
+type Deeds = Pick<
+  BattlePokemon,
+  "kos" | "indirect_kos" | "fainted" | "damage_dealt" | "damage_taken" | "switches_in"
+>;
+
+/** One side of a Battle, by what each Pokémon did. */
+export function mostKosFirst<P extends Deeds>(pokemon: readonly P[]): P[] {
+  return pokemon.toSorted((a, b) => allKos(b) - allKos(a) || b.damage_dealt - a.damage_dealt);
+}
+
+/** "2 KOs (1 indirect) · dealt 180% · took 100% · fainted" */
+export function whatItDid(pokemon: Deeds): string {
+  if (!pokemon.switches_in) return "never came in";
+  const kos = allKos(pokemon);
+  return [
+    `${kos} KO${kos === 1 ? "" : "s"}${pokemon.indirect_kos ? ` (${pokemon.indirect_kos} indirect)` : ""}`,
+    `dealt ${pokemon.damage_dealt}%`,
+    `took ${pokemon.damage_taken}%`,
+    ...(pokemon.fainted ? ["fainted"] : []),
+  ].join(" · ");
+}
+
 /** Best offense first: KOs minus faints, as the League's sheets rank it, then most KOs. */
 export function bestOffense(pokemon: readonly SeasonPokemon[]): SeasonPokemon[] {
   return pokemon.toSorted(
