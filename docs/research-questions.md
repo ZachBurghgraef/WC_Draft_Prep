@@ -49,6 +49,16 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/recommender/spec.md`
 - **Status:** open (experimental; out of the default score until back-testing supports it)
 
+### Summarizing the Synergy of a whole Team
+
+- **Question:** Can one number say how well all six Pokémon on a **Team** fit together, apart from how strong each is, and does it predict winning?
+- **Proposed:** rank the real six against versions with members swapped for Pokémon of similar **Point Value** (0 to 100, swapped sixes average 50). Five measures compete: safe switches, shared attack, loops, threats answered in 1v1s, and fit learned from replays.
+- **Proposed tests:** real sixes against swapped ones; whether the higher score wins, beyond individual strength; and the same **Roster** bringing different sixes. Half the **Rosters** are set aside for one final check.
+- **Data (2026-12-31):** the replay cache has 3,559 usable Gen 9 Draft and National Dex Draft singles games. In Gen 9 Draft only 23 of 22,925 pairs appear 30 times or more, too few to score pairs one by one.
+- **Relates to:** "Loop scoring", "Co-occurrence data source comparison" and "Forcing progress against a team" (left for a later round).
+- **Source:** Zach, voice call 2026-12-31
+- **Status:** open (designed, nothing run yet)
+
 ### What the knowledge graph adds to comparing picks
 
 - **Question:** The planner compares two Pokémon side by side before a **Coach** adds either, such as Rotom-Wash and a cheaper Rotom. What should the knowledge graph add to that comparison, and how should it be shown or graphed?
