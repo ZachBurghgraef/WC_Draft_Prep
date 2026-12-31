@@ -49,16 +49,6 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/recommender/spec.md`
 - **Status:** open (experimental; out of the default score until back-testing supports it)
 
-### Summarizing the Synergy of a whole Team
-
-- **Question:** Can one number say how well all six Pokémon on a **Team** fit together, apart from how strong each is, and does it predict winning?
-- **Proposed:** rank the real six against versions with members swapped for Pokémon of similar **Point Value** (0 to 100, swapped sixes average 50). Five measures compete: safe switches, shared attack, loops, threats answered in 1v1s, and fit learned from replays.
-- **Proposed tests:** real sixes against swapped ones; whether the higher score wins, beyond individual strength; and the same **Roster** bringing different sixes. Half the **Rosters** are set aside for one final check.
-- **Data (2026-12-31):** the replay cache has 3,559 usable Gen 9 Draft and National Dex Draft singles games. In Gen 9 Draft only 23 of 22,925 pairs appear 30 times or more, too few to score pairs one by one.
-- **Relates to:** "Loop scoring", "Co-occurrence data source comparison" and "Forcing progress against a team" (left for a later round).
-- **Source:** Zach, voice call 2026-12-31
-- **Status:** open (designed, nothing run yet)
-
 ### What the knowledge graph adds to comparing picks
 
 - **Question:** The planner compares two Pokémon side by side before a **Coach** adds either, such as Rotom-Wash and a cheaper Rotom. What should the knowledge graph add to that comparison, and how should it be shown or graphed?
@@ -84,6 +74,17 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Question:** Which source gives better "drafted together" / "used together" signal: Smogon standard metagame usage (OU, Ubers, all metagames) or past Smogon draft leagues?
 - **Source:** `.scratch/recommender/spec.md`
 - **Status:** open
+
+### Summarizing the Synergy of a whole Team
+
+- **Question:** Can one number say how well all six Pokémon on a **Team** fit together, apart from how strong each is, and does it predict winning?
+- **Approach (Zach, voice call 2026-12-31):** work top-down on OU, which has far more games than draft, and use none of our own metrics. Split games by rating (under 1200, 1200s, 1300s, 1400s, 1500 and up), and consider a graph neural network over the six. Later the same day Zach added UU and RU.
+- **First look (2026-12-31):** scored on sixes not seen in training, with both players in the same rating group. Learned pair effects add a little to each Pokémon's own strength in OU (55.2% of winners picked, from 54.9%), clearly only below 1300. In UU and RU the gain wasn't clear. The graph network did worse than pairs in OU and no differently in UU and RU.
+- **Limits:** low ratings mix new accounts of every level, so an odd six may mark a beginner. A good **Team** also raises its player's rating, which hides its effect inside a rating group. A planted whole-team effect was learned equally well by pairs, so effects beyond pairs aren't ruled out.
+- **Next (proposed):** learn from what players at 1500 and up put together. Hide one of the six, have the network name it from the other five, and score a six by how well its members predict each other. Then check that score against wins by comparing the same player's different sixes.
+- **Where:** [Team synergy experiments](https://claude.ai/artifact/3cVu2pvQJdnBqvQKhvMjjh) (private to Zach). Scripts and results are in the project files, `research/team-synergy/`.
+- **Relates to:** "Loop scoring", "Co-occurrence data source comparison" and "Forcing progress against a team".
+- **Status:** running
 
 ### Back-test method
 
