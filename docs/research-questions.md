@@ -49,6 +49,17 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/recommender/spec.md`
 - **Status:** open (experimental; out of the default score until back-testing supports it)
 
+### Does a graph network beat simpler models on draft data?
+
+- **Question:** Does a graph neural network predict the winner from the two **Teams** better than simpler models, and with fewer games? If so, does our own graph (`covers`, `resists`) help, or only sharing what is learned between similar Pokémon?
+- **What the papers say (2026-12-31):** graph networks usually need less data than dense ones when the edges matter to the answer, and can do worse than a model with no edges when they don't. Built-in symmetry cuts the data needed. The order of a **Team** needs no graph, though: marking which species are present already removes it. Write-up with sources: [Graph networks vs dense networks](https://claude.ai/artifact/Y4FUbCugkDambeMQB2oPQi) (private to Zach).
+- **Our data (counts only, nothing trained):** 91,309 finished six-against-six public `gen9draft` games. Splitting by date, 17% of teammate pairings in the newest 20% were seen fewer than 10 times in the oldest 80%, so learning each pair separately has little to go on.
+- **Possible experiment (proposed):** train on 1,000, 5,000, 20,000 and 73,000 games and test on the newest. Compare a linear model, a dense network, a set model with shared weights and no edges, a graph network with our edges, and the same one with its edges shuffled. Use each game both ways round, because `p1` wins 52.4%.
+- **Limits:** the games show the six Pokémon brought, not the drafted **Roster**.
+- **Relates to:** "Loop scoring" and "What the knowledge graph adds to comparing picks".
+- **Source:** Zach, voice call 2026-12-31
+- **Status:** open
+
 ### What the knowledge graph adds to comparing picks
 
 - **Question:** The planner compares two Pokémon side by side before a **Coach** adds either, such as Rotom-Wash and a cheaper Rotom. What should the knowledge graph add to that comparison, and how should it be shown or graphed?
