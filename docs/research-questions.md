@@ -75,6 +75,19 @@ Each entry: the question, where it came from, and its status (`open`, `running`,
 - **Source:** `.scratch/recommender/spec.md`
 - **Status:** open
 
+### Summarizing the Synergy of a whole Team
+
+- **Question:** Can one number say how well all six Pokémon on a **Team** fit together, apart from how strong each is, and does it predict winning?
+- **Approach (Zach, voice call 2026-12-31):** work top-down on OU, which has far more games than draft, and use none of our own metrics. Split games by rating (under 1200, 1200s, 1300s, 1400s, 1500 and up), and consider a graph neural network over the six. Later the same day Zach added UU and RU.
+- **First look (2026-12-31):** scored on sixes not seen in training, with both players in the same rating group. Learned pair effects add a little to each Pokémon's own strength in OU (55.2% of winners picked, from 54.9%), clearly only below 1300. In UU and RU the gain wasn't clear. The graph network did worse than pairs in OU and no differently in UU and RU.
+- **Limits of that look:** low ratings mix new accounts of every level, so an odd six may mark a beginner. A good **Team** also raises its player's rating, which hides its effect inside a rating group.
+- **Second look (2026-12-31):** learn from what OU players at 1500 and up put together. Hide one of the six and name it from the other five. The whole five beat adding up pairs (25% right first try, from 24%; popularity alone 7%), but passing messages between Pokémon added nothing clear. A six is scored by how much better its members predict each other than popularity does.
+- **Does that score win?** Yes, a little. The same player wins 0.6 to 1.5 points more often for a typical step up in the score (one standard deviation), in every rating group, allowing for each Pokémon's own strength and the six's popularity. A score from pairs alone does as well or better. It isn't proof of cause, and it used every rated game, so a final check needs newer ones.
+- **Next (proposed):** check whether the score learned from OU also predicts wins in Gen 9 Draft, and how many draft sixes it can score.
+- **Where:** [Team synergy experiments](https://claude.ai/artifact/3cVu2pvQJdnBqvQKhvMjjh) (private to Zach). Scripts and results are in the project files, `research/team-synergy/`.
+- **Relates to:** "Loop scoring", "Co-occurrence data source comparison" and "Forcing progress against a team".
+- **Status:** running
+
 ### Back-test method
 
 - **Question:** Which past Smogon draft leagues to use, how to get their **Rosters** and final standings, which seasons to hold out, and which rank-correlation measure to report.
